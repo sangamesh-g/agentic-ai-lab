@@ -7,31 +7,64 @@ from .models import User
 @admin.register(User)
 class CustomUserAdmin(UserAdmin):
 
-    fieldsets = UserAdmin.fieldsets + (
+    fieldsets = (
         (
-            "Custom Fields",
+            "Account",
+            {
+                "fields": (
+                    "username",
+                    "email",
+                    "password",
+                )
+            },
+        ),
+        (
+            "Role & Access",
             {
                 "fields": (
                     "role",
+                    "is_verified",
+                    "is_active",
+                    "is_staff",
+                    "is_superuser",
+                    "groups",
+                    "user_permissions",
+                )
+            },
+        ),
+        (
+            "Organization",
+            {
+                "fields": (
                     "organization_id",
+                )
+            },
+        ),
+        (
+            "Profile",
+            {
+                "fields": (
                     "phone_number",
                     "avatar_url",
-                    "is_verified",
+                )
+            },
+        ),
+        (
+            "Audit",
+            {
+                "fields": (
+                    "last_login",
+                    "date_joined",
+                    "created_at",
+                    "updated_at",
                 )
             },
         ),
     )
 
-    list_display = (
-        "username",
-        "email",
-        "role",
-        "is_verified",
-        "is_staff",
-        "is_superuser",
-    )
-
-    search_fields = (
-        "username",
-        "email",
+    readonly_fields = (
+        "created_at",
+        "updated_at",
+        "last_login",
+        "date_joined",
     )
