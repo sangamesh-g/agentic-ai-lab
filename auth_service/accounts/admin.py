@@ -57,6 +57,7 @@ class CustomUserAdmin(UserAdmin):
     readonly_fields = (
         "created_at",
         "updated_at",
+        "deleted_at",
         "last_login",
         "date_joined",
     )

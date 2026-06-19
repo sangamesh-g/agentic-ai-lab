@@ -61,6 +61,8 @@ from .serializers import (
     UserUpdateSerializer,
 )
 
+from django.utils import timezone
+
 class MeView(APIView):
 
     permission_classes = [IsAuthenticated]
@@ -100,11 +102,16 @@ class MeView(APIView):
 
         user = request.user
 
-        user.delete()
+        user.is_active = False
+        user.deleted_at = timezone.now()
+
+        user.save(
+            update_fields=[
+                "is_active",
+                "deleted_at"
+            ]
+        )
 
         return Response(
-            {
-                "message": "Account deleted successfully"
-            },
-            status=status.HTTP_204_NO_CONTENT
+            {"message": "Account deleted successfully"}
         )

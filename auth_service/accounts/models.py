@@ -47,6 +47,11 @@ class User(AbstractUser):
         auto_now=True
     )
 
+    deleted_at = models.DateTimeField(
+        null=True,
+        blank=True
+    )
+
     class Meta:
         db_table = "users"
 
