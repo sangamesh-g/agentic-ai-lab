@@ -5,6 +5,11 @@ from fastapi import FastAPI
 from core.config import settings
 from core.state import state
 
+from redis.asyncio import Redis
+from core.redis import redis_client
+from db.session import engine
+
+
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
@@ -18,7 +23,8 @@ async def lifespan(app: FastAPI):
 
         state.public_key = settings.jwt_public_key
 
-        print("Public key loaded")
+        # print("Public key loaded")
+        app.state.redis = redis_client()
 
     except Exception as exc:
 
@@ -26,5 +32,8 @@ async def lifespan(app: FastAPI):
         raise
 
     yield
+
+    await app.state.redis.close()
+    await engine.dispose()
 
     print("Application shutdown")
