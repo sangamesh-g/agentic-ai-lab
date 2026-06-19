@@ -221,3 +221,4 @@ __marimo__/
 1
 **/migrations/*
 !**/migrations/__init__.py
+*.pem

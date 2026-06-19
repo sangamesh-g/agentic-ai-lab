@@ -53,8 +53,52 @@ class LoginSerializer(serializers.Serializer):
         refresh = CustomRefreshToken.for_user(user)
 
         return {
-            "user": user,
             "access": str(refresh.access_token),
             "refresh": str(refresh),
         }
     
+
+class UserUpdateSerializer(serializers.ModelSerializer):
+
+    class Meta:
+        model = User
+
+        fields = (
+            "username",
+            "email",
+            "phone_number",
+            "avatar_url",
+        )
+
+    def validate_email(self, value):
+
+        user = self.instance
+
+        if (
+            User.objects.exclude(id=user.id)
+            .filter(email=value)
+            .exists()
+        ):
+            raise serializers.ValidationError(
+                "Email already exists."
+            )
+
+        return value
+    
+class UserSerializer(serializers.ModelSerializer):
+
+    class Meta:
+        model = User
+
+        fields = (
+            "id",
+            "username",
+            "email",
+            "role",
+            "phone_number",
+            "avatar_url",
+            "is_verified",
+            "organization_id",
+            "created_at",
+            "updated_at",
+        )
