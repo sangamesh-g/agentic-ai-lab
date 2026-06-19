@@ -219,3 +219,5 @@ __marimo__/
 
 # for local
 1
+**/migrations/*
+!**/migrations/__init__.py
