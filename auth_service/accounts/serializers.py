@@ -98,7 +98,6 @@ class UserSerializer(serializers.ModelSerializer):
             "phone_number",
             "avatar_url",
             "is_verified",
-            "organization_id",
             "created_at",
             "updated_at",
         )
