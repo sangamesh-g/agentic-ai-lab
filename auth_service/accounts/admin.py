@@ -33,14 +33,6 @@ class CustomUserAdmin(UserAdmin):
             },
         ),
         (
-            "Organization",
-            {
-                "fields": (
-                    "organization_id",
-                )
-            },
-        ),
-        (
             "Profile",
             {
                 "fields": (
