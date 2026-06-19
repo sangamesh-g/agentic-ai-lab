@@ -1,0 +1,24 @@
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+
+class Settings(BaseSettings):
+    app_name: str
+    jwt_algorithm: str
+
+    jwt_public_key: str | None = None
+    database_url: str | None = None
+
+    model_config = SettingsConfigDict(
+        env_file=".env",
+        extra="ignore"
+    )
+
+'''
+Pydantic Settings automatically reads values from:
+
+1. Environment variables
+2. .env file
+3. Default values in class
+'''
+
+settings = Settings()

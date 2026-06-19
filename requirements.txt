@@ -16,3 +16,7 @@ django-filter>=24.0
 drf-spectacular==0.28.0
 
 cryptography=49.0.0
+
+#fastapi
+httpx 
+pydantic-settings
