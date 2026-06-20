@@ -222,4 +222,5 @@ __marimo__/
 **/migrations/*
 !**/migrations/__init__.py
 *.pem
-github-rag-service/at.py
+**/at.py
+**/alembic/versions/**
