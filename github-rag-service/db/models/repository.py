@@ -9,14 +9,16 @@ from sqlalchemy.orm import mapped_column
 from db.base import Base
 from enum import Enum
 from sqlalchemy import Enum as SqlEnum
+from sqlalchemy import Text
 
 
 
 class RepositoryStatus(str, Enum):
-    PENDING = "PENDING"
+    PENDING  = "PENDING"
+    CLONING  = "CLONING"
     INDEXING = "INDEXING"
-    READY = "READY"
-    FAILED = "FAILED"
+    READY    = "READY"
+    FAILED   = "FAILED"
 
 class Repository(Base):
 
@@ -34,6 +36,21 @@ class Repository(Base):
 
     repo_url: Mapped[str] = mapped_column(
         String(1000),
+    )
+
+    clone_path: Mapped[str | None] = mapped_column(
+        String(1000),
+        nullable=True,
+    )
+
+    error_message: Mapped[str | None] = mapped_column(
+        Text,
+        nullable=True,
+    )
+
+    indexed_at: Mapped[datetime | None] = mapped_column(
+        DateTime,
+        nullable=True,
     )
 
     status: Mapped[RepositoryStatus] = mapped_column(

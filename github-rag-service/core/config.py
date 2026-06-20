@@ -1,9 +1,13 @@
 from pydantic_settings import BaseSettings, SettingsConfigDict
+from pydantic import Field
 
 
 class Settings(BaseSettings):
     app_name: str
     jwt_algorithm: str
+    repo_dir: str = Field(
+        validation_alias="REPOSITORIES_PATH"
+    )
 
     jwt_public_key: str | None = None
     database_url: str | None = None

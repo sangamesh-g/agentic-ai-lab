@@ -7,6 +7,7 @@ from db.models.repository import RepositoryStatus
 from domain.repositories.repository import (
     RepositoryRepository,
 )
+from domain.github.service import GithubService
 
 
 class RepositoryService:
@@ -38,15 +39,36 @@ class RepositoryService:
                 detail="Repository already exists",
             )
 
+        github_service = GithubService()
+
+        clone_path = (
+            github_service.get_clone_path(
+                user_id=user_id,
+                repo_url=repo_url,
+            )
+        )
+
         repository = Repository(
             user_id=user_id,
             repo_url=repo_url,
+            clone_path=clone_path,
             status=RepositoryStatus.PENDING,
         )
 
-        return await self.repository_repository.create(
+        repository = (
+            await self.repository_repository
+            .create(repository)
+        )
+
+        ingestion_service = IngestionService(
+            self.repository_repository
+        )
+
+        await ingestion_service.clone_repository(
             repository
         )
+
+        return repository
 
     async def get_repository(
         self,

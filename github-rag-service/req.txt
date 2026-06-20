@@ -5,3 +5,4 @@ sqlalchemy
 asyncpg
 alembic
 psycopg[binary]
+GitPython

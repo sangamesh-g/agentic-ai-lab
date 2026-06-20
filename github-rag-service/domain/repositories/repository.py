@@ -23,6 +23,16 @@ class RepositoryRepository:
 
         await self.db.refresh(repository)
         # 👉 "Go back to the database and reload this object with the latest values."
+        return repository
+
+    async def save(
+        self,
+        repository: Repository,
+    ) -> Repository:
+
+        await self.db.commit()
+
+        await self.db.refresh(repository)
 
         return repository
 

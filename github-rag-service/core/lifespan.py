@@ -8,7 +8,7 @@ from core.state import state
 from redis.asyncio import Redis
 from core.redis import create_redis_client
 from db.session import engine
-
+from pathlib import Path
 
 
 @asynccontextmanager
@@ -25,6 +25,13 @@ async def lifespan(app: FastAPI):
 
         # print("Public key loaded")
         app.state.redis = create_redis_client()
+
+        Path(
+            settings.repo_dir
+        ).mkdir(
+            parents=True,
+            exist_ok=True,
+        )
 
     except Exception as exc:
 
