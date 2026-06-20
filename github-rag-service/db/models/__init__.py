@@ -1,5 +1,5 @@
-from .repository import Repository
+from .repository import Repository,RepositoryStatus
 
 __all__ = [
-    "Repository",
+    "Repository","RepositoryStatus"
 ]

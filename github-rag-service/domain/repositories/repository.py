@@ -1,0 +1,68 @@
+from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from db.models.repository import Repository
+
+
+class RepositoryRepository:
+
+    def __init__(
+        self,
+        db: AsyncSession,
+    ):
+        self.db = db
+
+    async def create(
+        self,
+        repository: Repository,
+    ) -> Repository:
+
+        self.db.add(repository)
+
+        await self.db.commit()
+
+        await self.db.refresh(repository)
+        # 👉 "Go back to the database and reload this object with the latest values."
+
+        return repository
+
+    async def get_by_id(
+        self,
+        repository_id: int,
+    ) -> Repository | None:
+
+        result = await self.db.execute(
+            select(Repository).where(
+                Repository.id == repository_id
+            )
+        )
+
+        return result.scalar_one_or_none()
+
+    async def get_by_user_and_repo_url(
+        self,
+        user_id: str,
+        repo_url: str,
+    ) -> Repository | None:
+
+        result = await self.db.execute(
+            select(Repository).where(
+                Repository.user_id == user_id,
+                Repository.repo_url == repo_url,
+            )
+        )
+
+        return result.scalar_one_or_none()
+
+    async def list_by_user(
+        self,
+        user_id: str,
+    ) -> list[Repository]:
+
+        result = await self.db.execute(
+            select(Repository)
+            .where(Repository.user_id == user_id)
+            .order_by(Repository.created_at.desc())
+        )
+
+        return list(result.scalars().all())

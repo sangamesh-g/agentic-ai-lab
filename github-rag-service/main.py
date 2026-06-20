@@ -14,3 +14,7 @@ app = FastAPI(
 
 app.include_router(health_router)
 app.include_router(auth_router)
+
+from domain.repositories.routes import router as repository_router
+
+app.include_router(repository_router)

@@ -223,4 +223,3 @@ __marimo__/
 !**/migrations/__init__.py
 *.pem
 **/at.py
-**/alembic/versions/**

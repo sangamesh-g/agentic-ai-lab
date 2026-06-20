@@ -1,0 +1,107 @@
+from fastapi import APIRouter
+from fastapi import Depends
+
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from api.deps import get_current_user
+
+from db.session import get_db
+
+from schemas.auth import UserContext
+
+from domain.repositories.schema import (
+    RepositoryCreate,
+    RepositoryResponse,
+)
+
+from domain.repositories.repository import (
+    RepositoryRepository,
+)
+
+from domain.repositories.service import (
+    RepositoryService,
+)
+
+
+router = APIRouter(
+    prefix="/repositories",
+    tags=["Repositories"],
+)
+
+@router.post(
+    "",
+    response_model=RepositoryResponse,
+)
+async def create_repository(
+    payload: RepositoryCreate,
+    db: AsyncSession = Depends(get_db),
+    current_user: UserContext = Depends(
+        get_current_user
+    ),
+):
+
+    repository_repo = RepositoryRepository(db)
+
+    repository_service = RepositoryService(
+        repository_repo
+    )
+
+    repository = (
+        await repository_service
+        .create_repository(
+            user_id=current_user.user_id,
+            repo_url=str(payload.repo_url),
+        )
+    )
+
+    return repository
+
+@router.get(
+    "",
+    response_model=list[RepositoryResponse],
+)
+async def list_repositories(
+    db: AsyncSession = Depends(get_db),
+    current_user: UserContext = Depends(
+        get_current_user
+    ),
+):
+
+    repository_repo = RepositoryRepository(db)
+
+    repository_service = RepositoryService(
+        repository_repo
+    )
+
+    return (
+        await repository_service
+        .list_repositories(
+            current_user.user_id
+        )
+    )
+
+@router.get(
+    "/{repository_id}",
+    response_model=RepositoryResponse,
+)
+async def get_repository(
+    repository_id: int,
+    db: AsyncSession = Depends(get_db),
+    current_user: UserContext = Depends(
+        get_current_user
+    ),
+):
+
+    repository_repo = RepositoryRepository(db)
+
+    repository_service = RepositoryService(
+        repository_repo
+    )
+
+    return (
+        await repository_service
+        .get_repository(
+            repository_id=repository_id,
+            user_id=current_user.user_id,
+        )
+    )

@@ -6,7 +6,7 @@ from core.config import settings
 from core.state import state
 
 from redis.asyncio import Redis
-from core.redis import redis_client
+from core.redis import create_redis_client
 from db.session import engine
 
 
@@ -24,7 +24,7 @@ async def lifespan(app: FastAPI):
         state.public_key = settings.jwt_public_key
 
         # print("Public key loaded")
-        app.state.redis = redis_client()
+        app.state.redis = create_redis_client()
 
     except Exception as exc:
 
