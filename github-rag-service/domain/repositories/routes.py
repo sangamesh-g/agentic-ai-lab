@@ -105,3 +105,26 @@ async def get_repository(
             user_id=current_user.user_id,
         )
     )
+
+@router.post(
+    "/{repository_id}/retry",
+    response_model=RepositoryResponse,
+)
+async def retry_repository(
+    repository_id: int,
+    db: AsyncSession = Depends(get_db),
+    current_user: UserContext = Depends(
+        get_current_user
+    ),
+):
+
+    repository_repo = RepositoryRepository(db)
+
+    repository_service = RepositoryService(
+        repository_repo
+    )
+
+    return await repository_service.retry_repository(
+        repository_id=repository_id,
+        user_id=current_user.user_id,
+    )
