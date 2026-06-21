@@ -30,7 +30,7 @@ class IngestionService:
     ) -> Repository:
 
         repository.status = (
-            RepositoryStatus.INDEXING
+            RepositoryStatus.CLONING
         )
 
         await self.repository_repository.save(
@@ -67,7 +67,7 @@ class IngestionService:
                 )
 
             repository.status = (
-                RepositoryStatus.READY
+                RepositoryStatus.INDEXING
             )
 
             repository.indexed_at = (

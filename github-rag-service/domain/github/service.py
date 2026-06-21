@@ -48,7 +48,7 @@ class GithubService:
         )
 
         clone_path = (
-            Path(settings.repositories_path)
+            Path(settings.repo_dir)
             / user_id
             / repository_directory
         )
