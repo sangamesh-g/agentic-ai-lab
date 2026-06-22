@@ -5,6 +5,7 @@ from dataclasses import dataclass
 class ParsedChunk:
     chunk_type: str
     symbol_name: str | None
+    parent_symbol: str | None
     start_line: int
     end_line: int
     content: str

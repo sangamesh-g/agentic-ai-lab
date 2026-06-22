@@ -42,6 +42,11 @@ class Chunk(Base):
         nullable=True,
     )
 
+    parent_symbol: Mapped[str | None] = mapped_column(
+        String(255),
+        nullable=True,
+    )
+
     start_line: Mapped[int] = mapped_column(
         Integer,
     )
