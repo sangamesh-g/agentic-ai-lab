@@ -44,7 +44,7 @@ class Repository(Base):
     )
 
     document_count: Mapped[int] = mapped_column(
-        default=0,
+        server_default="0",
     )
     
     error_message: Mapped[str | None] = mapped_column(
