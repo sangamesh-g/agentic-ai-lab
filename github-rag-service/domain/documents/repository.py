@@ -1,4 +1,5 @@
 from sqlalchemy import select
+from sqlalchemy import delete
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -37,6 +38,15 @@ class DocumentRepository:
 
         return document
 
+    async def bulk_create(
+        self,
+        documents: list[Document],
+    ):
+
+        self.db.add_all(documents)
+
+        await self.db.commit()
+
     async def get_by_path(
         self,
         repository_id: int,
@@ -51,3 +61,16 @@ class DocumentRepository:
         )
 
         return result.scalar_one_or_none()
+
+    async def delete_repository_documents(
+        self,
+        repository_id: int,
+    ):
+
+        await self.db.execute(
+            delete(Document).where(
+                Document.repository_id == repository_id
+            )
+        )
+
+        await self.db.commit()

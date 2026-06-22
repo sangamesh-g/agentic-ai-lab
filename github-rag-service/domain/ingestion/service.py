@@ -1,7 +1,9 @@
-from datetime import datetime
 from pathlib import Path
+from datetime import datetime
+import shutil
 
 from git import Repo
+from git.exc import InvalidGitRepositoryError
 
 from db.models.repository import (
     Repository,
@@ -12,7 +14,14 @@ from domain.repositories.repository import (
     RepositoryRepository,
 )
 
-import shutil
+from domain.documents.repository import (
+    DocumentRepository,
+)
+
+from domain.documents.service import (
+    DocumentService,
+)
+
 
 class IngestionService:
 
@@ -29,15 +38,17 @@ class IngestionService:
         repository: Repository,
     ) -> Repository:
 
-        repository.status = (
-            RepositoryStatus.CLONING
-        )
-
-        await self.repository_repository.save(
-            repository
-        )
-
         try:
+
+            repository.status = (
+                RepositoryStatus.CLONING
+            )
+
+            repository.error_message = None
+
+            await self.repository_repository.save(
+                repository
+            )
 
             clone_path = Path(
                 repository.clone_path
@@ -50,9 +61,13 @@ class IngestionService:
 
             if clone_path.exists():
 
-                if not is_valid_git_repo(clone_path):
+                if not self._is_valid_git_repo(
+                    clone_path
+                ):
 
-                    shutil.rmtree(clone_path)
+                    shutil.rmtree(
+                        clone_path
+                    )
 
                     Repo.clone_from(
                         repository.repo_url,
@@ -70,11 +85,45 @@ class IngestionService:
                 RepositoryStatus.INDEXING
             )
 
+            await self.repository_repository.save(
+                repository
+            )
+
+            document_repository = (
+                DocumentRepository(
+                    self.repository_repository.db
+                )
+            )
+
+            document_service = (
+                DocumentService(
+                    document_repository
+                )
+            )
+
+            document_count = (
+                await document_service
+                .index_repository_files(
+                    repository_id=repository.id,
+                    clone_path=repository.clone_path,
+                )
+            )
+
+            repository.status = (
+                RepositoryStatus.READY
+            )
+
             repository.indexed_at = (
                 datetime.now()
             )
 
             repository.error_message = None
+
+            await self.repository_repository.save(
+                repository
+            )
+
+            return repository
 
         except Exception as exc:
 
@@ -84,25 +133,27 @@ class IngestionService:
 
             repository.error_message = str(exc)
 
-        await self.repository_repository.save(
-            repository
-        )
+            await self.repository_repository.save(
+                repository
+            )
 
-        return repository
+            raise
 
+    def _is_valid_git_repo(
+        self,
+        path: Path,
+    ) -> bool:
 
-from git.exc import InvalidGitRepositoryError
+        try:
 
-def is_valid_git_repo(
-    path: Path,
-) -> bool:
+            Repo(path)
 
-    try:
-        Repo(path)
-        return True
+            return True
 
-    except InvalidGitRepositoryError:
-        return False
+        except InvalidGitRepositoryError:
 
-    except Exception:
-        return False
+            return False
+
+        except Exception:
+
+            return False
