@@ -121,46 +121,36 @@ class RepositoryService:
         )
 
         if not repository:
-
             raise HTTPException(
                 status_code=status.HTTP_404_NOT_FOUND,
                 detail="Repository not found",
             )
 
         if repository.user_id != user_id:
-
             raise HTTPException(
                 status_code=status.HTTP_403_FORBIDDEN,
                 detail="Access denied",
             )
 
-        if (
-            repository.status
-            == RepositoryStatus.CLONING
+        if repository.status in (
+            RepositoryStatus.CLONING,
+            RepositoryStatus.INDEXING,
         ):
             raise HTTPException(
                 status_code=status.HTTP_409_CONFLICT,
-                detail="Repository is currently cloning",
-            )
-
-        if (
-            repository.status
-            == RepositoryStatus.INDEXING
-        ):
-            raise HTTPException(
-                status_code=status.HTTP_409_CONFLICT,
-                detail="Repository is currently indexing",
+                detail=(
+                    f"Repository is currently "
+                    f"{repository.status.value.lower()}"
+                ),
             )
 
         ingestion_service = IngestionService(
             self.repository_repository
         )
 
-        await ingestion_service.clone_repository(
+        return await ingestion_service.clone_repository(
             repository
         )
-
-        return repository
 
     async def get_repository(
         self,

@@ -46,6 +46,8 @@ class IngestionService:
 
             repository.error_message = None
 
+            repository.indexed_at = None
+
             await self.repository_repository.save(
                 repository
             )
@@ -101,6 +103,10 @@ class IngestionService:
                 )
             )
 
+            await document_repository.delete_repository_documents(
+                repository.id
+            )
+
             document_count = (
                 await document_service
                 .index_repository_files(
@@ -108,6 +114,10 @@ class IngestionService:
                     clone_path=repository.clone_path,
                 )
             )
+
+            repository.document_count = document_count
+
+            await self.repository_repository.save(repository)
 
             repository.status = (
                 RepositoryStatus.READY

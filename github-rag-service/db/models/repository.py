@@ -43,6 +43,10 @@ class Repository(Base):
         nullable=True,
     )
 
+    document_count: Mapped[int] = mapped_column(
+        default=0,
+    )
+    
     error_message: Mapped[str | None] = mapped_column(
         Text,
         nullable=True,
