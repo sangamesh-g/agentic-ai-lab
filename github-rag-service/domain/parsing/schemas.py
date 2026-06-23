@@ -15,6 +15,7 @@ class ParsedSymbol:
     symbol_name: str
     symbol_type: str
     parent_symbol: str | None
+    parent_qualified_name: str | None
     qualified_name: str
     signature: str | None
     start_line: int

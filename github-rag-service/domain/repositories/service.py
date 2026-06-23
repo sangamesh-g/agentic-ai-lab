@@ -35,50 +35,51 @@ class RepositoryService:
             )
         )
 
-        if existing_repository.status == RepositoryStatus.READY:
+        if existing_repository:
+            if existing_repository.status == RepositoryStatus.READY:
 
-            raise HTTPException(
-                status_code=status.HTTP_409_CONFLICT,
-                detail="Repository already indexed"
-            )
+                raise HTTPException(
+                    status_code=status.HTTP_409_CONFLICT,
+                    detail="Repository already indexed"
+                )
 
-        if existing_repository.status == RepositoryStatus.FAILED:
+            if existing_repository.status == RepositoryStatus.FAILED:
 
-            ingestion_service = IngestionService(
-                self.repository_repository
-            )
+                ingestion_service = IngestionService(
+                    self.repository_repository
+                )
 
-            await ingestion_service.clone_repository(
-                existing_repository
-            )
+                await ingestion_service.clone_repository(
+                    existing_repository
+                )
 
-            return existing_repository
+                return existing_repository
 
-        if existing_repository.status == RepositoryStatus.PENDING:
+            if existing_repository.status == RepositoryStatus.PENDING:
 
-            ingestion_service = IngestionService(
-                self.repository_repository
-            )
+                ingestion_service = IngestionService(
+                    self.repository_repository
+                )
 
-            await ingestion_service.clone_repository(
-                existing_repository
-            )
+                await ingestion_service.clone_repository(
+                    existing_repository
+                )
 
-            return existing_repository
+                return existing_repository
 
-        if existing_repository.status == RepositoryStatus.CLONING:
+            if existing_repository.status == RepositoryStatus.CLONING:
 
-            raise HTTPException(
-                status_code=409,
-                detail="Repository is currently cloning"
-            )
+                raise HTTPException(
+                    status_code=409,
+                    detail="Repository is currently cloning"
+                )
 
-        if existing_repository.status == RepositoryStatus.INDEXING:
+            if existing_repository.status == RepositoryStatus.INDEXING:
 
-            raise HTTPException(
-                status_code=409,
-                detail="Repository is currently indexing"
-            )
+                raise HTTPException(
+                    status_code=409,
+                    detail="Repository is currently indexing"
+                )
 
         github_service = GithubService()
 

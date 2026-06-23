@@ -116,6 +116,7 @@ class PythonParser:
                         symbol_name=import_text,
                         symbol_type="IMPORT",
                         parent_symbol=None,
+                        parent_qualified_name=None,
                         qualified_name=import_text,
                         signature=None,
                         start_line=node.start_point[0] + 1,
@@ -170,6 +171,7 @@ class PythonParser:
                         symbol_name=function_name,
                         symbol_type="FUNCTION",
                         parent_symbol=None,
+                        parent_qualified_name=None,
                         qualified_name=function_name,
                         signature=self._build_signature(
                             node,
@@ -211,6 +213,7 @@ class PythonParser:
                         symbol_name=class_name,
                         symbol_type="CLASS",
                         parent_symbol=None,
+                        parent_qualified_name=None,
                         qualified_name=class_name,
                         signature=None,
                         start_line=node.start_point[0] + 1,
@@ -257,6 +260,7 @@ class PythonParser:
                                     symbol_name=method_name,
                                     symbol_type="METHOD",
                                     parent_symbol=class_name,
+                                    parent_qualified_name=class_name,
                                     qualified_name=qualified_name,
                                     signature=self._build_signature(
                                         item,

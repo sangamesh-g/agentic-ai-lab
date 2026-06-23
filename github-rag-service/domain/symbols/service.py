@@ -46,6 +46,9 @@ class SymbolService:
                     parent_symbol=(
                         item.parent_symbol
                     ),
+                    parent_qualified_name=(
+                        item.parent_qualified_name
+                    ),
                     qualified_name=(
                         item.qualified_name
                     ),

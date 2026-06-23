@@ -131,9 +131,6 @@ async def retry_repository(
 
 from fastapi import HTTPException
 
-router = APIRouter(
-    tags=["Repositories"],
-)
 @router.delete(
     "/{repository_id}",
 )

@@ -22,6 +22,11 @@ from domain.documents.service import (
     DocumentService,
 )
 
+from domain.indexing.service import IndexingService
+from domain.chunks.service import ChunkService
+from domain.symbols.service import SymbolService
+from domain.symbols.repository import SymbolRepository
+from domain.chunks.repository import ChunkRepository 
 
 class IngestionService:
 
@@ -97,9 +102,23 @@ class IngestionService:
                 )
             )
 
-            document_service = (
-                DocumentService(
-                    document_repository
+            chunk_repository = ChunkRepository(
+                self.repository_repository.db
+            )
+
+            symbol_repository = SymbolRepository(
+                self.repository_repository.db
+            )
+
+            document_service = DocumentService(
+                document_repository,
+                IndexingService(
+                    ChunkService(
+                        chunk_repository
+                    ),
+                    SymbolService(
+                        symbol_repository
+                    ),
                 )
             )
 
@@ -107,8 +126,7 @@ class IngestionService:
                 repository.id
             )
 
-            stats = await document_service\
-                .index_repository_files(
+            stats = await document_service.index_repository_files(
                     repository_id=repository.id,
                     clone_path=repository.clone_path,
                 )
