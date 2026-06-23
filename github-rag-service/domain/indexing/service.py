@@ -33,6 +33,11 @@ class IndexingService:
         absolute_file_path: str,
     ):
 
+        await self.chunk_service.chunk_repository\
+            .delete_document_chunks(
+                document.id
+            )
+        
         path = Path(
             absolute_file_path
         )
