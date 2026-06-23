@@ -37,7 +37,7 @@ class SymbolRepository:
 
         self.db.add_all(symbols)
 
-        await self.db.commit()
+        await self.db.flush()
 
 
     async def delete_document_symbols(

@@ -37,10 +37,7 @@ class ChunkRepository:
 
         self.db.add_all(chunks)
 
-        await self.db.commit()
-
-        for chunk in chunks:
-            await self.db.refresh(chunk)
+        await self.db.flush()
 
         return chunks
 
