@@ -102,3 +102,28 @@ class Symbol(Base):
         DateTime,
         default=datetime.now,
     )
+
+
+'''
+Chunks
+=======
+Large retrievable code blocks
+
+Examples:
+- module chunk
+- class chunk
+- method chunk
+- function chunk
+'''
+'''
+Symbols
+========
+Named entities
+
+Examples:
+- UserService
+- UserService.login
+- DATABASE_URL
+- os
+- create_user
+'''

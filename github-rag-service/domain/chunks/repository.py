@@ -1,5 +1,5 @@
-from sqlalchemy import select
 from sqlalchemy import delete
+from sqlalchemy import select
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -14,19 +14,40 @@ class ChunkRepository:
     ):
         self.db = db
 
+    async def create(
+        self,
+        chunk: Chunk,
+    ) -> Chunk:
+
+        self.db.add(chunk)
+
+        await self.db.commit()
+
+        await self.db.refresh(chunk)
+
+        return chunk
+
     async def bulk_create(
         self,
         chunks: list[Chunk],
-    ):
+    ) -> list[Chunk]:
+
+        if not chunks:
+            return []
 
         self.db.add_all(chunks)
 
         await self.db.commit()
 
+        for chunk in chunks:
+            await self.db.refresh(chunk)
+
+        return chunks
+
     async def delete_document_chunks(
         self,
         document_id: int,
-    ):
+    ) -> None:
 
         await self.db.execute(
             delete(Chunk).where(
@@ -36,15 +57,106 @@ class ChunkRepository:
 
         await self.db.commit()
 
-    async def get_document_chunks(
+    async def get_by_id(
         self,
-        document_id: int,
-    ):
+        chunk_id: int,
+    ) -> Chunk | None:
 
         result = await self.db.execute(
             select(Chunk).where(
-                Chunk.document_id == document_id
+                Chunk.id == chunk_id
             )
         )
 
-        return result.scalars().all()
+        return result.scalar_one_or_none()
+
+    async def get_document_chunks(
+        self,
+        document_id: int,
+    ) -> list[Chunk]:
+
+        result = await self.db.execute(
+            select(Chunk)
+            .where(
+                Chunk.document_id == document_id
+            )
+            .order_by(
+                Chunk.chunk_index
+            )
+        )
+
+        return list(
+            result.scalars().all()
+        )
+
+    async def get_repository_chunks(
+        self,
+        repository_id: int,
+    ) -> list[Chunk]:
+
+        result = await self.db.execute(
+            select(Chunk)
+            .where(
+                Chunk.repository_id == repository_id
+            )
+            .order_by(
+                Chunk.document_id,
+                Chunk.chunk_index,
+            )
+        )
+
+        return list(
+            result.scalars().all()
+        )
+
+    async def get_by_symbol_name(
+        self,
+        symbol_name: str,
+    ) -> list[Chunk]:
+
+        result = await self.db.execute(
+            select(Chunk).where(
+                Chunk.symbol_name == symbol_name
+            )
+        )
+
+        return list(
+            result.scalars().all()
+        )
+
+    async def get_by_parent_qualified_name(
+        self,
+        parent_qualified_name: str,
+    ) -> list[Chunk]:
+
+        result = await self.db.execute(
+            select(Chunk).where(
+                Chunk.parent_qualified_name
+                == parent_qualified_name
+            )
+        )
+
+        return list(
+            result.scalars().all()
+        )
+
+    async def get_chunk_by_symbol(
+        self,
+        symbol_name: str,
+        parent_qualified_name: str | None = None,
+    ) -> Chunk | None:
+
+        query = select(Chunk).where(
+            Chunk.symbol_name == symbol_name
+        )
+
+        if parent_qualified_name:
+
+            query = query.where(
+                Chunk.parent_qualified_name
+                == parent_qualified_name
+            )
+
+        result = await self.db.execute(query)
+
+        return result.scalar_one_or_none()

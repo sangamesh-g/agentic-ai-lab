@@ -28,7 +28,7 @@ class Chunk(Base):
         ),
         index=True,
     )
-    
+
     document_id: Mapped[int] = mapped_column(
         ForeignKey(
             "documents.id",
@@ -50,7 +50,8 @@ class Chunk(Base):
         nullable=True,
     )
 
-    parent_qualified_name: Mapped[str | None] = mapped_column(
+    # parent_qualified_name=UserService
+    parent_qualified_name: Mapped[str | None] = mapped_column( # parent_symbol
         String(255),
         nullable=True,
     )

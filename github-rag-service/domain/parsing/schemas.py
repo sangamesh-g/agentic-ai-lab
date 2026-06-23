@@ -5,10 +5,20 @@ from dataclasses import dataclass
 class ParsedChunk:
     chunk_type: str
     symbol_name: str | None
-    parent_symbol: str | None
+    parent_qualified_name: str | None
     start_line: int
     end_line: int
     content: str
+
+@dataclass
+class ParsedSymbol:
+    symbol_name: str
+    symbol_type: str
+    parent_symbol: str | None
+    qualified_name: str
+    signature: str | None
+    start_line: int
+    end_line: int
 
 '''
 Why I initially used dataclass
