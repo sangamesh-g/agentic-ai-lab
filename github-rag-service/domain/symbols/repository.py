@@ -30,7 +30,7 @@ class SymbolRepository:
     async def bulk_create(
         self,
         symbols: list[Symbol],
-    ) -> list[Symbol]:
+    ) -> None:
 
         if not symbols:
             return []
@@ -39,7 +39,6 @@ class SymbolRepository:
 
         await self.db.commit()
 
-        return symbols
 
     async def delete_document_symbols(
         self,

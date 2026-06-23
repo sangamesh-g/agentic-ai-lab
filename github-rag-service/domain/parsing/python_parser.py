@@ -5,6 +5,7 @@ from tree_sitter_python import language
 
 from domains.parsing.schemas import (
     ParsedChunk,
+    ParsedSymbol,
 )
 
 
@@ -22,6 +23,7 @@ class PythonParser:
         self,
         code: str,
     ):
+
         return self.parser.parse(
             bytes(code, "utf-8")
         )
@@ -55,10 +57,27 @@ class PythonParser:
 
         return None
 
-    def extract_chunks(
+    def _build_signature(
+        self,
+        node,
+        code: str,
+    ) -> str | None:
+
+        for child in node.children:
+
+            if child.type == "parameters":
+
+                return (
+                    f"{self._extract_identifier(node, code)}"
+                    f"{self._node_text(child, code)}"
+                )
+
+        return None
+
+    def extract_chunks_and_symbols(
         self,
         code: str,
-    ) -> list[ParsedChunk]:
+    ):
 
         tree = self.parse(code)
 
@@ -66,47 +85,66 @@ class PythonParser:
 
         chunks: list[ParsedChunk] = []
 
+        symbols: list[ParsedSymbol] = []
+
         module_parts: list[str] = []
 
+        #
+        # MODULE LEVEL
+        #
         for node in root.children:
 
             #
-            # Imports
+            # IMPORTS
             #
             if node.type in (
                 "import_statement",
                 "import_from_statement",
             ):
 
+                import_text = self._node_text(
+                    node,
+                    code,
+                )
+
                 module_parts.append(
-                    self._node_text(
-                        node,
-                        code,
+                    import_text
+                )
+
+                symbols.append(
+                    ParsedSymbol(
+                        symbol_name=import_text,
+                        symbol_type="IMPORT",
+                        parent_symbol=None,
+                        qualified_name=import_text,
+                        signature=None,
+                        start_line=node.start_point[0] + 1,
+                        end_line=node.end_point[0] + 1,
                     )
                 )
 
                 continue
 
             #
-            # Global assignments
+            # GLOBAL VARIABLES
             #
             if node.type == "expression_statement":
 
-                module_parts.append(
-                    self._node_text(
-                        node,
-                        code,
-                    )
+                text = self._node_text(
+                    node,
+                    code,
                 )
+
+                module_parts.append(text)
 
                 continue
 
             #
-            # Functions
+            # FUNCTIONS
             #
             if node.type == "function_definition":
 
-                symbol_name = (
+                function_name = (
                     self._extract_identifier(
                         node,
                         code,
@@ -116,8 +154,8 @@ class PythonParser:
                 chunks.append(
                     ParsedChunk(
                         chunk_type="function",
-                        symbol_name=symbol_name,
-                        parent_symbol=None,
+                        symbol_name=function_name,
+                        parent_qualified_name=None,
                         start_line=node.start_point[0] + 1,
                         end_line=node.end_point[0] + 1,
                         content=self._node_text(
@@ -127,10 +165,25 @@ class PythonParser:
                     )
                 )
 
+                symbols.append(
+                    ParsedSymbol(
+                        symbol_name=function_name,
+                        symbol_type="FUNCTION",
+                        parent_symbol=None,
+                        qualified_name=function_name,
+                        signature=self._build_signature(
+                            node,
+                            code,
+                        ),
+                        start_line=node.start_point[0] + 1,
+                        end_line=node.end_point[0] + 1,
+                    )
+                )
+
                 continue
 
             #
-            # Classes
+            # CLASSES
             #
             if node.type == "class_definition":
 
@@ -153,15 +206,24 @@ class PythonParser:
 
                         break
 
-                #
-                # Extract class-level assignments
-                #
+                symbols.append(
+                    ParsedSymbol(
+                        symbol_name=class_name,
+                        symbol_type="CLASS",
+                        parent_symbol=None,
+                        qualified_name=class_name,
+                        signature=None,
+                        start_line=node.start_point[0] + 1,
+                        end_line=node.end_point[0] + 1,
+                    )
+                )
+
                 if body:
 
                     for item in body.children:
 
                         #
-                        # methods
+                        # METHODS
                         #
                         if item.type == "function_definition":
 
@@ -172,11 +234,15 @@ class PythonParser:
                                 )
                             )
 
+                            qualified_name = (
+                                f"{class_name}.{method_name}"
+                            )
+
                             chunks.append(
                                 ParsedChunk(
                                     chunk_type="method",
                                     symbol_name=method_name,
-                                    parent_symbol=class_name,
+                                    parent_qualified_name=class_name,
                                     start_line=item.start_point[0] + 1,
                                     end_line=item.end_point[0] + 1,
                                     content=self._node_text(
@@ -186,10 +252,25 @@ class PythonParser:
                                 )
                             )
 
+                            symbols.append(
+                                ParsedSymbol(
+                                    symbol_name=method_name,
+                                    symbol_type="METHOD",
+                                    parent_symbol=class_name,
+                                    qualified_name=qualified_name,
+                                    signature=self._build_signature(
+                                        item,
+                                        code,
+                                    ),
+                                    start_line=item.start_point[0] + 1,
+                                    end_line=item.end_point[0] + 1,
+                                )
+                            )
+
                             continue
 
                         #
-                        # assignments
+                        # CLASS VARIABLES
                         #
                         class_metadata.append(
                             self._node_text(
@@ -202,7 +283,7 @@ class PythonParser:
                     ParsedChunk(
                         chunk_type="class",
                         symbol_name=class_name,
-                        parent_symbol=None,
+                        parent_qualified_name=None,
                         start_line=node.start_point[0] + 1,
                         end_line=node.end_point[0] + 1,
                         content="\n".join(
@@ -212,7 +293,7 @@ class PythonParser:
                 )
 
         #
-        # Module chunk
+        # MODULE CHUNK
         #
         if module_parts:
 
@@ -221,13 +302,16 @@ class PythonParser:
                 ParsedChunk(
                     chunk_type="module",
                     symbol_name="__module__",
-                    parent_symbol=None,
+                    parent_qualified_name=None,
                     start_line=1,
                     end_line=1,
                     content="\n".join(
                         module_parts
                     ),
-                ),
+                )
             )
 
-        return chunks
+        return (
+            chunks,
+            symbols,
+        )
