@@ -10,6 +10,8 @@ from domain.repositories.repository import (
 from domain.github.service import GithubService
 from domain.ingestion.service import IngestionService
 
+import shutil
+from pathlib import Path
 
 class RepositoryService:
 
@@ -188,3 +190,48 @@ class RepositoryService:
             await self.repository_repository
             .list_by_user(user_id)
         )
+    
+    async def delete_repository(
+        self,
+        repository_id: int,
+        user_id: str,
+    ):
+        repository = await (
+        self.repository_repository
+        .get_by_id(repository_id)
+        )
+        if not repository:
+            raise ValueError(
+                "Repository not found"
+            )
+
+        if repository.user_id != user_id:
+
+            raise PermissionError(
+                "Not authorized"
+            )
+
+
+        if repository.clone_path:
+
+            clone_path = Path(
+                repository.clone_path
+            )
+
+            if clone_path.exists():
+
+                shutil.rmtree(
+                    clone_path,
+                    ignore_errors=True,
+                )
+
+        await self.repository_repository.delete(
+            repository
+        )
+        
+        await self.repository_repository.db.commit()
+
+        return {
+            "message":
+                "Repository deleted successfully"
+        }

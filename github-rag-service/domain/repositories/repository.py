@@ -76,3 +76,12 @@ class RepositoryRepository:
         )
 
         return list(result.scalars().all())
+    
+    async def delete(
+        self,
+        repository: Repository,
+    ):
+
+        await self.db.delete(repository)
+
+        await self.db.flush()

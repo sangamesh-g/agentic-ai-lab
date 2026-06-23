@@ -128,3 +128,55 @@ async def retry_repository(
         repository_id=repository_id,
         user_id=current_user.user_id,
     )
+
+from fastapi import HTTPException
+
+router = APIRouter(
+    tags=["Repositories"],
+)
+@router.delete(
+    "/{repository_id}",
+)
+async def delete_repository(
+    repository_id: int,
+    current_user=Depends(
+        get_current_user
+    ),
+    db=Depends(get_db),
+):
+    repository_repository = (
+        RepositoryRepository(db)
+    )
+
+    repository_service = (
+        RepositoryService(
+            repository_repository
+        )
+    )
+
+    try:
+
+        return await (
+            repository_service
+            .delete_repository(
+                repository_id=
+                    repository_id,
+
+                user_id=
+                    current_user.user_id,
+            )
+        )
+
+    except ValueError:
+
+        raise HTTPException(
+            status_code=404,
+            detail="Repository not found",
+        )
+
+    except PermissionError:
+
+        raise HTTPException(
+            status_code=403,
+            detail="Not authorized",
+        )

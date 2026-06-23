@@ -3,7 +3,7 @@ from tree_sitter import Parser
 
 from tree_sitter_python import language
 
-from domains.parsing.schemas import (
+from domain.parsing.schemas import (
     ParsedChunk,
     ParsedSymbol,
 )
