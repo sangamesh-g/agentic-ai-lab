@@ -33,11 +33,12 @@ class IndexingService:
         absolute_file_path: str,
     ):
 
-        await self.chunk_service.chunk_repository\
+        await self.chunk_service\
+            .chunk_repository\
             .delete_document_chunks(
                 document.id
             )
-        
+
         path = Path(
             absolute_file_path
         )
@@ -50,7 +51,7 @@ class IndexingService:
 
         except Exception:
 
-            return
+            return None
 
         (
             parsed_symbols,
@@ -70,8 +71,13 @@ class IndexingService:
                 chunk_map=chunk_map,
             )
         
-        await self.symbol_service.db.commit()
+        await self.symbol_service.db.flush()
 
         return {
-            "symbols": len(parsed_symbols),
+            "symbols": len(
+                parsed_symbols
+            ),
+            "chunks":len(
+                chunk_map
+            )
         }

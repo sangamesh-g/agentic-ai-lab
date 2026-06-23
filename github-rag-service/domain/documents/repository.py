@@ -45,7 +45,9 @@ class DocumentRepository:
 
         self.db.add_all(documents)
 
-        await self.db.commit()
+        await self.db.flush()
+
+        return documents
 
     async def get_by_path(
         self,

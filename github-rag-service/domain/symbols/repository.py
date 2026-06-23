@@ -21,7 +21,7 @@ class SymbolRepository:
 
         self.db.add(symbol)
 
-        await self.db.commit()
+        await self.db.flush()
 
         await self.db.refresh(symbol)
 

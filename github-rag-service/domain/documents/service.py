@@ -11,6 +11,10 @@ from domain.documents.utils import (
     detect_language,
 )
 
+from domain.indexing.service import (
+    IndexingService,
+)
+
 
 SUPPORTED_EXTENSIONS = {
     ".py",
@@ -35,9 +39,14 @@ class DocumentService:
     def __init__(
         self,
         document_repository: DocumentRepository,
+        indexing_service: IndexingService,
     ):
         self.document_repository = (
             document_repository
+        )
+
+        self.indexing_service = (
+            indexing_service
         )
 
     async def index_repository_files(
@@ -48,7 +57,9 @@ class DocumentService:
 
         root_path = Path(clone_path)
 
-        documents: list[Document] = []
+        document_count = 0
+        chunk_count = 0
+        symbol_count = 0
 
         for file_path in root_path.rglob("*"):
 
@@ -71,6 +82,7 @@ class DocumentService:
                 )
 
             except Exception:
+
                 continue
 
             relative_path = str(
@@ -91,12 +103,40 @@ class DocumentService:
                 ),
             )
 
-            documents.append(document)
-
-        if documents:
-
-            await self.document_repository.bulk_create(
-                documents
+            document = (
+                await self.document_repository
+                .create(document)
             )
 
-        return len(documents)
+            result = (
+                await self.indexing_service
+                .index_document(
+                    repository_id=repository_id,
+                    document=document,
+                    absolute_file_path=str(
+                        file_path
+                    ),
+                )
+            )
+
+            document_count += 1
+
+            if result:
+
+                chunk_count += result.get(
+                    "chunks",
+                    0,
+                )
+
+                symbol_count += result.get(
+                    "symbols",
+                    0,
+                )
+
+        await self.document_repository.db.flush()
+
+        return {
+            "documents": document_count,
+            "symbols": symbol_count,
+            "chunks": chunk_count,
+        }

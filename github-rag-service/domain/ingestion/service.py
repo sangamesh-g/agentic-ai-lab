@@ -107,17 +107,23 @@ class IngestionService:
                 repository.id
             )
 
-            document_count = (
-                await document_service
+            stats = await document_service\
                 .index_repository_files(
                     repository_id=repository.id,
                     clone_path=repository.clone_path,
                 )
+
+            repository.document_count = (
+                stats["documents"]
             )
 
-            repository.document_count = document_count
+            repository.chunk_count = (
+                stats["chunks"]
+            )
 
-            await self.repository_repository.save(repository)
+            repository.symbol_count = (
+                stats["symbols"]
+            )
 
             repository.status = (
                 RepositoryStatus.READY

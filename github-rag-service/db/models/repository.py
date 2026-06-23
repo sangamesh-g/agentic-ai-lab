@@ -46,6 +46,14 @@ class Repository(Base):
     document_count: Mapped[int] = mapped_column(
         server_default="0",
     )
+
+    chunk_count : Mapped[int] = mapped_column(
+        server_default="0",
+    )
+
+    symbol_count : Mapped[int] = mapped_column(
+        server_default="0",
+    )
     
     error_message: Mapped[str | None] = mapped_column(
         Text,
