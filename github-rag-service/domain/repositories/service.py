@@ -8,10 +8,7 @@ from domain.repositories.repository import (
     RepositoryRepository,
 )
 from domain.github.service import GithubService
-
-from worker.tasks.repository_tasks import (
-    ingest_repository_task,
-)
+from domain.ingestion.service import IngestionService
 
 import shutil
 from pathlib import Path
@@ -23,15 +20,6 @@ class RepositoryService:
         repository_repository: RepositoryRepository,
     ):
         self.repository_repository = repository_repository
-
-    def _enqueue_ingestion(
-        self,
-        repository: Repository,
-    ) -> None:
-
-        ingest_repository_task.delay(
-            repository.id
-        )
 
     async def create_repository(
         self,
@@ -55,38 +43,43 @@ class RepositoryService:
                     detail="Repository already indexed"
                 )
 
-            if existing_repository.status in (
-                RepositoryStatus.CLONING,
-                RepositoryStatus.INDEXING,
-            ):
+            if existing_repository.status == RepositoryStatus.FAILED:
 
-                raise HTTPException(
-                    status_code=status.HTTP_409_CONFLICT,
-                    detail=(
-                        f"Repository is currently "
-                        f"{existing_repository.status.value.lower()}"
-                    ),
+                ingestion_service = IngestionService(
+                    self.repository_repository
                 )
 
-            if existing_repository.status in (
-                RepositoryStatus.FAILED,
-                RepositoryStatus.PENDING,
-            ):
-
-                existing_repository.status = (
-                    RepositoryStatus.PENDING
-                )
-                existing_repository.error_message = None
-
-                await self.repository_repository.save(
-                    existing_repository
-                )
-
-                self._enqueue_ingestion(
+                await ingestion_service.clone_repository(
                     existing_repository
                 )
 
                 return existing_repository
+
+            if existing_repository.status == RepositoryStatus.PENDING:
+
+                ingestion_service = IngestionService(
+                    self.repository_repository
+                )
+
+                await ingestion_service.clone_repository(
+                    existing_repository
+                )
+
+                return existing_repository
+
+            if existing_repository.status == RepositoryStatus.CLONING:
+
+                raise HTTPException(
+                    status_code=409,
+                    detail="Repository is currently cloning"
+                )
+
+            if existing_repository.status == RepositoryStatus.INDEXING:
+
+                raise HTTPException(
+                    status_code=409,
+                    detail="Repository is currently indexing"
+                )
 
         github_service = GithubService()
 
@@ -109,7 +102,13 @@ class RepositoryService:
             .create(repository)
         )
 
-        self._enqueue_ingestion(repository)
+        ingestion_service = IngestionService(
+            self.repository_repository
+        )
+
+        await ingestion_service.clone_repository(
+            repository
+        )
 
         return repository
 
@@ -148,22 +147,13 @@ class RepositoryService:
                 ),
             )
 
-        if repository.status == RepositoryStatus.READY:
-            raise HTTPException(
-                status_code=status.HTTP_409_CONFLICT,
-                detail="Repository is already indexed",
-            )
-
-        repository.status = RepositoryStatus.PENDING
-        repository.error_message = None
-
-        await self.repository_repository.save(
-            repository
+        ingestion_service = IngestionService(
+            self.repository_repository
         )
 
-        self._enqueue_ingestion(repository)
-
-        return repository
+        return await ingestion_service.clone_repository(
+            repository
+        )
 
     async def get_repository(
         self,

@@ -26,8 +26,8 @@ from domain.indexing.service import IndexingService
 from domain.chunks.service import ChunkService
 from domain.symbols.service import SymbolService
 from domain.symbols.repository import SymbolRepository
-from domain.chunks.repository import ChunkRepository
-
+from domain.chunks.repository import ChunkRepository 
+import traceback
 
 class IngestionService:
 
@@ -44,93 +44,136 @@ class IngestionService:
         repository: Repository,
     ) -> Repository:
 
-        db = self.repository_repository.db
+        try:
 
-        repository.status = RepositoryStatus.CLONING
-        repository.error_message = None
-        repository.indexed_at = None
+            repository.status = (
+                RepositoryStatus.CLONING
+            )
 
-        await self.repository_repository.save(
-            repository
-        )
+            repository.error_message = None
 
-        clone_path = Path(
-            repository.clone_path
-        )
+            repository.indexed_at = None
 
-        clone_path.parent.mkdir(
-            parents=True,
-            exist_ok=True,
-        )
+            await self.repository_repository.save(
+                repository
+            )
 
-        if clone_path.exists():
+            clone_path = Path(
+                repository.clone_path
+            )
 
-            if not self._is_valid_git_repo(
-                clone_path
-            ):
+            clone_path.parent.mkdir(
+                parents=True,
+                exist_ok=True,
+            )
 
-                shutil.rmtree(
+            if clone_path.exists():
+
+                if not self._is_valid_git_repo(
                     clone_path
-                )
+                ):
+
+                    try:
+                        shutil.rmtree(clone_path)
+                    except Exception:
+                        traceback.print_exc()
+                        print("Failed path:", clone_path)
+                        raise
+
+                    Repo.clone_from(
+                        repository.repo_url,
+                        repository.clone_path,
+                    )
+
+            else:
 
                 Repo.clone_from(
                     repository.repo_url,
                     repository.clone_path,
                 )
 
-        else:
-
-            Repo.clone_from(
-                repository.repo_url,
-                repository.clone_path,
+            repository.status = (
+                RepositoryStatus.INDEXING
             )
 
-        repository.status = RepositoryStatus.INDEXING
+            await self.repository_repository.save(
+                repository
+            )
 
-        await self.repository_repository.save(
-            repository
-        )
+            document_repository = (
+                DocumentRepository(
+                    self.repository_repository.db
+                )
+            )
 
-        document_repository = DocumentRepository(db)
-        chunk_repository = ChunkRepository(db)
-        symbol_repository = SymbolRepository(db)
+            chunk_repository = ChunkRepository(
+                self.repository_repository.db
+            )
 
-        document_service = DocumentService(
-            document_repository,
-            IndexingService(
-                ChunkService(chunk_repository),
-                SymbolService(symbol_repository),
-            ),
-        )
+            symbol_repository = SymbolRepository(
+                self.repository_repository.db
+            )
 
-        try:
+            document_service = DocumentService(
+                document_repository,
+                IndexingService(
+                    ChunkService(
+                        chunk_repository
+                    ),
+                    SymbolService(
+                        symbol_repository
+                    ),
+                )
+            )
 
             await document_repository.delete_repository_documents(
-                repository.id,
-                commit=False,
+                repository.id
             )
 
             stats = await document_service.index_repository_files(
-                repository_id=repository.id,
-                clone_path=repository.clone_path,
-                commit=False,
+                    repository_id=repository.id,
+                    clone_path=repository.clone_path,
+                )
+
+            repository.document_count = (
+                stats["documents"]
             )
 
-            repository.document_count = stats["documents"]
-            repository.chunk_count = stats["chunks"]
-            repository.symbol_count = stats["symbols"]
-            repository.status = RepositoryStatus.READY
-            repository.indexed_at = datetime.now()
+            repository.chunk_count = (
+                stats["chunks"]
+            )
+
+            repository.symbol_count = (
+                stats["symbols"]
+            )
+
+            repository.status = (
+                RepositoryStatus.READY
+            )
+
+            repository.indexed_at = (
+                datetime.now()
+            )
+
             repository.error_message = None
 
-            await db.commit()
-            await db.refresh(repository)
+            await self.repository_repository.save(
+                repository
+            )
 
             return repository
 
-        except Exception:
+        except Exception as exc:
 
-            await db.rollback()
+            repository.status = (
+                RepositoryStatus.FAILED
+            )
+
+            repository.error_message = str(exc)
+
+            await self.repository_repository.save(
+                repository
+            )
 
             raise
 
