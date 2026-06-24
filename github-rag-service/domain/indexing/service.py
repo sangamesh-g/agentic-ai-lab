@@ -31,12 +31,14 @@ class IndexingService:
         repository_id: int,
         document: Document,
         absolute_file_path: str,
+        commit: bool = True,
     ):
 
         await self.chunk_service\
             .chunk_repository\
             .delete_document_chunks(
-                document.id
+                document.id,
+                commit=commit,
             )
 
         path = Path(

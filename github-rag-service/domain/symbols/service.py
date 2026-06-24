@@ -34,6 +34,10 @@ class SymbolService:
                 item.qualified_name
             )
 
+            # here if symbols like import,individual variables have none....so they are skipped
+            if chunk_id is None:
+                continue
+
             symbols.append(
                 Symbol(
                     repository_id=repository_id,
@@ -42,9 +46,6 @@ class SymbolService:
                     symbol_name=item.symbol_name,
                     symbol_type=SymbolType(
                         item.symbol_type
-                    ),
-                    parent_symbol=(
-                        item.parent_symbol
                     ),
                     parent_qualified_name=(
                         item.parent_qualified_name

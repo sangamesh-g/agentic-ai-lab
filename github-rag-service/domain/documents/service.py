@@ -53,6 +53,7 @@ class DocumentService:
         self,
         repository_id: int,
         clone_path: str,
+        commit: bool = True,
     ):
 
         root_path = Path(clone_path)
@@ -105,7 +106,10 @@ class DocumentService:
 
             document = (
                 await self.document_repository
-                .create(document)
+                .create(
+                    document,
+                    commit=commit,
+                )
             )
 
             result = (
@@ -116,6 +120,7 @@ class DocumentService:
                     absolute_file_path=str(
                         file_path
                     ),
+                    commit=commit,
                 )
             )
 

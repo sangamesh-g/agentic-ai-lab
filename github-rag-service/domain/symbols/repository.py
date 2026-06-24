@@ -43,6 +43,7 @@ class SymbolRepository:
     async def delete_document_symbols(
         self,
         document_id: int,
+        commit: bool = True,
     ) -> None:
 
         await self.db.execute(
@@ -51,7 +52,10 @@ class SymbolRepository:
             )
         )
 
-        await self.db.commit()
+        if commit:
+            await self.db.commit()
+        else:
+            await self.db.flush()
 
     async def get_by_id(
         self,
@@ -119,7 +123,7 @@ class SymbolRepository:
 
         result = await self.db.execute(
             select(Symbol).where(
-                Symbol.parent_symbol
+                Symbol.parent_qualified_name
                 == parent_symbol
             )
         )

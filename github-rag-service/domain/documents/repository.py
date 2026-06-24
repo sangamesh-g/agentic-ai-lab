@@ -17,13 +17,17 @@ class DocumentRepository:
     async def create(
         self,
         document: Document,
+        commit: bool = True,
     ) -> Document:
 
         self.db.add(document)
 
-        await self.db.commit()
-
-        await self.db.refresh(document)
+        if commit:
+            await self.db.commit()
+            await self.db.refresh(document)
+        else:
+            await self.db.flush()
+            await self.db.refresh(document)
 
         return document
 
@@ -67,6 +71,7 @@ class DocumentRepository:
     async def delete_repository_documents(
         self,
         repository_id: int,
+        commit: bool = True,
     ):
 
         await self.db.execute(
@@ -75,4 +80,7 @@ class DocumentRepository:
             )
         )
 
-        await self.db.commit()
+        if commit:
+            await self.db.commit()
+        else:
+            await self.db.flush()

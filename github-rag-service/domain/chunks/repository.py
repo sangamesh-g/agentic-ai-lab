@@ -44,6 +44,7 @@ class ChunkRepository:
     async def delete_document_chunks(
         self,
         document_id: int,
+        commit: bool = True,
     ) -> None:
 
         await self.db.execute(
@@ -52,7 +53,10 @@ class ChunkRepository:
             )
         )
 
-        await self.db.commit()
+        if commit:
+            await self.db.commit()
+        else:
+            await self.db.flush()
 
     async def get_by_id(
         self,
