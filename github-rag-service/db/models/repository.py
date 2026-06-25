@@ -9,7 +9,7 @@ from sqlalchemy.orm import mapped_column
 from db.base import Base
 from enum import Enum
 from sqlalchemy import Enum as SqlEnum
-from sqlalchemy import Text
+from sqlalchemy import Text, Float
 
 
 
@@ -68,6 +68,11 @@ class Repository(Base):
     status: Mapped[RepositoryStatus] = mapped_column(
         SqlEnum(RepositoryStatus),
         default=RepositoryStatus.PENDING.value,
+    )
+
+    processing_time_seconds: Mapped[float] = mapped_column(
+        Float,
+        nullable=True,
     )
 
     created_at: Mapped[datetime] = mapped_column(

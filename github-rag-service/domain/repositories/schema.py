@@ -14,6 +14,7 @@ class RepositoryResponse(BaseModel):
     status: str
     created_at: datetime
     updated_at: datetime
+    processing_time_seconds: float
 
     model_config = ConfigDict(
         from_attributes=True

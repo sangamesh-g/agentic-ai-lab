@@ -12,6 +12,7 @@ from domain.ingestion.service import IngestionService
 
 import shutil
 from pathlib import Path
+import time
 
 class RepositoryService:
 
@@ -26,6 +27,8 @@ class RepositoryService:
         user_id: str,
         repo_url: str,
     ) -> Repository:
+
+        start_time = time.perf_counter()
 
         existing_repository = (
             await self.repository_repository
@@ -110,6 +113,17 @@ class RepositoryService:
             repository
         )
 
+        repository.processing_time_seconds = (
+            round(
+                time.perf_counter() - start_time,
+                2,
+            )
+        )
+
+        await self.repository_repository.save(
+            repository
+        )
+                
         return repository
 
     async def retry_repository(
