@@ -36,7 +36,7 @@ class SymbolService:
 
             # here if symbols like import,individual variables have none....so they are skipped
             if chunk_id is None:
-                continue
+                chunk_id = chunk_map["__module__"]
 
             symbols.append(
                 Symbol(

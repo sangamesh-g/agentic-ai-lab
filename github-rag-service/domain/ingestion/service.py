@@ -181,17 +181,11 @@ class IngestionService:
         self,
         path: Path,
     ) -> bool:
-
         try:
-
-            Repo(path)
-
+            repo = Repo(path)
+            repo.close()
+            del repo
             return True
 
         except InvalidGitRepositoryError:
-
-            return False
-
-        except Exception:
-
             return False

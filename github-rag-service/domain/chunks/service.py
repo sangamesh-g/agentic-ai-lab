@@ -65,6 +65,10 @@ class ChunkService:
 
         for chunk in chunks:
 
+            if chunk.chunk_type == "module":
+                chunk_map["__module__"] = chunk.id
+                continue
+
             key = (
                 chunk.symbol_name
                 if chunk.parent_qualified_name
