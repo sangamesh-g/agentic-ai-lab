@@ -143,7 +143,10 @@ class PythonParser:
             #
             # FUNCTIONS
             #
-            if node.type == "function_definition":
+            if node.type == (
+                "function_definition",
+                "async_function_definition",
+            ):
 
                 function_name = (
                     self._extract_identifier(
@@ -228,7 +231,10 @@ class PythonParser:
                         #
                         # METHODS
                         #
-                        if item.type == "function_definition":
+                        if item.type == (
+                            "function_definition",
+                            "async_function_definition",
+                        ):
 
                             method_name = (
                                 self._extract_identifier(
