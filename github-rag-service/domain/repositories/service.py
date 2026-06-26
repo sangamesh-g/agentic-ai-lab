@@ -38,59 +38,41 @@ class RepositoryService:
             )
         )
 
-        if existing_repository:
-            if existing_repository.status == RepositoryStatus.READY:
+        ingestion_service = IngestionService(
+            self.repository_repository
+        )
 
+        if existing_repository:
+
+            if (
+                existing_repository.status
+                == RepositoryStatus.READY
+            ):
                 raise HTTPException(
                     status_code=status.HTTP_409_CONFLICT,
-                    detail="Repository already indexed"
+                    detail="Repository already indexed",
                 )
 
-            if existing_repository.status == RepositoryStatus.FAILED:
+            await ingestion_service.clone_repository(
+                existing_repository
+            )
 
-                ingestion_service = IngestionService(
-                    self.repository_repository
-                )
+            existing_repository.processing_time_seconds = round(
+                time.perf_counter() - start_time,
+                2,
+            )
 
-                await ingestion_service.clone_repository(
-                    existing_repository
-                )
+            await self.repository_repository.save(
+                existing_repository
+            )
 
-                return existing_repository
-
-            if existing_repository.status == RepositoryStatus.PENDING:
-
-                ingestion_service = IngestionService(
-                    self.repository_repository
-                )
-
-                await ingestion_service.clone_repository(
-                    existing_repository
-                )
-
-                return existing_repository
-
-            if existing_repository.status == RepositoryStatus.CLONING:
-
-                raise HTTPException(
-                    status_code=409,
-                    detail="Repository is currently cloning"
-                )
-
-            if existing_repository.status == RepositoryStatus.INDEXING:
-
-                raise HTTPException(
-                    status_code=409,
-                    detail="Repository is currently indexing"
-                )
+            return existing_repository
 
         github_service = GithubService()
 
-        clone_path = (
-            github_service.get_clone_path(
-                user_id=user_id,
-                repo_url=repo_url,
-            )
+        clone_path = github_service.get_clone_path(
+            user_id=user_id,
+            repo_url=repo_url,
         )
 
         repository = Repository(
@@ -101,29 +83,24 @@ class RepositoryService:
         )
 
         repository = (
-            await self.repository_repository
-            .create(repository)
-        )
-
-        ingestion_service = IngestionService(
-            self.repository_repository
+            await self.repository_repository.create(
+                repository
+            )
         )
 
         await ingestion_service.clone_repository(
             repository
         )
 
-        repository.processing_time_seconds = (
-            round(
-                time.perf_counter() - start_time,
-                2,
-            )
+        repository.processing_time_seconds = round(
+            time.perf_counter() - start_time,
+            2,
         )
 
         await self.repository_repository.save(
             repository
         )
-                
+
         return repository
 
     async def retry_repository(
