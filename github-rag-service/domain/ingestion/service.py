@@ -1,6 +1,7 @@
 from pathlib import Path
-from datetime import datetime
+import time
 import shutil
+from datetime import datetime
 
 from git import Repo
 from git.exc import InvalidGitRepositoryError
@@ -92,6 +93,8 @@ class IngestionService:
                     repository.clone_path,
                 )
 
+            start_time = time.perf_counter()
+
             repository.status = (
                 RepositoryStatus.INDEXING
             )
@@ -157,6 +160,11 @@ class IngestionService:
 
             repository.error_message = None
 
+            repository.processing_time_seconds = round(
+                time.perf_counter() - start_time,
+                2,
+            )
+
             await self.repository_repository.save(
                 repository
             )
@@ -174,6 +182,8 @@ class IngestionService:
             await self.repository_repository.save(
                 repository
             )
+
+            repository.processing_time_seconds = None
 
             raise
 

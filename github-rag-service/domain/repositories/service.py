@@ -90,31 +90,15 @@ class RepositoryService:
             )
         )
 
-        await ingestion_service.clone_repository(
+        return await ingestion_service.clone_repository(
             repository
         )
-
-        repository.processing_time_seconds = round(
-            time.perf_counter() - start_time,
-            2,
-        )
-
-        print(f"Repository processing time: {repository.processing_time_seconds} seconds")
-
-        await self.repository_repository.save(
-            repository
-        )
-
-        return repository
 
     async def retry_repository(
         self,
         repository_id: int,
         user_id: str,
     ) -> Repository:
-        
-        start_time = time.perf_counter()
-
 
         repository = (
             await self.repository_repository
@@ -149,20 +133,9 @@ class RepositoryService:
             self.repository_repository
         )
 
-        repository=await ingestion_service.clone_repository(
+        return await ingestion_service.clone_repository(
             repository
         )
-
-        repository.processing_time_seconds = round(
-            time.perf_counter() - start_time,
-            2,
-        )
-
-        await self.repository_repository.save(
-            repository
-        )
-
-        return repository
 
     async def get_repository(
         self,
