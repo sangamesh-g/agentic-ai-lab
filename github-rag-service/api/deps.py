@@ -7,7 +7,6 @@ from fastapi.security import HTTPAuthorizationCredentials
 
 from core.config import settings
 from core.security import verify_token
-from core.state import state
 
 from schemas.auth import UserContext
 

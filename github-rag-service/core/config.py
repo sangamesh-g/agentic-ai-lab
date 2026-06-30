@@ -11,6 +11,13 @@ class Settings(BaseSettings):
     celery_broker_url: str
     celery_result_backend: str
 
+    embedding_model: str = Field(
+        validation_alias="EMBEDDING_MODEL"
+    )
+    qdrant_path: str | None = None
+    # qdrant_url: str
+    # qdrant_api_key: str | None = None
+
     jwt_public_key: str | None = None
     database_url: str | None = None
 

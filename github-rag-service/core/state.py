@@ -4,3 +4,5 @@ class AppState:
 
 state = AppState()
 # A place to store runtime application state that is created after the application starts.
+
+# even if it empty,Python allows adding attributes dynamically:

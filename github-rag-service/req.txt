@@ -13,3 +13,5 @@ tree-sitter-typescript
 tree-sitter-go
 celery
 flower
+sentence-transformers
+qdrant-client[fastembed]
