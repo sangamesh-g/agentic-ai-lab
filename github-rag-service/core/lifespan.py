@@ -48,6 +48,8 @@ async def lifespan(app: FastAPI):
         print(f"Failed loading public key: {exc}")
         raise
 
+    print("🚀 Lifespan startup completed")
+
     yield
 
     await app.state.redis.close()

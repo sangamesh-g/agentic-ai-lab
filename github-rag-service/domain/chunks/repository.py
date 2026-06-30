@@ -4,6 +4,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from db.models.chunk import Chunk
+from db.models.document import Document
 
 
 class ChunkRepository:
@@ -93,10 +94,17 @@ class ChunkRepository:
     async def get_repository_chunks(
         self,
         repository_id: int,
-    ) -> list[Chunk]:
+    ):
 
         result = await self.db.execute(
-            select(Chunk)
+            select(
+                Chunk,
+                Document.file_path,
+            )
+            .join(
+                Document,
+                Chunk.document_id == Document.id,
+            )
             .where(
                 Chunk.repository_id == repository_id
             )
@@ -106,9 +114,7 @@ class ChunkRepository:
             )
         )
 
-        return list(
-            result.scalars().all()
-        )
+        return result.all()
 
     async def get_by_symbol_name(
         self,
