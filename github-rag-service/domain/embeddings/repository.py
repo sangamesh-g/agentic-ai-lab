@@ -29,9 +29,8 @@ class EmbeddingRepository:
             repository_id
         )
 
-        collections = (
-            self.qdrant.get_collections()
-        )
+        collections = await self.qdrant.get_collections()
+        
 
         existing = {
             collection.name
@@ -41,7 +40,7 @@ class EmbeddingRepository:
         if collection_name in existing:
             return
 
-        self.qdrant.create_collection(
+        await self.qdrant.create_collection(
             collection_name=collection_name,
             vectors_config=VectorParams(
                 size=vector_size,
@@ -58,9 +57,7 @@ class EmbeddingRepository:
             repository_id
         )
 
-        collections = (
-            self.qdrant.get_collections()
-        )
+        collections = await self.qdrant.get_collections()
 
         existing = {
             collection.name
@@ -70,7 +67,7 @@ class EmbeddingRepository:
         if collection_name not in existing:
             return
 
-        self.qdrant.delete_collection(
+        await self.qdrant.delete_collection(
             collection_name=collection_name,
         )
 
@@ -87,7 +84,7 @@ class EmbeddingRepository:
             repository_id
         )
 
-        self.qdrant.upsert(
+        await self.qdrant.upsert(
             collection_name=collection_name,
             wait=True,
             points=points,
