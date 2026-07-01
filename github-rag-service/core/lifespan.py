@@ -52,8 +52,8 @@ async def lifespan(app: FastAPI):
 
     yield
 
-    await app.state.redis.close()
+    await state.redis.close()
     await engine.dispose()
-    app.state.qdrant.close()
+    await state.qdrant.close()
 
     print("Application shutdown")
