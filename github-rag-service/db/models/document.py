@@ -37,7 +37,7 @@ class Document(Base):
         String(50),
     )
 
-    file_hash: Mapped[str] = mapped_column(
+    blob_sha: Mapped[str] = mapped_column(
         String(128),
         index=True,
     )

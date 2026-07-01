@@ -43,6 +43,11 @@ class Repository(Base):
         nullable=True,
     )
 
+    latest_commit_sha: Mapped[str | None] = mapped_column(
+        String(40),
+        nullable=True,
+    )
+
     document_count: Mapped[int] = mapped_column(
         server_default="0",
     )
