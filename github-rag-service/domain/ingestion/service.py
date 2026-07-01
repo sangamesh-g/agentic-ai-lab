@@ -29,6 +29,7 @@ from domain.symbols.service import SymbolService
 from domain.symbols.repository import SymbolRepository
 from domain.chunks.repository import ChunkRepository 
 from domain.embeddings.service import EmbeddingService
+from domain.github.context import GitContext
 import traceback
 
 class IngestionService:
@@ -87,17 +88,23 @@ class IngestionService:
                         print("Failed path:", clone_path)
                         raise
 
-                    Repo.clone_from(
+                    repo=Repo.clone_from(
                         repository.repo_url,
                         repository.clone_path,
                     )
 
             else:
 
-                Repo.clone_from(
+                repo=Repo.clone_from(
                     repository.repo_url,
                     repository.clone_path,
                 )
+
+            repository.latest_commit_sha = (
+                repo.head.commit.hexsha
+            )
+
+            git_context = GitContext(repo)
 
             start_time = time.perf_counter()
 
@@ -142,6 +149,7 @@ class IngestionService:
             stats = await document_service.index_repository_files(
                     repository_id=repository.id,
                     clone_path=repository.clone_path,
+                    git_context=git_context,
                 )
             
             embedding_stats = await self.embedding_service.index_repository(

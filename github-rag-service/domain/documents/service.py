@@ -7,13 +7,14 @@ from domain.documents.repository import (
 )
 
 from domain.documents.utils import (
-    calculate_file_hash,
     detect_language,
 )
 
 from domain.indexing.service import (
     IndexingService,
 )
+
+from domain.github.context import GitContext
 
 
 SUPPORTED_EXTENSIONS = {
@@ -53,6 +54,7 @@ class DocumentService:
         self,
         repository_id: int,
         clone_path: str,
+        git_context: GitContext,
         commit: bool = True,
     ):
 
@@ -76,19 +78,9 @@ class DocumentService:
             ):
                 continue
 
-            try:
-
-                content = file_path.read_text(
-                    encoding="utf-8"
-                )
-
-            except Exception:
-
-                continue
-
             relative_path = str(
                 file_path.relative_to(root_path)
-            )
+            )# relative path to root(like in github)
 
             document = Document(
                 repository_id=repository_id,
@@ -96,12 +88,12 @@ class DocumentService:
                 language=detect_language(
                     relative_path
                 ),
-                file_hash=calculate_file_hash(
-                    content
+                blob_sha=git_context.get_blob_sha(
+                    relative_path
                 ),
-                size_bytes=len(
-                    content.encode("utf-8")
-                ),
+                size_bytes=git_context.get_file_size(
+                    relative_path
+                )
             )
 
             document = (
