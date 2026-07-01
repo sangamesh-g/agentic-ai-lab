@@ -4,11 +4,15 @@ from fastapi import status
 from db.models.repository import Repository
 from db.models.repository import RepositoryStatus
 
+from core.state import state
 from domain.repositories.repository import (
     RepositoryRepository,
 )
 from domain.github.service import GithubService
 from domain.ingestion.service import IngestionService
+from domain.embeddings.service import EmbeddingService
+from domain.embeddings.repository import EmbeddingRepository
+from domain.chunks.repository import ChunkRepository
 
 import shutil
 from pathlib import Path
@@ -41,7 +45,12 @@ class RepositoryService:
         )
 
         ingestion_service = IngestionService(
-            self.repository_repository
+            self.repository_repository,
+            embedding_service=EmbeddingService(
+                chunk_repository=ChunkRepository(self.repository_repository.db),
+                embedding_repository=EmbeddingRepository(state.qdrant),
+                embedding_model=state.embedding_model
+            )
         )
 
         if existing_repository:
@@ -130,7 +139,12 @@ class RepositoryService:
             )
 
         ingestion_service = IngestionService(
-            self.repository_repository
+            repository_repository=self.repository_repository,
+            embedding_service=EmbeddingService(
+                chunk_repository=ChunkRepository(self.repository_repository.db),
+                embedding_repository=EmbeddingRepository(state.qdrant),
+                embedding_model=state.embedding_model
+            )
         )
 
         return await ingestion_service.clone_repository(

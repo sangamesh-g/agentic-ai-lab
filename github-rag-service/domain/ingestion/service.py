@@ -28,6 +28,7 @@ from domain.chunks.service import ChunkService
 from domain.symbols.service import SymbolService
 from domain.symbols.repository import SymbolRepository
 from domain.chunks.repository import ChunkRepository 
+from domain.embeddings.service import EmbeddingService
 import traceback
 
 class IngestionService:
@@ -35,9 +36,14 @@ class IngestionService:
     def __init__(
         self,
         repository_repository: RepositoryRepository,
+        embedding_service: EmbeddingService,
     ):
         self.repository_repository = (
             repository_repository
+        )
+
+        self.embedding_service = (
+            embedding_service
         )
 
     async def clone_repository(
@@ -137,6 +143,10 @@ class IngestionService:
                     repository_id=repository.id,
                     clone_path=repository.clone_path,
                 )
+            
+            embedding_stats = await self.embedding_service.index_repository(
+                repository.id
+            )
 
             repository.document_count = (
                 stats["documents"]
@@ -149,6 +159,8 @@ class IngestionService:
             repository.symbol_count = (
                 stats["symbols"]
             )
+
+            repository.embedding_count = embedding_stats
 
             repository.status = (
                 RepositoryStatus.READY
@@ -175,6 +187,10 @@ class IngestionService:
 
             repository.status = (
                 RepositoryStatus.FAILED
+            )
+
+            await self.embedding_service.delete_repository_embeddings(
+                repository.id
             )
 
             repository.error_message = str(exc)

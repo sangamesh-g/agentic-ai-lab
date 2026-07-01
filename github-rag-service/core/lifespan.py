@@ -29,7 +29,7 @@ async def lifespan(app: FastAPI):
         app.state.public_key = settings.jwt_public_key
 
         # print("Public key loaded")
-        app.state.redis = create_redis_client()
+        state.redis = create_redis_client()
         # print("Redis client created",app.state.redis)
 
         Path(
@@ -39,9 +39,9 @@ async def lifespan(app: FastAPI):
             exist_ok=True,
         )
 
-        app.state.embedding_model = await load_embedding_model()
+        state.embedding_model = await load_embedding_model()
 
-        app.state.qdrant = create_qdrant_client()
+        state.qdrant = create_qdrant_client()
 
     except Exception as exc:
 
