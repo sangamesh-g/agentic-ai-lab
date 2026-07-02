@@ -14,6 +14,13 @@ import os
 from pathlib import Path
 from dotenv import load_dotenv
 load_dotenv()
+# =========================================================
+# GitHub Auth configuration
+# =========================================================
+# GitHub → Settings → Developer Settings → OAuth Apps → New OAuth App(for Oauth)
+# GitHub → Settings → Developer Settings → Auth Apps → New Auth App(for github app)
+
+
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
