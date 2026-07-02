@@ -17,17 +17,13 @@ class DocumentRepository:
     async def create(
         self,
         document: Document,
-        commit: bool = True,
     ) -> Document:
 
         self.db.add(document)
 
-        if commit:
-            await self.db.commit()
-            await self.db.refresh(document)
-        else:
-            await self.db.flush()
-            await self.db.refresh(document)
+        await self.db.flush()
+
+        await self.db.refresh(document)
 
         return document
 
@@ -36,7 +32,7 @@ class DocumentRepository:
         document: Document,
     ) -> Document:
 
-        await self.db.commit()
+        await self.db.flush()
 
         await self.db.refresh(document)
 
@@ -45,13 +41,31 @@ class DocumentRepository:
     async def bulk_create(
         self,
         documents: list[Document],
-    ):
+    ) -> list[Document]:
 
         self.db.add_all(documents)
 
         await self.db.flush()
 
+        for document in documents:
+            await self.db.refresh(document)
+
         return documents
+
+    async def get_by_id(
+        self,
+        document_id: int,
+    ) -> Document | None:
+
+        result = await self.db.execute(
+
+            select(Document).where(
+                Document.id == document_id
+            )
+
+        )
+
+        return result.scalar_one_or_none()
 
     async def get_by_path(
         self,
@@ -60,27 +74,78 @@ class DocumentRepository:
     ) -> Document | None:
 
         result = await self.db.execute(
+
             select(Document).where(
+
                 Document.repository_id == repository_id,
+
                 Document.file_path == file_path,
+
             )
+
         )
 
         return result.scalar_one_or_none()
 
+    async def get_by_blob_sha(
+        self,
+        repository_id: int,
+        blob_sha: str,
+    ) -> Document | None:
+
+        result = await self.db.execute(
+
+            select(Document).where(
+
+                Document.repository_id == repository_id,
+
+                Document.blob_sha == blob_sha,
+
+            )
+
+        )
+
+        return result.scalar_one_or_none()
+
+    async def list_repository_documents(
+        self,
+        repository_id: int,
+    ) -> list[Document]:
+
+        result = await self.db.execute(
+
+            select(Document).where(
+
+                Document.repository_id == repository_id
+
+            )
+
+        )
+
+        return result.scalars().all()
+
+    async def delete_document(
+        self,
+        document: Document,
+    ):
+
+        await self.db.delete(document)
+
+        await self.db.flush()
+
     async def delete_repository_documents(
         self,
         repository_id: int,
-        commit: bool = True,
     ):
 
         await self.db.execute(
+
             delete(Document).where(
+
                 Document.repository_id == repository_id
+
             )
+
         )
 
-        if commit:
-            await self.db.commit()
-        else:
-            await self.db.flush()
+        await self.db.flush()
