@@ -148,7 +148,6 @@ class IngestionService:
 
             stats = await document_service.index_repository_files(
                     repository_id=repository.id,
-                    clone_path=repository.clone_path,
                     git_context=git_context,
                 )
             

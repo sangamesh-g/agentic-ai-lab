@@ -30,7 +30,7 @@ class IndexingService:
         self,
         repository_id: int,
         document: Document,
-        absolute_file_path: str,
+        content: str,
         commit: bool = True,
     ):
 
@@ -41,20 +41,6 @@ class IndexingService:
                 commit=commit,
             )
 
-        path = Path(
-            absolute_file_path
-        )
-
-        try:
-
-            code = path.read_text(
-                encoding="utf-8"
-            )
-
-        except Exception:
-
-            return None
-
         (
             parsed_symbols,
             chunk_map,
@@ -62,7 +48,7 @@ class IndexingService:
             .create_python_chunks(
                 repository_id=repository_id,
                 document_id=document.id,
-                code=code,
+                code=content,
             )
 
         await self.symbol_service\

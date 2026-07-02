@@ -86,9 +86,7 @@ class DocumentService:
                 self.indexing_service.index_document(
                     repository_id=repository_id,
                     document=document,
-                    absolute_file_path=file[
-                        "absolute_path"
-                    ],
+                    content=file["content"],
                     commit=commit,
                 )
             )
