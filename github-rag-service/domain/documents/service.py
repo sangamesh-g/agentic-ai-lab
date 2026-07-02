@@ -14,7 +14,7 @@ from domain.indexing.service import (
     IndexingService,
 )
 
-from domain.github.context import GitContext
+from domain.github.service import GitService
 
 
 SUPPORTED_EXTENSIONS = {
@@ -53,7 +53,7 @@ class DocumentService:
     async def index_repository_files(
         self,
         repository_id: int,
-        git_context: GitContext,
+        git_service: GitService,
         commit: bool = True,
     ):
 
@@ -61,7 +61,7 @@ class DocumentService:
         chunk_count = 0
         symbol_count = 0
 
-        for file in git_context.iter_source_files(
+        for file in git_service.iter_source_files(
             SUPPORTED_EXTENSIONS
         ):
 

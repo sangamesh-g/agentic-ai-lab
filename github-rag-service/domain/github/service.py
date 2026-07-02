@@ -1,71 +1,297 @@
 from pathlib import Path
 from urllib.parse import urlparse
+from typing import Iterator
+
+from git import Repo
+from git.objects.blob import Blob
+from git.objects.commit import Commit
+from git.objects.tree import Tree
 
 from core.config import settings
 
 
-class GithubService:
+class GitService:
 
-    def get_repository_directory_name(
+    def __init__(
+        self,
+        repository_path: str | None = None,
+    ):
+
+        self.repository_path = repository_path
+
+        self.repo: Repo | None = None
+        self.commit: Commit | None = None
+        self.tree: Tree | None = None
+
+        if repository_path is not None:
+            self.open(repository_path)
+
+    # --------------------------------------------------
+    # Repository Path
+    # --------------------------------------------------
+
+    def repository_directory_name(
         self,
         repo_url: str,
     ) -> str:
-        """
-        https://github.com/langchain-ai/langchain
-        ->
-        langchain-ai_langchain
-        """
 
         parsed = urlparse(repo_url)
-        #urlparse making the magic....its path remove the domain url
 
-        path_parts = parsed.path.strip("/").split("/")
+        parts = parsed.path.strip("/").split("/")
 
-        if len(path_parts) < 2:
-            raise ValueError("Invalid GitHub repository URL")
+        if len(parts) < 2:
+            raise ValueError(
+                "Invalid GitHub repository URL"
+            )
 
-        owner = path_parts[0]
-        repo = path_parts[1]
+        owner = parts[0]
+
+        repo = parts[1]
 
         if repo.endswith(".git"):
             repo = repo[:-4]
 
         return f"{owner}_{repo}"
 
-    def get_clone_path(
+    def clone_path(
         self,
         user_id: str,
         repo_url: str,
     ) -> str:
-        """
-        {setting.repo_url}/user_123/langchain-ai_langchain
-        """
 
-        repository_directory = (
-            self.get_repository_directory_name(
+        return str(
+            Path(settings.repo_dir)
+            / user_id
+            / self.repository_directory_name(
                 repo_url
             )
         )
 
-        clone_path = (
-            Path(settings.repo_dir)
-            / user_id
-            / repository_directory
-        )
-
-        return str(clone_path)
-
     def ensure_parent_directory(
         self,
         clone_path: str,
-    ) -> None:
-        """
-        Creates:
-
-        storage/repositories/user_123
-        """
+    ):
 
         Path(clone_path).parent.mkdir(
             parents=True,
             exist_ok=True,
         )
+
+    # --------------------------------------------------
+    # Clone
+    # --------------------------------------------------
+
+    def clone(
+        self,
+        repo_url: str,
+        clone_path: str,
+    ):
+
+        Repo.clone_from(
+            repo_url,
+            clone_path,
+        )
+
+        def clone_and_open(
+            self,
+            repo_url: str,
+            clone_path: str,
+        ) -> None:
+
+            self.ensure_parent_directory(
+                clone_path,
+            )
+
+            Repo.clone_from(
+                repo_url,
+                clone_path,
+            )
+
+            self.open(clone_path)
+
+    # --------------------------------------------------
+    # Open Repository
+    # --------------------------------------------------
+
+    def open(
+        self,
+        repository_path: str,
+    ):
+
+        self.repository_path = repository_path
+
+        self._repo = Repo(
+            repository_path
+        )
+
+        self._commit = (
+            self._repo.head.commit
+        )
+
+        self._tree = (
+            self._commit.tree
+        )
+
+    @property
+    def repo(self):
+
+        if self._repo is None:
+            raise RuntimeError(
+                "Repository is not opened."
+            )
+
+        return self._repo
+
+    @property
+    def commit(self):
+
+        if self._commit is None:
+            raise RuntimeError(
+                "Repository is not opened."
+            )
+
+        return self._commit
+
+    @property
+    def tree(self):
+
+        if self._tree is None:
+            raise RuntimeError(
+                "Repository is not opened."
+            )
+
+        return self._tree
+
+    # --------------------------------------------------
+    # Repository Metadata
+    # --------------------------------------------------
+
+    @property
+    def commit_sha(self):
+
+        return self.commit.hexsha
+
+    def tracked_files(
+        self,
+    ) -> list[str]:
+
+        return self.repo.git.ls_files().splitlines()
+
+    # --------------------------------------------------
+    # File Operations
+    # --------------------------------------------------
+
+    def blob(
+        self,
+        relative_path: str,
+    ) -> Blob:
+
+        return self.tree / relative_path
+
+    def blob_sha(
+        self,
+        relative_path: str,
+    ) -> str:
+
+        return self.blob(
+            relative_path
+        ).hexsha
+
+    def file_size(
+        self,
+        relative_path: str,
+    ) -> int:
+
+        return self.blob(
+            relative_path
+        ).size
+
+    def file_exists(
+        self,
+        relative_path: str,
+    ) -> bool:
+
+        try:
+
+            self.blob(
+                relative_path
+            )
+
+            return True
+
+        except KeyError:
+
+            return False
+
+    def read_file(
+        self,
+        relative_path: str,
+    ) -> str:
+
+        return (
+            self.blob(
+                relative_path
+            )
+            .data_stream.read()
+            .decode(
+                "utf-8",
+                errors="ignore",
+            )
+        )
+
+    def absolute_path(
+        self,
+        relative_path: str,
+    ) -> str:
+
+        return str(
+            Path(
+                self.repo.working_tree_dir
+            )
+            / relative_path
+        )
+
+    # --------------------------------------------------
+    # Iteration
+    # --------------------------------------------------
+
+    def iter_source_files(
+        self,
+        extensions: set[str],
+    ) -> Iterator[dict]:
+
+        for relative_path in self.tracked_files():
+
+            if (
+                Path(
+                    relative_path
+                ).suffix.lower()
+                not in extensions
+            ):
+                continue
+
+            yield {
+
+                "relative_path":
+                    relative_path,
+
+                "blob_sha":
+                    self.blob_sha(
+                        relative_path
+                    ),
+
+                "content":
+                    self.read_file(
+                        relative_path
+                    ),
+
+                "size_bytes":
+                    self.file_size(
+                        relative_path
+                    ),
+
+                "absolute_path":
+                    self.absolute_path(
+                        relative_path
+                    ),
+            }

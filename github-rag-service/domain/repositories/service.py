@@ -8,7 +8,7 @@ from core.state import state
 from domain.repositories.repository import (
     RepositoryRepository,
 )
-from domain.github.service import GithubService
+from domain.github.service import GitService
 from domain.ingestion.service import IngestionService
 from domain.embeddings.service import EmbeddingService
 from domain.embeddings.repository import EmbeddingRepository
@@ -79,9 +79,9 @@ class RepositoryService:
 
             return existing_repository
 
-        github_service = GithubService()
+        git_service = GitService()
 
-        clone_path = github_service.get_clone_path(
+        clone_path = git_service.get_clone_path(
             user_id=user_id,
             repo_url=repo_url,
         )
