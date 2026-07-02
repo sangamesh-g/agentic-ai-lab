@@ -88,23 +88,23 @@ class IngestionService:
                         print("Failed path:", clone_path)
                         raise
 
-                    repo=Repo.clone_from(
+                    Repo.clone_from(
                         repository.repo_url,
                         repository.clone_path,
                     )
 
             else:
 
-                repo=Repo.clone_from(
+                Repo.clone_from(
                     repository.repo_url,
                     repository.clone_path,
                 )
 
-            repository.latest_commit_sha = (
-                repo.head.commit.hexsha
-            )
+            git_context = GitContext(repository.clone_path)
 
-            git_context = GitContext(repo)
+            repository.latest_commit_sha = (
+                git_context.commit_sha
+            )
 
             start_time = time.perf_counter()
 

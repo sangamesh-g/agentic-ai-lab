@@ -1,20 +1,28 @@
 from pathlib import Path
+from typing import Iterator
 
 from git import Repo
-from git.objects.tree import Tree
 from git.objects.blob import Blob
+from git.objects.commit import Commit
+from git.objects.tree import Tree
 
 
 class GitContext:
 
     def __init__(
         self,
-        repo: Repo,
+        repository_path: str,
     ):
 
-        self.repo = repo
+        self.repository_path = repository_path
 
-        self.commit = repo.head.commit
+        self.repo = Repo(
+            repository_path
+        )
+
+        self.commit: Commit = (
+            self.repo.head.commit
+        )
 
         self.commit_sha = (
             self.commit.hexsha
@@ -86,3 +94,37 @@ class GitContext:
             )
             / relative_path
         )
+
+    def tracked_files(self) -> list[str]:
+
+        return self.repo.git.ls_files().splitlines()
+
+    def iter_source_files(
+        self,
+        extensions: set[str],
+    ) -> Iterator[dict]:
+
+        for relative_path in self.repo.git.ls_files().splitlines():
+
+            if (
+                Path(relative_path)
+                .suffix.lower()
+                not in extensions
+            ):
+                continue
+
+            yield {
+                "relative_path": relative_path,
+                "blob_sha": self.get_blob_sha(
+                    relative_path
+                ),
+                "content": self.read_file(
+                    relative_path
+                ),
+                "size_bytes": self.get_file_size(
+                    relative_path
+                ),
+                "absolute_path": self.absolute_path(
+                    relative_path
+                ),
+            }

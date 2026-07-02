@@ -53,65 +53,42 @@ class DocumentService:
     async def index_repository_files(
         self,
         repository_id: int,
-        clone_path: str,
         git_context: GitContext,
         commit: bool = True,
     ):
-
-        root_path = Path(clone_path)
 
         document_count = 0
         chunk_count = 0
         symbol_count = 0
 
-        for file_path in root_path.rglob("*"):
-
-            if not file_path.is_file():
-                continue
-
-            if ".git" in file_path.parts:
-                continue
-
-            if (
-                file_path.suffix.lower()
-                not in SUPPORTED_EXTENSIONS
-            ):
-                continue
-
-            relative_path = str(
-                file_path.relative_to(root_path)
-            )# relative path to root(like in github)
+        for file in git_context.iter_source_files(
+            SUPPORTED_EXTENSIONS
+        ):
 
             document = Document(
                 repository_id=repository_id,
-                file_path=relative_path,
+                file_path=file["relative_path"],
                 language=detect_language(
-                    relative_path
+                    file["relative_path"]
                 ),
-                blob_sha=git_context.get_blob_sha(
-                    relative_path
-                ),
-                size_bytes=git_context.get_file_size(
-                    relative_path
-                )
+                blob_sha=file["blob_sha"],
+                size_bytes=file["size_bytes"],
             )
 
-            document = (
-                await self.document_repository
-                .create(
+            document = await (
+                self.document_repository.create(
                     document,
                     commit=commit,
                 )
             )
 
-            result = (
-                await self.indexing_service
-                .index_document(
+            result = await (
+                self.indexing_service.index_document(
                     repository_id=repository_id,
                     document=document,
-                    absolute_file_path=str(
-                        file_path
-                    ),
+                    absolute_file_path=file[
+                        "absolute_path"
+                    ],
                     commit=commit,
                 )
             )
