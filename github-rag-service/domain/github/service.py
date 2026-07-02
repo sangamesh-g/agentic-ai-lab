@@ -6,8 +6,14 @@ from git import Repo
 from git.objects.blob import Blob
 from git.objects.commit import Commit
 from git.objects.tree import Tree
+from git.diff import Diff
 
 from core.config import settings
+
+from domain.github.schemas import (
+    GitChangeType,
+    GitFileChange,
+)
 
 
 class GitService:
@@ -19,16 +25,16 @@ class GitService:
 
         self.repository_path = repository_path
 
-        self.repo: Repo | None = None
-        self.commit: Commit | None = None
-        self.tree: Tree | None = None
+        self._repo: Repo | None = None
+        self._commit: Commit | None = None
+        self._tree: Tree | None = None
 
-        if repository_path is not None:
+        if repository_path:
             self.open(repository_path)
 
-    # --------------------------------------------------
+    # ----------------------------------------------------
     # Repository Path
-    # --------------------------------------------------
+    # ----------------------------------------------------
 
     def repository_directory_name(
         self,
@@ -77,9 +83,9 @@ class GitService:
             exist_ok=True,
         )
 
-    # --------------------------------------------------
+    # ----------------------------------------------------
     # Clone
-    # --------------------------------------------------
+    # ----------------------------------------------------
 
     def clone(
         self,
@@ -92,26 +98,28 @@ class GitService:
             clone_path,
         )
 
-        def clone_and_open(
-            self,
-            repo_url: str,
-            clone_path: str,
-        ) -> None:
+    def clone_and_open(
+        self,
+        repo_url: str,
+        clone_path: str,
+    ):
 
-            self.ensure_parent_directory(
-                clone_path,
-            )
+        self.ensure_parent_directory(
+            clone_path
+        )
 
-            Repo.clone_from(
-                repo_url,
-                clone_path,
-            )
+        self.clone(
+            repo_url,
+            clone_path,
+        )
 
-            self.open(clone_path)
+        self.open(
+            clone_path
+        )
 
-    # --------------------------------------------------
+    # ----------------------------------------------------
     # Open Repository
-    # --------------------------------------------------
+    # ----------------------------------------------------
 
     def open(
         self,
@@ -124,12 +132,18 @@ class GitService:
             repository_path
         )
 
+        self._refresh()
+
+    def _refresh(
+        self,
+    ):
+
         self._commit = (
-            self._repo.head.commit
+            self.repo.head.commit
         )
 
         self._tree = (
-            self._commit.tree
+            self.commit.tree
         )
 
     @property
@@ -162,14 +176,104 @@ class GitService:
 
         return self._tree
 
-    # --------------------------------------------------
-    # Repository Metadata
-    # --------------------------------------------------
+    # ----------------------------------------------------
+    # Git Operations
+    # ----------------------------------------------------
 
-    @property
-    def commit_sha(self):
+    def fetch(self):
+
+        self.repo.remotes.origin.fetch()
+
+    def pull(self):
+
+        self.repo.remotes.origin.pull()
+
+        self._refresh()
+
+    def latest_commit_sha(
+        self,
+    ) -> str:
 
         return self.commit.hexsha
+
+    def remote_commit_sha(
+        self,
+    ) -> str:
+
+        branch = (
+            self.repo.active_branch.name
+        )
+
+        return (
+            self.repo.refs[
+                f"origin/{branch}"
+            ]
+            .commit
+            .hexsha
+        )
+
+    def has_new_commit(
+        self,
+        stored_commit_sha: str,
+    ) -> bool:
+
+        self.fetch()
+
+        return (
+            self.remote_commit_sha()
+            != stored_commit_sha
+        )
+
+    # ----------------------------------------------------
+    # Incremental Changes
+    # ----------------------------------------------------
+
+    def changed_files(
+        self,
+        old_commit_sha: str,
+        new_commit_sha: str,
+    ) -> list[GitFileChange]:
+
+        old_commit = self.repo.commit(
+            old_commit_sha
+        )
+
+        new_commit = self.repo.commit(
+            new_commit_sha
+        )
+
+        changes: list[
+            GitFileChange
+        ] = []
+
+        for diff in old_commit.diff(
+            new_commit,
+            rename_find=True,
+        ):
+
+            change = GitChangeType(
+                diff.change_type.upper()
+            )
+
+            changes.append(
+
+                GitFileChange(
+
+                    change_type=change,
+
+                    old_path=diff.a_path,
+
+                    new_path=diff.b_path,
+
+                )
+
+            )
+
+        return changes
+
+    # ----------------------------------------------------
+    # Repository Metadata
+    # ----------------------------------------------------
 
     def tracked_files(
         self,
@@ -177,9 +281,9 @@ class GitService:
 
         return self.repo.git.ls_files().splitlines()
 
-    # --------------------------------------------------
+    # ----------------------------------------------------
     # File Operations
-    # --------------------------------------------------
+    # ----------------------------------------------------
 
     def blob(
         self,
@@ -232,7 +336,8 @@ class GitService:
             self.blob(
                 relative_path
             )
-            .data_stream.read()
+            .data_stream
+            .read()
             .decode(
                 "utf-8",
                 errors="ignore",
@@ -251,9 +356,9 @@ class GitService:
             / relative_path
         )
 
-    # --------------------------------------------------
-    # Iteration
-    # --------------------------------------------------
+    # ----------------------------------------------------
+    # Source Files
+    # ----------------------------------------------------
 
     def iter_source_files(
         self,
