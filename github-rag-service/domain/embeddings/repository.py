@@ -4,10 +4,11 @@ from qdrant_client.models import (
     Distance,
     VectorParams,
     PointStruct,
+    PointIdsList,
 )
 
 from domain.embeddings.collection import (
-    get_collection_name,
+    collection_name,
 )
 
 
@@ -15,9 +16,27 @@ class EmbeddingRepository:
 
     def __init__(
         self,
-        qdrant: QdrantClient,
+        client: QdrantClient,
     ):
-        self.qdrant = qdrant
+        self.client = client
+
+    def collection_exists(
+        self,
+        repository_id: int,
+    ) -> bool:
+
+        name = collection_name(
+            repository_id
+        )
+
+        collections = (
+            self.client.get_collections()
+        )
+
+        return any(
+            collection.name == name
+            for collection in collections.collections
+        )
 
     async def create_collection(
         self,
@@ -25,23 +44,15 @@ class EmbeddingRepository:
         vector_size: int,
     ):
 
-        collection_name = get_collection_name(
+        if self.collection_exists(
             repository_id
-        )
-
-        collections = await self.qdrant.get_collections()
-        
-
-        existing = {
-            collection.name
-            for collection in collections.collections
-        }
-
-        if collection_name in existing:
+        ):
             return
 
-        await self.qdrant.create_collection(
-            collection_name=collection_name,
+        await self.client.create_collection(
+            collection_name=collection_name(
+                repository_id
+            ),
             vectors_config=VectorParams(
                 size=vector_size,
                 distance=Distance.COSINE,
@@ -53,22 +64,15 @@ class EmbeddingRepository:
         repository_id: int,
     ):
 
-        collection_name = get_collection_name(
+        if not self.collection_exists(
             repository_id
-        )
-
-        collections = await self.qdrant.get_collections()
-
-        existing = {
-            collection.name
-            for collection in collections.collections
-        }
-
-        if collection_name not in existing:
+        ):
             return
 
-        await self.qdrant.delete_collection(
-            collection_name=collection_name,
+        await self.client.delete_collection(
+            collection_name(
+                repository_id
+            )
         )
 
     async def upsert_points(
@@ -80,12 +84,44 @@ class EmbeddingRepository:
         if not points:
             return
 
-        collection_name = get_collection_name(
-            repository_id
+        await self.client.upsert(
+            collection_name=collection_name(
+                repository_id,
+            ),
+            points=points,
+            wait=True,
         )
 
-        await self.qdrant.upsert(
-            collection_name=collection_name,
+    async def delete_points(
+        self,
+        repository_id: int,
+        point_ids: list[int],
+    ):
+
+        if not point_ids:
+            return
+
+        await self.client.delete(
+            collection_name=collection_name(
+                repository_id,
+            ),
+            points_selector=PointIdsList(
+                points=point_ids,
+            ),
             wait=True,
-            points=points,
+        )
+
+    async def search(
+        self,
+        repository_id: int,
+        query_vector: list[float],
+        limit: int = 10,
+    ):
+
+        return await self.client.query_points(
+            collection_name=collection_name(
+                repository_id,
+            ),
+            query=query_vector,
+            limit=limit,
         )

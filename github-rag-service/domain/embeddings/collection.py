@@ -1,4 +1,4 @@
-def get_collection_name(
+def collection_name(
     repository_id: int,
 ) -> str:
 

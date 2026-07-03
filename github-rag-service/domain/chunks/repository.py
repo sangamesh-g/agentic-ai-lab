@@ -22,7 +22,7 @@ class ChunkRepository:
 
         self.db.add(chunk)
 
-        await self.db.commit()
+        await self.db.flush()
 
         await self.db.refresh(chunk)
 
@@ -45,8 +45,7 @@ class ChunkRepository:
     async def delete_document_chunks(
         self,
         document_id: int,
-        commit: bool = True,
-    ) -> None:
+    ):
 
         await self.db.execute(
             delete(Chunk).where(
@@ -54,10 +53,7 @@ class ChunkRepository:
             )
         )
 
-        if commit:
-            await self.db.commit()
-        else:
-            await self.db.flush()
+        await self.db.flush()
 
     async def get_by_id(
         self,
@@ -91,12 +87,95 @@ class ChunkRepository:
             result.scalars().all()
         )
 
+    async def get_document_chunks_with_path(
+        self,
+        document_id: int,
+    ):
+
+        result = await self.db.execute(
+
+            select(
+                Chunk,
+                Document.file_path,
+            )
+            .join(
+                Document,
+                Chunk.document_id == Document.id,
+            )
+            .where(
+                Chunk.document_id == document_id
+            )
+            .order_by(
+                Chunk.chunk_index,
+            )
+
+        )
+
+        return result.all()
+
+    async def get_documents_chunks(
+        self,
+        document_ids: list[int],
+    ):
+
+        if not document_ids:
+            return []
+
+        result = await self.db.execute(
+
+            select(
+                Chunk,
+                Document.file_path,
+            )
+            .join(
+                Document,
+                Chunk.document_id == Document.id,
+            )
+            .where(
+                Chunk.document_id.in_(
+                    document_ids
+                )
+            )
+            .order_by(
+                Chunk.document_id,
+                Chunk.chunk_index,
+            )
+
+        )
+
+        return result.all()
+
+    async def get_documents_chunk_ids(
+        self,
+        document_ids: list[int],
+    ) -> list[int]:
+
+        if not document_ids:
+            return []
+
+        result = await self.db.execute(
+
+            select(
+                Chunk.id
+            ).where(
+                Chunk.document_id.in_(
+                    document_ids
+                )
+            )
+
+        )
+
+        return list(
+            result.scalars().all()
+        )
+
     async def get_repository_chunks(
         self,
         repository_id: int,
     ):
 
         result = await self.db.execute(
+
             select(
                 Chunk,
                 Document.file_path,
@@ -112,6 +191,7 @@ class ChunkRepository:
                 Chunk.document_id,
                 Chunk.chunk_index,
             )
+
         )
 
         return result.all()
@@ -164,6 +244,8 @@ class ChunkRepository:
                 == parent_qualified_name
             )
 
-        result = await self.db.execute(query)
+        result = await self.db.execute(
+            query
+        )
 
         return result.scalar_one_or_none()

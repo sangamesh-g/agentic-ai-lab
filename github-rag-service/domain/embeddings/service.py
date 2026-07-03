@@ -36,20 +36,20 @@ class EmbeddingService:
             chunk_repository
         )
 
-    async def index_repository(
+    async def generate_document_embeddings(
         self,
         repository_id: int,
-    ):
+        document_ids: list[int],
+    ) -> int:
 
-        rows = (
-            await self.chunk_repository
-            .get_repository_chunks(
-                repository_id
+        rows = await (
+            self.chunk_repository
+            .get_documents_chunks(
+                document_ids
             )
         )
 
         if not rows:
-
             return 0
 
         texts = [
@@ -60,19 +60,20 @@ class EmbeddingService:
         vectors = (
             self.embedding_model.encode(
                 texts,
-                batch_size=32,
+                batch_size=64,
                 normalize_embeddings=True,
                 convert_to_numpy=True,
             )
         )
 
-        await self.embedding_repository\
-            .create_collection(
-                repository_id=repository_id,
-                vector_size=vectors.shape[1],
-            )
+        await self.embedding_repository.create_collection(
+            repository_id=repository_id,
+            vector_size=vectors.shape[1],
+        )
 
-        points = []
+        points: list[
+            PointStruct
+        ] = []
 
         for (
             (chunk, file_path),
@@ -83,10 +84,18 @@ class EmbeddingService:
         ):
 
             points.append(
+
                 PointStruct(
+
+                    #
+                    # Qdrant point id == chunk id
+                    #
                     id=chunk.id,
+
                     vector=vector.tolist(),
+
                     payload={
+
                         "repository_id":
                             repository_id,
 
@@ -113,24 +122,43 @@ class EmbeddingService:
 
                         "end_line":
                             chunk.end_line,
+
                     },
+
                 )
+
             )
 
-        await self.embedding_repository\
-            .upsert_points(
-                repository_id=repository_id,
-                points=points,
-            )
+        await self.embedding_repository.upsert_points(
+            repository_id=repository_id,
+            points=points,
+        )
 
         return len(points)
+
+    async def delete_document_embeddings(
+        self,
+        repository_id: int,
+        document_ids: list[int],
+    ):
+
+        chunk_ids = await (
+            self.chunk_repository
+            .get_documents_chunk_ids(
+                document_ids
+            )
+        )
+
+        await self.embedding_repository.delete_points(
+            repository_id=repository_id,
+            point_ids=chunk_ids,
+        )
 
     async def delete_repository_embeddings(
         self,
         repository_id: int,
     ):
 
-        await self.embedding_repository\
-            .delete_collection(
-                repository_id
-            )
+        await self.embedding_repository.delete_collection(
+            repository_id
+        )
