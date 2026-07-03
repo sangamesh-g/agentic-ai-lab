@@ -19,30 +19,33 @@ import shutil
 from pathlib import Path
 import time
 
+from sqlalchemy.ext.asyncio import AsyncSession
+from qdrant_client import QdrantClient
+from sentence_transformers import SentenceTransformer
+
 class RepositoryService:
 
     def __init__(
         self,
-        repository_repository: RepositoryRepository,
-        ingestion_service: IngestionService,
-        synchronization_service: SynchronizationService,
-        git_service: GitService,
+        db: AsyncSession,
+        qdrant: QdrantClient,
+        embedding_model:SentenceTransformer,
     ):
 
         self.repository_repository = (
-            repository_repository
+            RepositoryRepository(db)
         )
 
         self.ingestion_service = (
-            ingestion_service
+            IngestionService(db, qdrant, embedding_model)
         )
 
         self.synchronization_service = (
-            synchronization_service
+            SynchronizationService(db, qdrant, embedding_model)
         )
 
         self.git_service = (
-            git_service
+            GitService()
         )
 
     async def _get_user_repository(
@@ -290,3 +293,31 @@ class RepositoryService:
             "message":
                 "Repository deleted successfully."
         }
+
+    async def _get_user_repository(
+        self,
+        repository_id: int,
+        user_id: str,
+    ) -> Repository:
+
+        repository = await (
+            self.repository_repository.get_by_id(
+                repository_id
+            )
+        )
+
+        if repository is None:
+
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail="Repository not found.",
+            )
+
+        if repository.user_id != user_id:
+
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="Access denied.",
+            )
+
+        return repository

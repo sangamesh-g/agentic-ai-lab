@@ -13,15 +13,16 @@ from domain.embeddings.repository import (
 from domain.chunks.repository import (
     ChunkRepository,
 )
-
+from sqlalchemy.ext.asyncio import AsyncSession
+from qdrant_client import QdrantClient
 
 class EmbeddingService:
 
     def __init__(
         self,
         embedding_model: SentenceTransformer,
-        embedding_repository: EmbeddingRepository,
-        chunk_repository: ChunkRepository,
+        client: QdrantClient,
+        db: AsyncSession,
     ):
 
         self.embedding_model = (
@@ -29,11 +30,11 @@ class EmbeddingService:
         )
 
         self.embedding_repository = (
-            embedding_repository
+            EmbeddingRepository(client)
         )
 
         self.chunk_repository = (
-            chunk_repository
+            ChunkRepository(db)
         )
 
     async def generate_document_embeddings(

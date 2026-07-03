@@ -21,32 +21,33 @@ from domain.embeddings.service import (
 from domain.github.service import (
     GitService,
 )
-
+from sqlalchemy.ext.asyncio import AsyncSession
+from qdrant_client import QdrantClient
+from sentence_transformers import SentenceTransformer
 
 class IngestionService:
 
     def __init__(
         self,
-        repository_repository: RepositoryRepository,
-        document_service: DocumentService,
-        embedding_service: EmbeddingService,
-        git_service: GitService,
+        db: AsyncSession,
+        client:QdrantClient,
+        embedding_model:SentenceTransformer,
     ):
 
         self.repository_repository = (
-            repository_repository
+            RepositoryRepository(db)
         )
 
         self.document_service = (
-            document_service
+            DocumentService(db)
         )
 
         self.embedding_service = (
-            embedding_service
+            EmbeddingService(db,client, embedding_model)
         )
 
         self.git_service = (
-            git_service
+            GitService()
         )
 
     async def clone_repository(

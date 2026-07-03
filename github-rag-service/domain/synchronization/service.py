@@ -40,31 +40,32 @@ class SyncState:
 
     symbols: int = 0
 
+from sqlalchemy.ext.asyncio import AsyncSession
+from qdrant_client import QdrantClient
 
 class SynchronizationService:
 
     def __init__(
         self,
-        repository_repository: RepositoryRepository,
-        document_service: DocumentService,
-        embedding_service: EmbeddingService,
-        git_service: GitService,
+        db: AsyncSession,
+        qdrant: QdrantClient,
+        embedding_model,
     ):
 
         self.repository_repository = (
-            repository_repository
+            RepositoryRepository(db)
         )
 
         self.document_service = (
-            document_service
+            DocumentService(db)
         )
 
         self.embedding_service = (
-            embedding_service
+            EmbeddingService(db, qdrant, embedding_model)
         )
 
         self.git_service = (
-            git_service
+            GitService()
         )
 
     async def synchronize(

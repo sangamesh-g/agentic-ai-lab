@@ -18,3 +18,21 @@ app.include_router(auth_router)
 from domain.repositories.routes import router as repository_router
 
 app.include_router(repository_router)
+
+from fastapi.responses import JSONResponse
+from fastapi.requests import Request
+import traceback
+
+@app.exception_handler(Exception)
+async def unhandled_exception_handler(
+    request: Request,
+    exc: Exception,
+):
+    traceback.print_exc()
+
+    return JSONResponse(
+        status_code=500,
+        content={
+            "detail": "Internal server error.",
+        },
+    )

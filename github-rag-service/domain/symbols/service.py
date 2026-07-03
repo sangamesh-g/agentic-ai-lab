@@ -6,16 +6,16 @@ from db.models.symbol import (
 from domain.symbols.repository import (
     SymbolRepository,
 )
-
+from sqlalchemy.ext.asyncio import AsyncSession
 
 class SymbolService:
 
     def __init__(
         self,
-        symbol_repository: SymbolRepository,
+        db: AsyncSession,
     ):
         self.symbol_repository = (
-            symbol_repository
+            SymbolRepository(db)
         )
 
     async def create_symbols(

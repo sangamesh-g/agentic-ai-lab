@@ -7,16 +7,16 @@ from domain.parsing.python_parser import (
 from domain.chunks.repository import (
     ChunkRepository,
 )
-
+from sqlalchemy.ext.asyncio import AsyncSession
 
 class ChunkService:
 
     def __init__(
         self,
-        chunk_repository: ChunkRepository,
+        db: AsyncSession,
     ):
         self.chunk_repository = (
-            chunk_repository
+            ChunkRepository(db)
         )
 
     async def create_python_chunks(

@@ -18,21 +18,22 @@ from domain.github.constants import (
     SUPPORTED_SOURCE_EXTENSIONS,
 )
 
+from sqlalchemy.ext.asyncio import AsyncSession
+
 
 class DocumentService:
 
     def __init__(
         self,
-        document_repository: DocumentRepository,
-        indexing_service: IndexingService,
+        db: AsyncSession,
     ):
 
         self.document_repository = (
-            document_repository
+            IndexingService(db)
         )
 
         self.indexing_service = (
-            indexing_service
+            IndexingService(db)
         )
 
     async def create_document(

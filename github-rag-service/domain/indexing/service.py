@@ -9,21 +9,20 @@ from domain.chunks.service import (
 from domain.symbols.service import (
     SymbolService,
 )
-
+from sqlalchemy.ext.asyncio import AsyncSession
 
 class IndexingService:
 
     def __init__(
         self,
-        chunk_service: ChunkService,
-        symbol_service: SymbolService,
+        db: AsyncSession,
     ):
         self.chunk_service = (
-            chunk_service
+            ChunkService(db)
         )
 
         self.symbol_service = (
-            symbol_service
+            SymbolService(db)
         )
 
     async def index_document(
