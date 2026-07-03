@@ -177,3 +177,35 @@ async def delete_repository(
             status_code=403,
             detail="Not authorized",
         )
+    
+
+from domain.synchronization.service import SynchronizationService
+
+@router.post(
+    "/{repository_id}/sync",
+)
+async def synchronize_repository(
+    repository_id: int,
+    db: AsyncSession = Depends(get_db),
+    current_user: UserContext = Depends(
+        get_current_user,
+    ),
+):
+
+    repository_repository = (
+        RepositoryRepository(db)
+    )
+
+    repository_service = (
+        RepositoryService(
+            repository_repository,
+        )
+    )
+
+    return await (
+        repository_service
+        .synchronize_repository(
+            repository_id=repository_id,
+            user_id=current_user.user_id,
+        )
+    )
