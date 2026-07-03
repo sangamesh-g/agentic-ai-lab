@@ -8,7 +8,7 @@ from qdrant_client.models import (
 )
 
 from domain.embeddings.collection import (
-    collection_name,
+    get_collection_name,
 )
 
 
@@ -20,18 +20,16 @@ class EmbeddingRepository:
     ):
         self.client = client
 
-    def collection_exists(
+    async def collection_exists(
         self,
         repository_id: int,
     ) -> bool:
 
-        name = collection_name(
+        name = get_collection_name(
             repository_id
         )
 
-        collections = (
-            self.client.get_collections()
-        )
+        collections = await self.client.get_collections()
 
         return any(
             collection.name == name
@@ -44,13 +42,13 @@ class EmbeddingRepository:
         vector_size: int,
     ):
 
-        if self.collection_exists(
+        if await self.collection_exists(
             repository_id
         ):
             return
 
         await self.client.create_collection(
-            collection_name=collection_name(
+            collection_name=get_collection_name(
                 repository_id
             ),
             vectors_config=VectorParams(
@@ -64,13 +62,13 @@ class EmbeddingRepository:
         repository_id: int,
     ):
 
-        if not self.collection_exists(
+        if not await self.collection_exists(
             repository_id
         ):
             return
 
         await self.client.delete_collection(
-            collection_name(
+            collection_name=get_collection_name(
                 repository_id
             )
         )
@@ -85,7 +83,7 @@ class EmbeddingRepository:
             return
 
         await self.client.upsert(
-            collection_name=collection_name(
+            collection_name=get_collection_name(
                 repository_id,
             ),
             points=points,
@@ -102,7 +100,7 @@ class EmbeddingRepository:
             return
 
         await self.client.delete(
-            collection_name=collection_name(
+            collection_name=get_collection_name(
                 repository_id,
             ),
             points_selector=PointIdsList(
@@ -119,7 +117,7 @@ class EmbeddingRepository:
     ):
 
         return await self.client.query_points(
-            collection_name=collection_name(
+            collection_name=get_collection_name(
                 repository_id,
             ),
             query=query_vector,
