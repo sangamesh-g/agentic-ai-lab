@@ -8,6 +8,8 @@ from git.objects.commit import Commit
 from git.objects.tree import Tree
 from git.diff import Diff
 
+import shutil
+
 from core.config import settings
 
 from domain.github.schemas import (
@@ -438,3 +440,20 @@ class GitService:
                         relative_path
                     ),
             }
+
+    # ----------------------------------------------------
+    # Delete Clone
+    # ----------------------------------------------------
+    def delete_clone(
+        self,
+        clone_path: str,
+    ):
+
+        path = Path(clone_path)
+
+        if path.exists():
+
+            shutil.rmtree(
+                path,
+                ignore_errors=True,
+            )

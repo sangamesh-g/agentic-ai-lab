@@ -1,28 +1,18 @@
-from fastapi import HTTPException
-from fastapi import status
-
 from db.models.repository import Repository
 from db.models.repository import RepositoryStatus
 
-from core.state import state
 from domain.repositories.repository import (
     RepositoryRepository,
 )
 from domain.github.service import GitService
 from domain.ingestion.service import IngestionService
-from domain.embeddings.service import EmbeddingService
-from domain.embeddings.repository import EmbeddingRepository
-from domain.chunks.repository import ChunkRepository
 from domain.synchronization.service import SynchronizationService
-
-import shutil
-from pathlib import Path
-import time
 
 from sqlalchemy.ext.asyncio import AsyncSession
 from qdrant_client import QdrantClient
 from sentence_transformers import SentenceTransformer
 
+from fastapi import HTTPException, status
 class RepositoryService:
 
     def __init__(
@@ -135,20 +125,6 @@ class RepositoryService:
             user_id,
         )
 
-        if not repository:
-
-            raise HTTPException(
-                status_code=status.HTTP_404_NOT_FOUND,
-                detail="Repository not found.",
-            )
-
-        if repository.user_id != user_id:
-
-            raise HTTPException(
-                status_code=status.HTTP_403_FORBIDDEN,
-                detail="Access denied.",
-            )
-
         if repository.status == RepositoryStatus.READY:
 
             raise HTTPException(
@@ -186,20 +162,6 @@ class RepositoryService:
             repository_id,
             user_id,
         )
-
-        if not repository:
-
-            raise HTTPException(
-                status_code=status.HTTP_404_NOT_FOUND,
-                detail="Repository not found.",
-            )
-
-        if repository.user_id != user_id:
-
-            raise HTTPException(
-                status_code=status.HTTP_403_FORBIDDEN,
-                detail="Access denied.",
-            )
 
         if repository.status != RepositoryStatus.READY:
 
@@ -252,72 +214,6 @@ class RepositoryService:
             user_id,
         )
 
-        if not repository:
-
-            raise HTTPException(
-                status_code=status.HTTP_404_NOT_FOUND,
-                detail="Repository not found.",
-            )
-
-        if repository.user_id != user_id:
-
-            raise HTTPException(
-                status_code=status.HTTP_403_FORBIDDEN,
-                detail="Access denied.",
-            )
-
-        await self.embedding_service.delete_repository_embeddings(
-            repository.id,
+        return await self.ingestion_service.delete_repository(
+            repository,
         )
-
-        if repository.clone_path:
-
-            clone_path = Path(
-                repository.clone_path
-            )
-
-            if clone_path.exists():
-
-                shutil.rmtree(
-                    clone_path,
-                    ignore_errors=True,
-                )
-
-        await self.repository_repository.delete(
-            repository
-        )
-
-        await self.repository_repository.db.commit()
-
-        return {
-            "message":
-                "Repository deleted successfully."
-        }
-
-    async def _get_user_repository(
-        self,
-        repository_id: int,
-        user_id: str,
-    ) -> Repository:
-
-        repository = await (
-            self.repository_repository.get_by_id(
-                repository_id
-            )
-        )
-
-        if repository is None:
-
-            raise HTTPException(
-                status_code=status.HTTP_404_NOT_FOUND,
-                detail="Repository not found.",
-            )
-
-        if repository.user_id != user_id:
-
-            raise HTTPException(
-                status_code=status.HTTP_403_FORBIDDEN,
-                detail="Access denied.",
-            )
-
-        return repository

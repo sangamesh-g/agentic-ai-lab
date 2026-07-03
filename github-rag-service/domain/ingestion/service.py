@@ -181,3 +181,26 @@ class IngestionService:
             await db.commit()
 
             raise
+
+    async def delete_repository(
+        self,
+        repository: Repository,
+    ):
+        
+        await self.embedding_service.delete_repository_embeddings(
+            repository.id,
+        )
+
+        self.git_service.delete_clone(
+            repository.clone_path,
+        )
+
+        await self.repository_repository.delete(
+            repository,
+        )
+
+        await self.repository_repository.db.commit()
+
+        return {
+            "message": "Repository deleted successfully.",
+        }
