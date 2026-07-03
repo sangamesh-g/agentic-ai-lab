@@ -18,6 +18,7 @@ from domain.repositories.service import (
     RepositoryService,
 )
 
+from core.state import state
 
 router = APIRouter(
     prefix="/repositories",
@@ -39,6 +40,8 @@ async def create_repository(
 
     return await RepositoryService(
         db,
+        state.qdrant,
+        state.embedding_model,
     ).create_repository(
         user_id=current_user.user_id,
         repo_url=str(payload.repo_url),
@@ -58,6 +61,8 @@ async def list_repositories(
 
     return await RepositoryService(
         db,
+        state.qdrant,
+        state.embedding_model,
     ).list_repositories(
         current_user.user_id,
     )
@@ -77,6 +82,8 @@ async def get_repository(
 
     return await RepositoryService(
         db,
+        state.qdrant,
+        state.embedding_model,
     ).get_repository(
         repository_id=repository_id,
         user_id=current_user.user_id,
@@ -97,6 +104,8 @@ async def retry_repository(
 
     return await RepositoryService(
         db,
+        state.qdrant,
+        state.embedding_model,
     ).retry_repository(
         repository_id=repository_id,
         user_id=current_user.user_id,
@@ -116,6 +125,8 @@ async def synchronize_repository(
 
     return await RepositoryService(
         db,
+        state.qdrant,
+        state.embedding_model,
     ).synchronize_repository(
         repository_id=repository_id,
         user_id=current_user.user_id,
@@ -135,6 +146,8 @@ async def delete_repository(
 
     return await RepositoryService(
         db,
+        state.qdrant,
+        state.embedding_model,
     ).delete_repository(
         repository_id=repository_id,
         user_id=current_user.user_id,

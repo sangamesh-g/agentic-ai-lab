@@ -1,5 +1,8 @@
+from qdrant_client import QdrantClient
+
 class AppState:
-    pass
+    embedding_model: str|None = None
+    qdrant: QdrantClient|None = None
 
 
 state = AppState()
