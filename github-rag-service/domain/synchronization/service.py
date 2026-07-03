@@ -1,8 +1,8 @@
+from dataclasses import dataclass
 from datetime import datetime
+import time
 
-from db.models.repository import (
-    Repository,
-)
+from db.models.repository import Repository
 
 from domain.documents.service import (
     DocumentService,
@@ -25,6 +25,22 @@ from domain.repositories.repository import (
 )
 
 
+@dataclass
+class SyncState:
+
+    deleted_document_ids: list[int]
+
+    new_files: list[dict]
+
+    new_document_ids: list[int]
+
+    documents: int = 0
+
+    chunks: int = 0
+
+    symbols: int = 0
+
+
 class SynchronizationService:
 
     def __init__(
@@ -32,6 +48,7 @@ class SynchronizationService:
         repository_repository: RepositoryRepository,
         document_service: DocumentService,
         embedding_service: EmbeddingService,
+        git_service: GitService,
     ):
 
         self.repository_repository = (
@@ -46,163 +63,235 @@ class SynchronizationService:
             embedding_service
         )
 
+        self.git_service = (
+            git_service
+        )
+
     async def synchronize(
         self,
         repository: Repository,
     ):
 
-        git = GitService(
+        db = self.repository_repository.db
+
+        git = self.git_service
+
+        git.open(
             repository.clone_path
         )
 
         if not git.has_new_commit(
-            repository.latest_commit_sha
+            repository.latest_commit_sha,
         ):
 
             return {
                 "updated": False,
-                "message": "Repository is already up to date.",
+                "message":
+                    "Repository already up to date.",
             }
+
+        start = time.perf_counter()
 
         old_commit = (
             repository.latest_commit_sha
         )
 
-        git.pull()
+        try:
 
-        new_commit = (
-            git.latest_commit_sha()
-        )
+            git.pull()
 
-        changes = git.changed_files(
-            old_commit,
-            new_commit,
-        )
-
-        changed_documents = 0
-
-        for change in changes:
-
-            #
-            # ADDED
-            #
-            if (
-                change.change_type
-                == GitChangeType.ADDED
-            ):
-
-                file = git.source_file(
-                    change.new_path
-                )
-
-                await self.document_service\
-                    .index_file(
-                        repository.id,
-                        file,
-                    )
-
-                changed_documents += 1
-
-            #
-            # MODIFIED
-            #
-            elif (
-                change.change_type
-                == GitChangeType.MODIFIED
-            ):
-
-                file = git.source_file(
-                    change.new_path
-                )
-
-                await self.document_service\
-                    .recreate_file(
-                        repository.id,
-                        file,
-                    )
-
-                changed_documents += 1
-
-            #
-            # DELETED
-            #
-            elif (
-                change.change_type
-                == GitChangeType.DELETED
-            ):
-
-                await self.document_service\
-                    .delete_file(
-                        repository.id,
-                        change.old_path,
-                    )
-
-                changed_documents += 1
-
-            #
-            # RENAMED
-            #
-            elif (
-                change.change_type
-                == GitChangeType.RENAMED
-            ):
-
-                #
-                # delete old
-                #
-
-                await self.document_service\
-                    .delete_file(
-                        repository.id,
-                        change.old_path,
-                    )
-
-                #
-                # create new
-                #
-
-                file = git.source_file(
-                    change.new_path
-                )
-
-                await self.document_service\
-                    .index_file(
-                        repository.id,
-                        file,
-                    )
-
-                changed_documents += 1
-
-        #
-        # rebuild embeddings
-        #
-
-        await self.embedding_service\
-            .index_repository(
-                repository.id
+            new_commit = (
+                git.commit_sha
             )
 
-        repository.latest_commit_sha = (
-            new_commit
-        )
-
-        repository.indexed_at = (
-            datetime.now()
-        )
-
-        await self.repository_repository.save(
-            repository
-        )
-
-        await self.repository_repository.db.commit()
-
-        return {
-
-            "updated": True,
-
-            "changed_documents":
-                changed_documents,
-
-            "latest_commit":
+            changes = git.changed_files(
+                old_commit,
                 new_commit,
-        }
+            )
+
+            state = SyncState(
+                deleted_document_ids=[],
+                new_files=[],
+                new_document_ids=[],
+            )
+
+            #
+            # -------------------------
+            # Phase 1
+            # -------------------------
+            #
+
+            for change in changes:
+
+                #
+                # Existing document
+                #
+
+                if change.old_path:
+
+                    document = await (
+                        self.document_service
+                        .get_document(
+                            repository.id,
+                            change.old_path,
+                        )
+                    )
+
+                    if document:
+
+                        state.deleted_document_ids.append(
+                            document.id
+                        )
+
+                #
+                # Files that must be indexed
+                #
+
+                if (
+                    change.change_type
+                    != GitChangeType.DELETED
+                ):
+
+                    state.new_files.append(
+
+                        git.source_file(
+                            change.new_path
+                        )
+
+                    )
+
+            #
+            # -------------------------
+            # Delete vectors
+            # -------------------------
+            #
+
+            await self.embedding_service\
+                .delete_document_embeddings(
+                    repository.id,
+                    state.deleted_document_ids,
+                )
+
+            #
+            # -------------------------
+            # Delete documents
+            # -------------------------
+            #
+
+            for document_id in (
+                state.deleted_document_ids
+            ):
+
+                document = await (
+                    self.document_service
+                    .document_repository
+                    .get_by_id(
+                        document_id
+                    )
+                )
+
+                if document:
+
+                    await self.document_service\
+                        .delete_document(
+                            document
+                        )
+
+            #
+            # -------------------------
+            # Index new files
+            # -------------------------
+            #
+
+            for file in state.new_files:
+
+                result = await (
+                    self.document_service
+                    .index_file(
+                        repository.id,
+                        file,
+                    )
+                )
+
+                state.new_document_ids.append(
+                    result["document"].id
+                )
+
+                state.documents += 1
+
+                state.chunks += (
+                    result["chunks"]
+                )
+
+                state.symbols += (
+                    result["symbols"]
+                )
+
+            #
+            # -------------------------
+            # Generate embeddings
+            # -------------------------
+            #
+
+            embedding_count = await (
+                self.embedding_service
+                .generate_document_embeddings(
+                    repository.id,
+                    state.new_document_ids,
+                )
+            )
+
+            repository.latest_commit_sha = (
+                new_commit
+            )
+
+            repository.indexed_at = (
+                datetime.now()
+            )
+
+            repository.processing_time_seconds = round(
+                time.perf_counter() - start,
+                2,
+            )
+
+            #
+            # Repository statistics
+            # (replace with repository count methods later)
+            #
+
+            repository.embedding_count += (
+                embedding_count
+            )
+
+            await self.repository_repository.save(
+                repository
+            )
+
+            await db.commit()
+
+            return {
+
+                "updated": True,
+
+                "documents":
+                    state.documents,
+
+                "chunks":
+                    state.chunks,
+
+                "symbols":
+                    state.symbols,
+
+                "embeddings":
+                    embedding_count,
+
+                "latest_commit":
+                    new_commit,
+
+            }
+
+        except Exception:
+
+            await db.rollback()
+
+            raise

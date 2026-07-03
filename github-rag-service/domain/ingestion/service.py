@@ -1,10 +1,5 @@
-from pathlib import Path
 import time
-import shutil
 from datetime import datetime
-
-from git import Repo
-from git.exc import InvalidGitRepositoryError
 
 from db.models.repository import (
     Repository,
@@ -15,42 +10,53 @@ from domain.repositories.repository import (
     RepositoryRepository,
 )
 
-from domain.documents.repository import (
-    DocumentRepository,
-)
-
 from domain.documents.service import (
     DocumentService,
 )
 
-from domain.indexing.service import IndexingService
-from domain.chunks.service import ChunkService
-from domain.symbols.service import SymbolService
-from domain.symbols.repository import SymbolRepository
-from domain.chunks.repository import ChunkRepository 
-from domain.embeddings.service import EmbeddingService
-from domain.github.context import GitContext
-import traceback
+from domain.embeddings.service import (
+    EmbeddingService,
+)
+
+from domain.github.service import (
+    GitService,
+)
+
 
 class IngestionService:
 
     def __init__(
         self,
         repository_repository: RepositoryRepository,
+        document_service: DocumentService,
         embedding_service: EmbeddingService,
+        git_service: GitService,
     ):
+
         self.repository_repository = (
             repository_repository
+        )
+
+        self.document_service = (
+            document_service
         )
 
         self.embedding_service = (
             embedding_service
         )
 
+        self.git_service = (
+            git_service
+        )
+
     async def clone_repository(
         self,
         repository: Repository,
     ) -> Repository:
+
+        db = (
+            self.repository_repository.db
+        )
 
         try:
 
@@ -66,47 +72,14 @@ class IngestionService:
                 repository
             )
 
-            clone_path = Path(
-                repository.clone_path
+            self.git_service.clone_and_open(
+                repo_url=repository.repo_url,
+                clone_path=repository.clone_path,
             )
-
-            clone_path.parent.mkdir(
-                parents=True,
-                exist_ok=True,
-            )
-
-            if clone_path.exists():
-
-                if not self._is_valid_git_repo(
-                    clone_path
-                ):
-
-                    try:
-                        shutil.rmtree(clone_path)
-                    except Exception:
-                        traceback.print_exc()
-                        print("Failed path:", clone_path)
-                        raise
-
-                    Repo.clone_from(
-                        repository.repo_url,
-                        repository.clone_path,
-                    )
-
-            else:
-
-                Repo.clone_from(
-                    repository.repo_url,
-                    repository.clone_path,
-                )
-
-            git_context = GitContext(repository.clone_path)
 
             repository.latest_commit_sha = (
-                git_context.commit_sha
+                self.git_service.commit_sha
             )
-
-            start_time = time.perf_counter()
 
             repository.status = (
                 RepositoryStatus.INDEXING
@@ -116,43 +89,26 @@ class IngestionService:
                 repository
             )
 
-            document_repository = (
-                DocumentRepository(
-                    self.repository_repository.db
-                )
+            start_time = (
+                time.perf_counter()
             )
 
-            chunk_repository = ChunkRepository(
-                self.repository_repository.db
-            )
-
-            symbol_repository = SymbolRepository(
-                self.repository_repository.db
-            )
-
-            document_service = DocumentService(
-                document_repository,
-                IndexingService(
-                    ChunkService(
-                        chunk_repository
-                    ),
-                    SymbolService(
-                        symbol_repository
-                    ),
-                )
-            )
-
-            await document_repository.delete_repository_documents(
-                repository.id
-            )
-
-            stats = await document_service.index_repository_files(
+            stats = await (
+                self.document_service
+                .index_repository_files(
                     repository_id=repository.id,
-                    git_context=git_context,
+                    git_service=self.git_service,
                 )
-            
-            embedding_stats = await self.embedding_service.index_repository(
-                repository.id
+            )
+
+            embedding_count = await (
+                self.embedding_service
+                .generate_document_embeddings(
+                    repository_id=repository.id,
+                    document_ids=stats[
+                        "document_ids"
+                    ],
+                )
             )
 
             repository.document_count = (
@@ -167,7 +123,9 @@ class IngestionService:
                 stats["symbols"]
             )
 
-            repository.embedding_count = embedding_stats
+            repository.embedding_count = (
+                embedding_count
+            )
 
             repository.status = (
                 RepositoryStatus.READY
@@ -177,48 +135,48 @@ class IngestionService:
                 datetime.now()
             )
 
-            repository.error_message = None
-
-            repository.processing_time_seconds = round(
-                time.perf_counter() - start_time,
-                2,
+            repository.processing_time_seconds = (
+                round(
+                    time.perf_counter()
+                    - start_time,
+                    2,
+                )
             )
+
+            repository.error_message = None
 
             await self.repository_repository.save(
                 repository
             )
+
+            await db.commit()
 
             return repository
 
         except Exception as exc:
 
+            await db.rollback()
+
+            await self.embedding_service.delete_repository_embeddings(
+                repository.id,
+            )
+
             repository.status = (
                 RepositoryStatus.FAILED
             )
 
-            await self.embedding_service.delete_repository_embeddings(
-                repository.id
+            repository.error_message = (
+                str(exc)
             )
 
-            repository.error_message = str(exc)
+            repository.processing_time_seconds = (
+                None
+            )
 
             await self.repository_repository.save(
                 repository
             )
 
-            repository.processing_time_seconds = None
+            await db.commit()
 
             raise
-
-    def _is_valid_git_repo(
-        self,
-        path: Path,
-    ) -> bool:
-        try:
-            repo = Repo(path)
-            repo.close()
-            del repo
-            return True
-
-        except InvalidGitRepositoryError:
-            return False
