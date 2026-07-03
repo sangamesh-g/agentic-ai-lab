@@ -356,6 +356,44 @@ class GitService:
             / relative_path
         )
 
+    def source_file(
+        self,
+        relative_path: str,
+    ) -> dict:
+
+        if not self.file_exists(
+            relative_path,
+        ):
+            raise FileNotFoundError(
+                relative_path,
+            )
+
+        return {
+
+            "relative_path":
+                relative_path,
+
+            "blob_sha":
+                self.blob_sha(
+                    relative_path,
+                ),
+
+            "content":
+                self.read_file(
+                    relative_path,
+                ),
+
+            "size_bytes":
+                self.file_size(
+                    relative_path,
+                ),
+
+            "absolute_path":
+                self.absolute_path(
+                    relative_path,
+                ),
+        }
+
     # ----------------------------------------------------
     # Source Files
     # ----------------------------------------------------
