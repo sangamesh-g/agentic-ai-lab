@@ -65,10 +65,10 @@ class Chunk(Base):
     )
 
     #length of the chunk
-    token_count: Mapped[int] = mapped_column(
-        Integer,
-        default=0,
-    )
+    # token_count: Mapped[int] = mapped_column(
+    #     Integer,
+    #     default=0,
+    # )
 
     content: Mapped[str] = mapped_column(
         Text,
