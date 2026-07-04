@@ -82,9 +82,33 @@ class RepositoryService:
 
         if repository:
 
-            raise HTTPException(
-                status_code=status.HTTP_409_CONFLICT,
-                detail="Repository already exists.",
+            if repository.status == RepositoryStatus.READY:
+
+                raise HTTPException(
+                    status_code=status.HTTP_409_CONFLICT,
+                    detail="Repository already exists.",
+                )
+
+            if repository.status in (
+                RepositoryStatus.CLONING,
+                RepositoryStatus.INDEXING,
+            ):
+
+                raise HTTPException(
+                    status_code=status.HTTP_409_CONFLICT,
+                    detail=(
+                        "Repository is currently "
+                        f"{repository.status.value.lower()}."
+                    ),
+                )
+
+            #
+            # FAILED / PENDING
+            # Reuse existing repository record.
+            #
+
+            return await self.ingestion_service.clone_repository(
+                repository,
             )
 
         clone_path = (
