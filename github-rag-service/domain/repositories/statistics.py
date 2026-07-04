@@ -134,11 +134,3 @@ class RepositoryStatisticsService:
         repository.symbol_count = (
             symbol_count or 0
         )
-
-        #
-        # one chunk == one embedding
-        #
-
-        repository.embedding_count = (
-            repository.chunk_count
-        )

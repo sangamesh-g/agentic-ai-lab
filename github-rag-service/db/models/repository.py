@@ -60,10 +60,6 @@ class Repository(Base):
         server_default="0",
     )
 
-    embedding_count : Mapped[int] = mapped_column(
-        server_default="0",
-    )
-    
     error_message: Mapped[str | None] = mapped_column(
         Text,
         nullable=True,
