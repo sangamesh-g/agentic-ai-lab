@@ -127,7 +127,7 @@ class EmbeddingService:
             points=points,
         )
 
-        return len(points)
+        return
 
     async def delete_document_embeddings(
         self,

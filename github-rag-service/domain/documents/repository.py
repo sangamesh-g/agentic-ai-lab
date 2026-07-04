@@ -143,9 +143,7 @@ class DocumentRepository:
             delete(Document).where(
 
                 Document.repository_id == repository_id
-
             )
-
         )
 
         await self.db.flush()

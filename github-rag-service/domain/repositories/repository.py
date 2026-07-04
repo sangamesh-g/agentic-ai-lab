@@ -30,7 +30,7 @@ class RepositoryRepository:
         repository: Repository,
     ) -> Repository:
 
-        await self.db.commit()
+        await self.db.flush()
 
         await self.db.refresh(repository)
 

@@ -102,7 +102,7 @@ class IngestionService:
                 )
             )
 
-            embedding_count = await (
+            await (
                 self.embedding_service
                 .generate_document_embeddings(
                     repository_id=repository.id,
@@ -110,22 +110,6 @@ class IngestionService:
                         "document_ids"
                     ],
                 )
-            )
-
-            repository.document_count = (
-                stats["documents"]
-            )
-
-            repository.chunk_count = (
-                stats["chunks"]
-            )
-
-            repository.symbol_count = (
-                stats["symbols"]
-            )
-
-            repository.embedding_count = (
-                embedding_count
             )
 
             repository.status = (

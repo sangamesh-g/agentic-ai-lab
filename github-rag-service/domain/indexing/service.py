@@ -58,11 +58,4 @@ class IndexingService:
         
         await self.symbol_service.symbol_repository.db.flush()
 
-        return {
-            "symbols": len(
-                parsed_symbols
-            ),
-            "chunks":len(
-                chunk_map
-            )
-        }
+        return

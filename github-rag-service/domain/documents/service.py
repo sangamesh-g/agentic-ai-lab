@@ -94,7 +94,7 @@ class DocumentService:
             file,
         )
 
-        result = await (
+        await (
             self.indexing_service.index_document(
                 repository_id=repository_id,
                 document=document,
@@ -103,12 +103,7 @@ class DocumentService:
         )
 
         return {
-
             "document": document,
-
-            "chunks": result["chunks"],
-
-            "symbols": result["symbols"],
         }
 
     async def index_repository_files(
@@ -116,12 +111,6 @@ class DocumentService:
         repository_id: int,
         git_service: GitService,
     ):
-
-        document_count = 0
-
-        chunk_count = 0
-
-        symbol_count = 0
 
         document_ids = []
 
@@ -138,20 +127,6 @@ class DocumentService:
                 result["document"].id
             )
 
-            document_count += 1
-
-            chunk_count += result["chunks"]
-
-            symbol_count += result["symbols"]
-
         return {
-
-            "documents": document_count,
-
-            "chunks": chunk_count,
-
-            "symbols": symbol_count,
-
             "document_ids": document_ids,
-
         }

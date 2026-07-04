@@ -63,8 +63,7 @@ class SymbolService:
             symbols
         )
 
-        return len(symbols)
-
+        return
     async def replace_document_symbols(
         self,
         repository_id: int,
