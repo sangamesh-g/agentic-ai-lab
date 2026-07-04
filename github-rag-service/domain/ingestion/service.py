@@ -73,13 +73,13 @@ class IngestionService:
                 repository
             )
 
-            self.git_service.clone_and_open(
+            self.git_service.prepare_repository(
                 repo_url=repository.repo_url,
                 clone_path=repository.clone_path,
             )
 
             repository.latest_commit_sha = (
-                self.git_service.commit_sha
+                self.git_service.latest_commit_sha()
             )
 
             repository.status = (
@@ -156,10 +156,12 @@ class IngestionService:
 
         except Exception as exc:
 
+            repository_id = repository.id
+            
             await db.rollback()
 
             await self.embedding_service.delete_repository_embeddings(
-                repository.id,
+                repository_id,
             )
 
             repository.status = (

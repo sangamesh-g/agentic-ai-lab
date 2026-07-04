@@ -7,9 +7,11 @@ from git.objects.blob import Blob
 from git.objects.commit import Commit
 from git.objects.tree import Tree
 from git.diff import Diff
+from git.exc import InvalidGitRepositoryError, NoSuchPathError
 
+import gc
 import shutil
-
+import time
 from core.config import settings
 
 from domain.github.schemas import (
@@ -33,6 +35,97 @@ class GitService:
 
         if repository_path:
             self.open(repository_path)
+
+    def prepare_repository(
+        self,
+        repo_url: str,
+        clone_path: str,
+    ):
+
+        path = Path(clone_path)
+
+        #
+        # First clone
+        #
+
+        if not path.exists():
+
+            print("[Git] Repository not found. Cloning...")
+
+            self.clone_and_open(
+                repo_url=repo_url,
+                clone_path=clone_path,
+            )
+
+            return
+
+        #
+        # Existing repository
+        #
+
+        try:
+
+            self.open(
+                clone_path,
+            )
+
+            print("[Git] Existing repository found. Pulling latest changes...")
+
+            self.pull()
+
+            return
+
+        #
+        # Repository is corrupted
+        #
+
+        except Exception as exc:
+
+            print(
+                "[Git] Broken repository detected:",
+                exc,
+            )
+
+        #
+        # Release GitPython resources
+        #
+
+        try:
+
+            self.close()
+
+        except Exception:
+            pass
+
+        gc.collect()
+
+        #
+        # Windows sometimes needs a moment to release handles
+        #
+
+        time.sleep(0.5)
+
+        #
+        # Delete corrupted repository
+        #
+
+        print("[Git] Deleting corrupted repository...")
+
+        shutil.rmtree(
+            path,
+            ignore_errors=False,
+        )
+
+        print("[Git] Repository deleted.")
+
+        #
+        # Fresh clone
+        #
+
+        self.clone_and_open(
+            repo_url=repo_url,
+            clone_path=clone_path,
+        )
 
     # ----------------------------------------------------
     # Repository Path
@@ -444,16 +537,29 @@ class GitService:
     # ----------------------------------------------------
     # Delete Clone
     # ----------------------------------------------------
+    
+    def close(self):
+
+        if getattr(self, "_repo", None):
+
+            self._repo.close()
+
+        self._repo = None
+        self._commit = None
+        self._tree = None
+        
     def delete_clone(
         self,
         clone_path: str,
     ):
 
-        path = Path(clone_path)
+        self.close()
 
-        if path.exists():
+        gc.collect()
 
-            shutil.rmtree(
-                path,
-                ignore_errors=True,
-            )
+        time.sleep(0.2)
+
+        shutil.rmtree(
+            clone_path,
+            ignore_errors=False,
+        )
