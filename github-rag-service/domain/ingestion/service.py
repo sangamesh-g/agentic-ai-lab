@@ -21,6 +21,11 @@ from domain.embeddings.service import (
 from domain.github.service import (
     GitService,
 )
+
+from domain.repositories.statistics import (
+    RepositoryStatisticsService,
+)
+
 from sqlalchemy.ext.asyncio import AsyncSession
 from qdrant_client import QdrantClient
 from sentence_transformers import SentenceTransformer
@@ -49,6 +54,8 @@ class IngestionService:
         self.git_service = (
             GitService()
         )
+
+        self.statistics=RepositoryStatisticsService(db)
 
     async def clone_repository(
         self,
@@ -111,6 +118,8 @@ class IngestionService:
                     ],
                 )
             )
+
+            self.statistics.refresh(repository.id)
 
             repository.status = (
                 RepositoryStatus.READY

@@ -24,6 +24,10 @@ from domain.repositories.repository import (
     RepositoryRepository,
 )
 
+from domain.repositories.statistics import (
+    RepositoryStatisticsService,
+)
+
 
 @dataclass
 class SyncState:
@@ -66,6 +70,10 @@ class SynchronizationService:
 
         self.git_service = (
             GitService()
+        )
+
+        self.statistics = (
+            RepositoryStatisticsService(db)
         )
 
     async def synchronize(
@@ -255,14 +263,7 @@ class SynchronizationService:
                 2,
             )
 
-            #
-            # Repository statistics
-            # (replace with repository count methods later)
-            #
-
-            repository.embedding_count += (
-                embedding_count
-            )
+            self.statistics.refresh(repository.id)
 
             await self.repository_repository.save(
                 repository
