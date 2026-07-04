@@ -20,22 +20,14 @@ class EmbeddingService:
 
     def __init__(
         self,
-        embedding_model: SentenceTransformer,
-        client: QdrantClient,
         db: AsyncSession,
+        client: QdrantClient,
+        embedding_model: SentenceTransformer,
     ):
 
-        self.embedding_model = (
-            embedding_model
-        )
-
-        self.embedding_repository = (
-            EmbeddingRepository(client)
-        )
-
-        self.chunk_repository = (
-            ChunkRepository(db)
-        )
+        self.chunk_repository = ChunkRepository(db)
+        self.embedding_repository = EmbeddingRepository(client)
+        self.embedding_model = embedding_model
 
     async def generate_document_embeddings(
         self,

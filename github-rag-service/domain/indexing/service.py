@@ -30,14 +30,12 @@ class IndexingService:
         repository_id: int,
         document: Document,
         content: str,
-        commit: bool = True,
     ):
 
         await self.chunk_service\
             .chunk_repository\
             .delete_document_chunks(
                 document.id,
-                commit=commit,
             )
 
         (

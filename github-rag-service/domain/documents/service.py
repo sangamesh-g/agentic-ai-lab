@@ -29,7 +29,7 @@ class DocumentService:
     ):
 
         self.document_repository = (
-            IndexingService(db)
+            DocumentRepository(db)
         )
 
         self.indexing_service = (
