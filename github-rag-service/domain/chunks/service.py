@@ -52,9 +52,9 @@ class ChunkService:
                     document_id=document_id,
                     chunk_index=index,
                     chunk_type=item.chunk_type,
-                    name=name,
+                    name=name[:255],
                     qualified_name=(
-                        item.qualified_name
+                        item.qualified_name[:255]
                     ),
                     start_line=item.start_line,
                     end_line=item.end_line,

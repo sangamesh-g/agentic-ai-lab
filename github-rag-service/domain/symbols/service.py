@@ -43,12 +43,12 @@ class SymbolService:
                     repository_id=repository_id,
                     document_id=document_id,
                     chunk_id=chunk_id,
-                    name=item.name,
+                    name=item.name[:255],
                     type=SymbolType(
                         item.type
                     ),
                     qualified_name=(
-                        item.qualified_name
+                        item.qualified_name[:255]
                     ),
                     start_line=item.start_line,
                     end_line=item.end_line,

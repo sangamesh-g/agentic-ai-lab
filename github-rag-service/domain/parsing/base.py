@@ -18,13 +18,12 @@ class BaseParser(ABC):
         raise NotImplementedError
 
     @staticmethod
-    def node_text(
-        source: str,
-        node: Node,
-    ) -> str:
-        return source[
-            node.start_byte:node.end_byte
-        ]
+    def node_text(source: str, node: Node) -> str:
+        return (
+            source.encode("utf-8")
+            [node.start_byte:node.end_byte]
+            .decode("utf-8")
+        )
 
     @staticmethod
     def start_line(
