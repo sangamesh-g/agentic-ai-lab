@@ -76,6 +76,7 @@ class ChunkService:
                 ] = chunk.id
 
         return (
+            parsed_chunks,
             parsed_symbols,
             chunk_map,
         )

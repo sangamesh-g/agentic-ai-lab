@@ -263,7 +263,9 @@ class SynchronizationService:
                 2,
             )
 
-            self.statistics.refresh(repository.id)
+            await self.statistics.refresh(
+                repository.id
+            )
 
             await self.repository_repository.save(
                 repository

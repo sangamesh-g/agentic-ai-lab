@@ -39,6 +39,7 @@ class IndexingService:
             )
 
         (
+            parsed_chunks,
             parsed_symbols,
             chunk_map,
         ) = await self.chunk_service\
@@ -48,6 +49,12 @@ class IndexingService:
                 code=content,
                 language=document.language,
             )
+
+        if not parsed_chunks:
+            return {
+                "chunks": 0,
+                "symbols": 0,
+            }
 
         await self.symbol_service\
             .create_symbols(
@@ -59,4 +66,7 @@ class IndexingService:
         
         await self.symbol_service.symbol_repository.db.flush()
 
-        return
+        return {
+            "chunks": len(parsed_chunks),
+            "symbols": len(parsed_symbols),
+        }

@@ -94,7 +94,7 @@ class DocumentService:
             file,
         )
 
-        await (
+        indexing_result = await (
             self.indexing_service.index_document(
                 repository_id=repository_id,
                 document=document,
@@ -104,6 +104,8 @@ class DocumentService:
 
         return {
             "document": document,
+            "chunks": indexing_result["chunks"],
+            "symbols": indexing_result["symbols"],
         }
 
     async def index_repository_files(

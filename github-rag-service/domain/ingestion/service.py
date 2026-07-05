@@ -119,7 +119,9 @@ class IngestionService:
                 )
             )
 
-            self.statistics.refresh(repository.id)
+            await self.statistics.refresh(
+                repository.id
+            )
 
             repository.status = (
                 RepositoryStatus.READY

@@ -27,3 +27,8 @@ class ParsingService:
             return self._python_parser.parse(
                 code
             )
+
+        return (
+            [],
+            [],
+        )
