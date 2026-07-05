@@ -211,22 +211,6 @@ class ChunkRepository:
             result.scalars().all()
         )
 
-    async def get_by_parent_qualified_name(
-        self,
-        parent_qualified_name: str,
-    ) -> list[Chunk]:
-
-        result = await self.db.execute(
-            select(Chunk).where(
-                Chunk.parent_qualified_name
-                == parent_qualified_name
-            )
-        )
-
-        return list(
-            result.scalars().all()
-        )
-
     async def get_chunk_by_symbol(
         self,
         symbol_name: str,

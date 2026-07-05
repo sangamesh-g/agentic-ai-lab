@@ -81,22 +81,6 @@ class SymbolRepository:
             result.scalars().all()
         )
 
-    # signature=UserService.login(username, password)
-    async def get_by_signature(
-        self,
-        signature: str,
-    ) -> list[Symbol]:
-
-        result = await self.db.execute(
-            select(Symbol).where(
-                Symbol.signature == signature
-            )
-        )
-
-        return list(
-            result.scalars().all()
-        )
-
     # qualified_name=UserService.login
     async def get_by_qualified_name(
         self,

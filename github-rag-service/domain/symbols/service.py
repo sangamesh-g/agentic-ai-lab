@@ -31,7 +31,7 @@ class SymbolService:
         for item in parsed_symbols:
 
             chunk_id = chunk_map.get(
-                item.qualified_name
+                item.chunk_id
             )
 
             # here if symbols like import,individual variables have none....so they are skipped
@@ -43,17 +43,13 @@ class SymbolService:
                     repository_id=repository_id,
                     document_id=document_id,
                     chunk_id=chunk_id,
-                    symbol_name=item.symbol_name,
-                    symbol_type=SymbolType(
-                        item.symbol_type
-                    ),
-                    parent_qualified_name=(
-                        item.parent_qualified_name
+                    name=item.name,
+                    type=SymbolType(
+                        item.type
                     ),
                     qualified_name=(
                         item.qualified_name
                     ),
-                    signature=item.signature,
                     start_line=item.start_line,
                     end_line=item.end_line,
                 )
@@ -64,6 +60,7 @@ class SymbolService:
         )
 
         return
+
     async def replace_document_symbols(
         self,
         repository_id: int,
