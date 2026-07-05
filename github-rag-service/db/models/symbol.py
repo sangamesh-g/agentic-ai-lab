@@ -18,12 +18,16 @@ from enum import Enum
 
 class SymbolType(str, Enum):
     MODULE = "MODULE"
-    CLASS = "CLASS"
-    METHOD = "METHOD"
-    FUNCTION = "FUNCTION"
-    VARIABLE = "VARIABLE"
-    CONSTANT = "CONSTANT"
     IMPORT = "IMPORT"
+
+    GLOBAL_VARIABLE = "GLOBAL_VARIABLE"
+    GLOBAL_CONSTANT = "GLOBAL_CONSTANT"
+
+    CLASS = "CLASS"
+    CLASS_VARIABLE = "CLASS_VARIABLE"
+
+    FUNCTION = "FUNCTION"
+    METHOD = "METHOD"
 
 from sqlalchemy import Enum as SqlEnum
 
@@ -60,34 +64,20 @@ class Symbol(Base):
         index=True,
     )
 
-    symbol_name: Mapped[str] = mapped_column(
+    name: Mapped[str] = mapped_column(
         String(255),
         index=True,
     )
 
-    symbol_type: Mapped[SymbolType] = mapped_column(
+    type: Mapped[SymbolType] = mapped_column(
         SqlEnum(SymbolType),
         index=True,
     )
 
-    parent_qualified_name: Mapped[str | None] = mapped_column(
-        String(255),
-        nullable=True,
-    )
-
     # qualified_name=UserService.login
     qualified_name: Mapped[str] = mapped_column(
-        String(500),
+        String(255),
         index=True,
-    )
-
-    # signature=UserService.login(
-    #     username,
-    #     password
-    # )
-    signature: Mapped[str | None] = mapped_column(
-        String(500),
-        nullable=True,
     )
 
     start_line: Mapped[int] = mapped_column(

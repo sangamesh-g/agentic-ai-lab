@@ -10,6 +10,16 @@ from sqlalchemy.orm import Mapped
 from sqlalchemy.orm import mapped_column
 
 from db.base import Base
+from enum import Enum
+from sqlalchemy import Enum as SqlEnum
+
+
+class ChunkType(str, Enum):
+    MODULE = "MODULE"# other than global,rest all
+    CLASS = "CLASS"
+    FUNCTION = "FUNCTION"
+    METHOD = "METHOD"
+    GLOBAL = "GLOBAL" #only for variables and constants
 
 
 class Chunk(Base):
@@ -41,17 +51,18 @@ class Chunk(Base):
         Integer,
     )
 
-    chunk_type: Mapped[str] = mapped_column(
-        String(50),
+    chunk_type: Mapped[ChunkType] = mapped_column(
+        SqlEnum(ChunkType),
+        index=True,
     )
 
-    symbol_name: Mapped[str | None] = mapped_column(
+    name: Mapped[str | None] = mapped_column(
         String(255),
         nullable=True,
     )
 
-    # parent_qualified_name=UserService
-    parent_qualified_name: Mapped[str | None] = mapped_column( # parent_symbol
+    # (parent)qualified_name=UserService
+    qualified_name: Mapped[str | None] = mapped_column( # parent_symbol
         String(255),
         nullable=True,
     )
@@ -64,12 +75,6 @@ class Chunk(Base):
         Integer,
     )
 
-    #length of the chunk
-    # token_count: Mapped[int] = mapped_column(
-    #     Integer,
-    #     default=0,
-    # )
-
     content: Mapped[str] = mapped_column(
         Text,
     )
@@ -78,3 +83,11 @@ class Chunk(Base):
         DateTime,
         default=datetime.now,
     )
+
+'''
+MODULE → imports, module docstring, __all__, etc.
+GLOBAL → module-level assignments, FastAPI app, router, logger, settings, executable initialization.
+CLASS → class definition, decorators, class variables, docstring.
+FUNCTION → top-level functions.
+METHOD → methods inside classes.
+'''
