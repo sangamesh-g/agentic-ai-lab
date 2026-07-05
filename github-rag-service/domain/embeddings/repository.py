@@ -5,6 +5,7 @@ from qdrant_client.models import (
     VectorParams,
     PointStruct,
     PointIdsList,
+    Filter, FieldCondition, MatchAny
 )
 
 from domain.embeddings.collection import (
@@ -114,12 +115,36 @@ class EmbeddingRepository:
         repository_id: int,
         query_vector: list[float],
         limit: int = 10,
+        document_ids: list[int] | None = None,
     ):
+        """
+        Performs vector search in Qdrant.
 
-        return await self.client.query_points(
+        Returns the raw scored points from Qdrant.
+        """
+
+        query_filter = None
+
+        if document_ids:
+
+            query_filter = Filter(
+                must=[
+                    FieldCondition(
+                        key="document_id",
+                        match=MatchAny(
+                            any=document_ids,
+                        ),
+                    )
+                ]
+            )
+
+        response = await self.client.query_points(
             collection_name=get_collection_name(
                 repository_id,
             ),
             query=query_vector,
             limit=limit,
+            query_filter=query_filter,
         )
+
+        return response.points

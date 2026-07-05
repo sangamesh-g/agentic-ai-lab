@@ -155,3 +155,42 @@ class EmbeddingService:
         await self.embedding_repository.delete_collection(
             repository_id
         )
+
+
+    def generate_query_embedding(
+        self,
+        query: str,
+    ) -> list[float]:
+        """
+        Generates a normalized embedding for a search query.
+        """
+
+        vector = self.embedding_model.encode(
+            query,
+            normalize_embeddings=True,
+            convert_to_numpy=True,
+        )
+
+        return vector.tolist()
+
+    async def search(
+        self,
+        repository_id: int,
+        query: str,
+        limit: int = 10,
+        document_ids: list[int] | None = None,
+    ):
+        """
+        Performs semantic vector search.
+        """
+
+        query_vector = self.generate_query_embedding(
+            query,
+        )
+
+        return await self.embedding_repository.search(
+            repository_id=repository_id,
+            query_vector=query_vector,
+            limit=limit,
+            document_ids=document_ids,
+        )

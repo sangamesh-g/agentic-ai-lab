@@ -1,5 +1,5 @@
 from sqlalchemy import delete
-from sqlalchemy import select
+from sqlalchemy import select,case
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -233,3 +233,42 @@ class ChunkRepository:
         )
 
         return result.scalar_one_or_none()
+    
+    async def get_chunks_by_ids(
+        self,
+        chunk_ids: list[int],
+    ) -> list[tuple[Chunk, str]]:
+        """
+        Returns chunks together with their document file path.
+
+        The order matches the incoming chunk_ids so retrieval ranking
+        produced by Qdrant is preserved.
+        """
+
+        if not chunk_ids:
+            return []
+
+        order = case(
+            *(
+                (Chunk.id == chunk_id, index)
+                for index, chunk_id in enumerate(chunk_ids)
+            ),
+            else_=len(chunk_ids),
+        )
+
+        result = await self.db.execute(
+            select(
+                Chunk,
+                Document.file_path,
+            )
+            .join(
+                Document,
+                Chunk.document_id == Document.id,
+            )
+            .where(
+                Chunk.id.in_(chunk_ids),
+            )
+            .order_by(order)
+        )
+
+        return result.all()
