@@ -42,10 +42,11 @@ class IndexingService:
             parsed_symbols,
             chunk_map,
         ) = await self.chunk_service\
-            .create_python_chunks(
+            .create_chunks(
                 repository_id=repository_id,
                 document_id=document.id,
                 code=content,
+                language=document.language,
             )
 
         await self.symbol_service\
