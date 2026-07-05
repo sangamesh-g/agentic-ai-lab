@@ -104,11 +104,11 @@ class EmbeddingService:
                         "chunk_type":
                             chunk.chunk_type,
 
-                        "symbol_name":
-                            chunk.symbol_name,
+                        "name":
+                            chunk.name,
 
-                        "parent_qualified_name":
-                            chunk.parent_qualified_name,
+                        "qualified_name":
+                            chunk.qualified_name,
 
                         "start_line":
                             chunk.start_line,
