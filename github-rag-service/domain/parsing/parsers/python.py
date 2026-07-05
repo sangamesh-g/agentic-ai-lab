@@ -446,15 +446,7 @@ class PythonParser(BaseParser):
         self,
         node: Node,
     ) -> Node | None:
-        for child in node.children:
-            if child.type in (
-                "class_definition",
-                "function_definition",
-                "async_function_definition",
-            ):
-                return child
-
-        return None
+        return node.child_by_field_name("definition")
 
     def _is_module_metadata(
         self,
