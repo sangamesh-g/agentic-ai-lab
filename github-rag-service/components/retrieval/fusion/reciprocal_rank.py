@@ -23,6 +23,7 @@ class ReciprocalRankFusion:
     def fuse(
         self,
         *rankings: list[SearchResult],
+        top_k: int | None = None,
     ) -> list[SearchResult]:
         """
         Fuse multiple ranked result lists.
@@ -80,6 +81,9 @@ class ReciprocalRankFusion:
             reverse=True,
 
         )
+
+        if top_k is not None:
+            fused = fused[:top_k]
 
         #
         # Replace retriever score with fused score.
