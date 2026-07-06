@@ -8,7 +8,7 @@ from components.retrieval.schemas import (
     SearchResult,
 )
 
-from domain.search.repository import (
+from domain.search.full_text_repository import (
     FullTextSearchRepository,
 )
 from sqlalchemy.ext.asyncio import AsyncSession
