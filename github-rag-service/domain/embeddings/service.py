@@ -179,7 +179,7 @@ class EmbeddingService:
         query: str,
         limit: int = 10,
         document_ids: list[int] | None = None,
-    ):
+    ) -> list[dict]:
         """
         Performs semantic vector search.
         """

@@ -36,69 +36,54 @@ class DenseRetriever(BaseRetriever):
         #
         for repository_id in request.repository_ids:
 
-            points = await self.embedding_service.search(
+            hits = await self.embedding_service.search(
                 repository_id=repository_id,
                 query=request.query,
                 limit=request.top_k,
             )
 
-            if not points:
+            if not hits:
                 continue
 
-            chunk_ids = [
-                point.id
-                for point in points
-            ]
-
-            rows = await (
-                self.chunk_repository
-                .get_chunks_by_ids(
-                    chunk_ids
+            contents = (
+                await self.chunk_repository
+                .get_chunk_contents(
+                    [hit.chunk_id for hit in hits]
                 )
             )
 
-            #
-            # Preserve Qdrant ranking.
-            #
-            chunk_map = {
-                chunk.id: (chunk, file_path)
-                for chunk, file_path in rows
-            }
+            for hit in hits:
 
-            for point in points:
+                content = contents.get(hit['chunk_id'])
 
-                row = chunk_map.get(point.id)
-
-                if row is None:
+                if content is None:
                     continue
-
-                chunk, file_path = row
 
                 results.append(
 
                     SearchResult(
 
-                        chunk_id=chunk.id,
+                        chunk_id=hit['chunk_id'],
 
-                        repository_id=repository_id,
+                        repository_id=hit['repository_id'],
 
-                        document_id=chunk.document_id,
+                        document_id=hit['document_id'],
 
-                        score=point.score,
+                        score=hit['score'],
 
                         retriever=RetrieverType.DENSE,
 
-                        content=chunk.content,
+                        content=content,
 
-                        file_path=file_path,
+                        file_path=hit['file_path'],
 
-                        qualified_name=chunk.qualified_name,
+                        qualified_name=hit['qualified_name'],
 
-                        chunk_type=chunk.chunk_type,
+                        chunk_type=hit['chunk_type'],
 
-                        start_line=chunk.start_line,
+                        start_line=hit['start_line'],
 
-                        end_line=chunk.end_line,
+                        end_line=hit['end_line'],
 
                     )
 

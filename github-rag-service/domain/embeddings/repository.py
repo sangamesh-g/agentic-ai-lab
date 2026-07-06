@@ -116,11 +116,12 @@ class EmbeddingRepository:
         query_vector: list[float],
         limit: int = 10,
         document_ids: list[int] | None = None,
-    ):
+    ) -> list[dict]:
         """
-        Performs vector search in Qdrant.
+        Performs vector similarity search.
 
-        Returns the raw scored points from Qdrant.
+        Returns a list of dictionaries containing
+        the metadata required by the DenseRetriever.
         """
 
         query_filter = None
@@ -147,4 +148,20 @@ class EmbeddingRepository:
             query_filter=query_filter,
         )
 
-        return response.points
+        return [
+            {
+                "chunk_id": payload["chunk_id"],
+                "repository_id": payload["repository_id"],
+                "document_id": payload["document_id"],
+                "score": point.score,
+                "file_path": payload["file_path"],
+                "chunk_type": payload["chunk_type"],
+                "qualified_name": payload.get(
+                    "qualified_name"
+                ),
+                "start_line": payload["start_line"],
+                "end_line": payload["end_line"],
+            }
+            for point in response.points
+            for payload in [point.payload]
+        ]

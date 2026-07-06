@@ -272,3 +272,29 @@ class ChunkRepository:
         )
 
         return result.all()
+
+    async def get_chunk_contents(
+        self,
+        chunk_ids: list[int],
+    ) -> dict[int, str]:
+        """
+        Returns chunk contents keyed by chunk id while preserving
+        efficient single-query retrieval.
+        """
+
+        if not chunk_ids:
+            return {}
+
+        result = await self.db.execute(
+            select(
+                Chunk.id,
+                Chunk.content,
+            ).where(
+                Chunk.id.in_(chunk_ids)
+            )
+        )
+
+        return {
+            chunk_id: content
+            for chunk_id, content in result.all()
+        }
