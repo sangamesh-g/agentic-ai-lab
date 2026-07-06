@@ -1,3 +1,4 @@
+import asyncio
 from components.retrieval.fusion.reciprocal_rank import (
     ReciprocalRankFusion,
 )
@@ -42,28 +43,24 @@ class HybridRetriever(BaseRetriever):
         request: RetrievalRequest,
     ) -> list[SearchResult]:
 
-        dense_results = await (
-            self.dense_retriever.retrieve(
-                request
-            )
-        )
+        async with asyncio.TaskGroup() as tg:
 
-        sparse_results = await (
-            self.sparse_retriever.retrieve(
-                request
+            dense_task = tg.create_task(
+                self.dense_retriever.retrieve(request)
             )
-        )
 
-        symbol_results = await (
-            self.symbol_retriever.retrieve(
-                request
+            sparse_task = tg.create_task(
+                self.sparse_retriever.retrieve(request)
             )
-        )
+
+            symbol_task = tg.create_task(
+                self.symbol_retriever.retrieve(request)
+            )
 
         results = self.fusion.fuse(
-            dense_results,
-            sparse_results,
-            symbol_results,
+            dense_task.result(),
+            sparse_task.result(),
+            symbol_task.result(),
             top_k=request.top_k,
         )
 
