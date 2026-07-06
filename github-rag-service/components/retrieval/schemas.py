@@ -6,7 +6,7 @@ from pydantic import BaseModel, Field
 
 class RetrieverType(str, Enum):
     DENSE = "dense"
-    BM25 = "bm25"
+    SPARSE = "sparse"
     SYMBOL = "symbol"
 
 

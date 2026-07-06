@@ -32,6 +32,8 @@ class FullTextSearchRepository:
             Chunk.search_vector,
             ts_query,
         ).label("rank")
+        # CD = Cover Density
+        # It additionally rewards terms appearing close together.
 
         result = await self.db.execute(
 

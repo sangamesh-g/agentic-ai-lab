@@ -23,6 +23,7 @@ class SparseRetriever(BaseRetriever):
     ):
         self.repository = FullTextSearchRepository(db)
 
+    # uses ts_rank_cd to rank instead of bm25
     async def retrieve(
         self,
         request: RetrievalRequest,
@@ -46,7 +47,7 @@ class SparseRetriever(BaseRetriever):
 
                 score=float(row.rank),
 
-                retriever=RetrieverType.BM25,
+                retriever=RetrieverType.SPARSE,
 
                 content=row.content,
 
