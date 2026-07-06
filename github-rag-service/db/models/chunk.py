@@ -12,7 +12,8 @@ from sqlalchemy.orm import mapped_column
 from db.base import Base
 from enum import Enum
 from sqlalchemy import Enum as SqlEnum
-
+from sqlalchemy import Computed
+from sqlalchemy.dialects.postgresql import TSVECTOR
 
 class ChunkType(str, Enum):
     MODULE = "MODULE"# other than global,rest all
@@ -82,6 +83,25 @@ class Chunk(Base):
     created_at: Mapped[datetime] = mapped_column(
         DateTime,
         default=datetime.now,
+    )
+
+    search_vector = mapped_column(
+        TSVECTOR,
+        Computed(
+            """
+            setweight(
+                to_tsvector('english', coalesce(qualified_name, '')),
+                'A'
+            )
+            ||
+            setweight(
+                to_tsvector('english', coalesce(content, '')),
+                'B'
+            )
+            """,
+            persisted=True,
+        ),
+        nullable=False,
     )
 
 '''
