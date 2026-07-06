@@ -1,0 +1,67 @@
+from components.retrieval.retrievers.base import (
+    BaseRetriever,
+)
+
+from components.retrieval.schemas import (
+    RetrievalRequest,
+    RetrieverType,
+    SearchResult,
+)
+
+from domain.search.repository import (
+    FullTextSearchRepository,
+)
+from sqlalchemy.ext.asyncio import AsyncSession
+
+
+
+class SparseRetriever(BaseRetriever):
+
+    def __init__(
+        self,
+        db: AsyncSession,
+    ):
+        self.repository = FullTextSearchRepository(db)
+
+    async def retrieve(
+        self,
+        request: RetrievalRequest,
+    ) -> list[SearchResult]:
+
+        rows = await self.repository.search(
+            repository_ids=request.repository_ids,
+            query=request.query,
+            limit=request.top_k,
+        )
+
+        return [
+
+            SearchResult(
+
+                chunk_id=row.id,
+
+                repository_id=row.repository_id,
+
+                document_id=row.document_id,
+
+                score=float(row.rank),
+
+                retriever=RetrieverType.BM25,
+
+                content=row.content,
+
+                file_path=row.file_path,
+
+                qualified_name=row.qualified_name,
+
+                chunk_type=row.chunk_type,
+
+                start_line=row.start_line,
+
+                end_line=row.end_line,
+
+            )
+
+            for row in rows
+
+        ]
