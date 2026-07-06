@@ -85,17 +85,19 @@ class Chunk(Base):
         default=datetime.now,
     )
 
+    # english for removing stopwords,stemming
+    # simple for exact match, faster unlike english
     search_vector = mapped_column(
         TSVECTOR,
         Computed(
             """
             setweight(
-                to_tsvector('english', coalesce(qualified_name, '')),
+                to_tsvector('simple', coalesce(qualified_name, '')),
                 'A'
             )
             ||
             setweight(
-                to_tsvector('english', coalesce(content, '')),
+                to_tsvector('simple', coalesce(content, '')),
                 'B'
             )
             """,
