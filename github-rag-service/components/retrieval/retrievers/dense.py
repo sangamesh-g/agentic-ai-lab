@@ -5,7 +5,7 @@ from components.retrieval.retrievers.base import BaseRetriever
 from components.retrieval.schemas import (
     RetrievalRequest,
     SearchResult,
-    RetrieverType,
+    RetrievalScores,
 )
 from sqlalchemy.ext.asyncio import AsyncSession
 from qdrant_client import QdrantClient 
@@ -69,9 +69,7 @@ class DenseRetriever(BaseRetriever):
 
                         document_id=hit['document_id'],
 
-                        score=hit['score'],
-
-                        retriever=RetrieverType.DENSE,
+                        scores=RetrievalScores(dense=float(hit['score'])),
 
                         content=content,
 

@@ -4,7 +4,7 @@ from components.retrieval.retrievers.base import (
 
 from components.retrieval.schemas import (
     RetrievalRequest,
-    RetrieverType,
+    RetrievalScores,
     SearchResult,
 )
 
@@ -42,9 +42,7 @@ class SymbolRetriever(BaseRetriever):
 
                 document_id=row.document_id,
 
-                score=float(row.rank),
-
-                retriever=RetrieverType.SYMBOL,
+                scores=RetrievalScores(symbol=float(row.rank)),
 
                 content=row.content,
 

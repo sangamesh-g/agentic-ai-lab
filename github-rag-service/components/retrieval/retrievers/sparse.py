@@ -4,7 +4,7 @@ from components.retrieval.retrievers.base import (
 
 from components.retrieval.schemas import (
     RetrievalRequest,
-    RetrieverType,
+    RetrievalScores,
     SearchResult,
 )
 
@@ -45,9 +45,7 @@ class SparseRetriever(BaseRetriever):
 
                 document_id=row.document_id,
 
-                score=float(row.rank),
-
-                retriever=RetrieverType.SPARSE,
+                scores=RetrievalScores(sparse=float(row.rank)),
 
                 content=row.content,
 

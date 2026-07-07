@@ -60,7 +60,7 @@ class CrossEncoderReranker(BaseReranker):
             scores,
         ):
 
-            result.rerank_score = float(
+            result.scores.rerank = float(
                 score
             )
 
@@ -68,7 +68,7 @@ class CrossEncoderReranker(BaseReranker):
         # Highest relevance first.
         #
         results.sort(
-            key=lambda result: result.rerank_score,
+            key=lambda result: result.scores.rerank or float("-inf"),# if result.scores.rerank is None only then  it become -inf(the least real number)
             reverse=True,
         )
 

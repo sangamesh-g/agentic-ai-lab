@@ -3,11 +3,26 @@ from typing import Any
 
 from pydantic import BaseModel, Field
 
+class RetrievalScores(BaseModel):
 
-class RetrieverType(str, Enum):
-    DENSE = "dense"
-    SPARSE = "sparse"
-    SYMBOL = "symbol"
+    #
+    # Individual retrievers
+    #
+    dense: float | None = None
+
+    sparse: float | None = None
+
+    symbol: float | None = None
+
+    #
+    # Fusion
+    #
+    rrf: float | None = None
+
+    #
+    # Cross Encoder
+    #
+    rerank: float | None = None
 
 
 class SearchResult(BaseModel):
@@ -19,8 +34,7 @@ class SearchResult(BaseModel):
     repository_id: int
     document_id: int
 
-    score: float
-    retriever: RetrieverType
+    scores: RetrievalScores = RetrievalScores()
 
     content: str
 
