@@ -42,7 +42,7 @@ class HybridRetriever(BaseRetriever):
         self,
         request: RetrievalRequest,
     ) -> list[SearchResult]:
-
+# send different query to different retrivers
         async with asyncio.TaskGroup() as tg:
 
             dense_task = tg.create_task(
