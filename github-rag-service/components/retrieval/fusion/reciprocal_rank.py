@@ -60,38 +60,34 @@ class ReciprocalRankFusion:
                     1.0 / (self.k + rank)
                 )
 
-                #
-                # Keep the first SearchResult.
-                # All retrievers should return the same
-                # metadata for the same chunk.
-                #
-                results.setdefault(
-                    result.chunk_id,
-                    result,
+                existing = results.get(
+                    result.chunk_id
                 )
 
-        fused = sorted(
+                if existing is None:
 
-            results.values(),
+                    results[result.chunk_id] = result
 
-            key=lambda result: (
-                scores[result.chunk_id]
-            ),
+                else:
 
-            reverse=True,
+                    existing.scores.merge(
+                        result.scores
+                    )
 
-        )
+        for result in results.values():
 
-        if top_k is not None:
-            fused = fused[:top_k]
-
-        #
-        # Replace retriever score with fused score.
-        #
-        for result in fused:
-
-            result.score = scores[
+            result.scores.rrf = scores[
                 result.chunk_id
             ]
 
-        return fused
+        fused = sorted(
+            results.values(),
+            key=lambda result: result.scores.rrf,
+            reverse=True,
+        )
+
+        return (
+            fused[:top_k]
+            if top_k is not None
+            else fused
+        )

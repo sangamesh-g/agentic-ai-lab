@@ -24,6 +24,19 @@ class RetrievalScores(BaseModel):
     #
     rerank: float | None = None
 
+    def merge(
+        self,
+        other: "RetrievalScores",
+    ) -> None:
+
+        if other.dense is not None:
+            self.dense = other.dense
+
+        if other.sparse is not None:
+            self.sparse = other.sparse
+
+        if other.symbol is not None:
+            self.symbol = other.symbol
 
 class SearchResult(BaseModel):
     """
