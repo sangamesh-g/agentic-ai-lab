@@ -47,8 +47,10 @@ class SearchResult(BaseModel):
     repository_id: int
     document_id: int
 
-    scores: RetrievalScores = RetrievalScores()
-
+    scores: RetrievalScores = Field(
+        default_factory=RetrievalScores
+    )# send function rather than calling it.if called function here,it becomes sharable
+    # Whenever a new model is created and scores isn't provided, call RetrievalScores() to create a fresh object.
     content: str
 
     file_path: str
