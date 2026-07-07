@@ -4,7 +4,7 @@ from fastapi import FastAPI
 
 from core.config import settings
 from core.state import state
-from core.embeddings import load_embedding_model
+from core.models import load_embedding_model,load_cross_encoder_model
 from core.qdrant import create_qdrant_client
 
 from redis.asyncio import Redis
@@ -40,6 +40,7 @@ async def lifespan(app: FastAPI):
         )
 
         state.embedding_model = await load_embedding_model()
+        state.cross_encoder_model = await load_cross_encoder_model()
 
         state.qdrant = create_qdrant_client()
 

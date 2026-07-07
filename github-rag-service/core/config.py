@@ -14,6 +14,9 @@ class Settings(BaseSettings):
     embedding_model: str = Field(
         validation_alias="EMBEDDING_MODEL"
     )
+    cross_encoder_model: str = Field(
+        validation_alias="CROSS_ENCODER_MODEL"
+    )
     qdrant_path: str | None = None
     # qdrant_url: str
     # qdrant_api_key: str | None = None
