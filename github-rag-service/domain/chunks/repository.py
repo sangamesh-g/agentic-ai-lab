@@ -68,25 +68,6 @@ class ChunkRepository:
 
         return result.scalar_one_or_none()
 
-    async def get_document_chunks(
-        self,
-        document_id: int,
-    ) -> list[Chunk]:
-
-        result = await self.db.execute(
-            select(Chunk)
-            .where(
-                Chunk.document_id == document_id
-            )
-            .order_by(
-                Chunk.chunk_index
-            )
-        )
-
-        return list(
-            result.scalars().all()
-        )
-
     async def get_document_chunks_with_path(
         self,
         document_id: int,
@@ -145,30 +126,6 @@ class ChunkRepository:
 
         return result.all()
 
-    async def get_documents_chunk_ids(
-        self,
-        document_ids: list[int],
-    ) -> list[int]:
-
-        if not document_ids:
-            return []
-
-        result = await self.db.execute(
-
-            select(
-                Chunk.id
-            ).where(
-                Chunk.document_id.in_(
-                    document_ids
-                )
-            )
-
-        )
-
-        return list(
-            result.scalars().all()
-        )
-
     async def get_repository_chunks(
         self,
         repository_id: int,
@@ -195,21 +152,6 @@ class ChunkRepository:
         )
 
         return result.all()
-
-    async def get_by_symbol_name(
-        self,
-        symbol_name: str,
-    ) -> list[Chunk]:
-
-        result = await self.db.execute(
-            select(Chunk).where(
-                Chunk.symbol_name == symbol_name
-            )
-        )
-
-        return list(
-            result.scalars().all()
-        )
 
     async def get_chunk_by_symbol(
         self,
@@ -298,3 +240,54 @@ class ChunkRepository:
             chunk_id: content
             for chunk_id, content in result.all()
         }
+
+    async def get_parent_chunks(
+        self,
+        repository_id: int,
+        document_id: int,
+        qualified_name: str | None,
+    ) -> list[tuple[Chunk, str]]:
+
+        if not qualified_name:
+            return []
+
+        parents: list[str] = []
+
+        current = qualified_name
+
+        while "." in current:
+
+            current = current.rsplit(".", 1)[0]
+
+            parents.append(current)
+
+        if not parents:
+            return []
+
+        result = await self.db.execute(
+
+            select(
+                Chunk,
+                Document.file_path,
+            )
+
+            .join(
+                Document,
+                Chunk.document_id == Document.id,
+            )
+
+            .where(
+                Chunk.repository_id == repository_id,
+            )
+
+            .where(
+                Chunk.document_id == document_id,
+            )
+
+            .where(
+                Chunk.qualified_name.in_(parents),
+            )
+
+        )
+
+        return result.all()
