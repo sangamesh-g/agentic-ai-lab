@@ -85,3 +85,25 @@ class RetrievalResponse(BaseModel):
     results: list[SearchResult]
 
     elapsed_ms: float
+
+
+class ContextChunk(BaseModel):
+    """
+    
+    """
+
+    repository_id: int
+
+    document_id: int
+
+    chunk_id: int
+
+    file_path: str
+
+    qualified_name: str | None
+
+    start_line: int
+
+    end_line: int
+
+    content: str
