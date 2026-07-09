@@ -16,12 +16,40 @@ def configure_logging() -> None:
 
     console_handler.setFormatter(formatter)
 
-    #
-    # Prevent duplicate handlers during reloads
-    #
     root_logger.handlers.clear()
 
     root_logger.addHandler(console_handler)
+
+    #
+    # Silence noisy libraries
+    #
+    logging.getLogger("httpx").setLevel(
+        logging.WARNING
+    )
+
+    logging.getLogger("httpcore").setLevel(
+        logging.WARNING
+    )
+
+    logging.getLogger(
+        "huggingface_hub"
+    ).setLevel(logging.WARNING)
+
+    logging.getLogger(
+        "sentence_transformers"
+    ).setLevel(logging.WARNING)
+
+    logging.getLogger(
+        "transformers"
+    ).setLevel(logging.WARNING)
+
+    logging.getLogger(
+        "urllib3"
+    ).setLevel(logging.WARNING)
+
+    logging.getLogger(
+        "qdrant_client"
+    ).setLevel(logging.WARNING)
 # this file should be imported orelse logging works with defalt config
 '''
 DEBUG
