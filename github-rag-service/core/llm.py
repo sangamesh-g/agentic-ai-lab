@@ -13,13 +13,13 @@ class LLMService:
 
     def __init__(self):
 
-        self.provider = settings.LLM_PROVIDER
+        self.provider = settings.llm_provider
 
-        self.model = settings.LLM_MODEL
+        self.model = settings.llm_model
 
         self.client = AsyncOpenAI(
-            api_key=settings.LLM_API_KEY,
-            base_url=settings.LLM_BASE_URL,
+            api_key=settings.llm_api_key,
+            base_url=settings.llm_base_url,
         )
 
         logger.info(

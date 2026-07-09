@@ -5,7 +5,7 @@ from components.retrieval.rerankers.cross_encoder import CrossEncoderReranker
 from components.retrieval.retrievers.hybrid import HybridRetriever
 from components.retrieval.schemas import RetrievalRequest
 from sqlalchemy.ext.asyncio import AsyncSession
-from core.models.cross_encoder import CrossEncoder
+from sentence_transformers import CrossEncoder
 
 class RetrievalService:
 

@@ -8,9 +8,9 @@ from sqlalchemy import (
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from domain.symbols.models import Symbol
-from domain.chunks.models import Chunk
-from domain.documents.models import Document
+from db.models.chunk import Chunk
+from db.models.document import Document
+from db.models.symbol import Symbol
 
 
 class SymbolSearchRepository:

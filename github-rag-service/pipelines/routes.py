@@ -8,8 +8,8 @@ from db.session import get_db
 
 from schemas.auth import UserContext
 
-from pipelines.rag.hybrid import HybridPipeline
-from pipelines.rag.schemas import (
+from pipelines.hybrid.pipeline import HybridPipeline
+from pipelines.schemas import (
     HybridRAGRequest,
     HybridRAGResponse,
 )
@@ -56,7 +56,7 @@ async def hybrid_rag(
 
         db=db,
 
-        model=state.cross_encoder,
+        model=state.cross_encoder_model,
 
         llm_service=state.llm,
 

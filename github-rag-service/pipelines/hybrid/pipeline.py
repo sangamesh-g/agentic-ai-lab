@@ -3,7 +3,7 @@ from components.prompts.hybrid import HybridPromptBuilder
 from components.retrieval.schemas import RetrievalRequest
 from components.retrieval.service import RetrievalService
 from sqlalchemy.ext.asyncio import AsyncSession
-from core.models.cross_encoder import CrossEncoder
+from sentence_transformers import CrossEncoder
 
 class HybridPipeline:
 
