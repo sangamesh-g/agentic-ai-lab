@@ -31,32 +31,14 @@ class LLMService:
     async def generate(
         self,
         *,
-        system_prompt: str | None = None,
-        prompt: str,
+        messages: list[dict[str, str]],
         temperature: float = 0.0,
-        max_tokens: int = 2048,# only for output tokens
+        max_tokens: int = 2048,
         stream: bool = False,
         timeout: float | None = None,
         **kwargs,
     ) -> str | AsyncIterator[str]:
 
-        messages: list[dict[str, str]] = []
-
-        if system_prompt:
-
-            messages.append(
-                {
-                    "role": "system",
-                    "content": system_prompt,
-                }
-            )
-
-        messages.append(
-            {
-                "role": "user",
-                "content": prompt,
-            }
-        )
         try:
 
             if stream:
@@ -76,7 +58,7 @@ class LLMService:
                 timeout=timeout,
                 **kwargs,
             )
-        
+
         except Exception as exc:
 
             logger.exception(
@@ -88,6 +70,48 @@ class LLMService:
             )
 
             raise
+
+    async def generate_with_prompt(
+        self,
+        *,
+        prompt: str,
+        system_prompt: str | None = None,
+        temperature: float = 0.0,
+        max_tokens: int = 2048,
+        stream: bool = False,
+        timeout: float | None = None,
+        **kwargs,
+    ) -> str | AsyncIterator[str]:
+        """
+        Convenience wrapper for simple prompt-based usage.
+        """
+
+        messages: list[dict[str, str]] = []
+
+        if system_prompt:
+
+            messages.append(
+                {
+                    "role": "system",
+                    "content": system_prompt,
+                }
+            )
+
+        messages.append(
+            {
+                "role": "user",
+                "content": prompt,
+            }
+        )
+
+        return await self.generate(
+            messages=messages,
+            temperature=temperature,
+            max_tokens=max_tokens,
+            stream=stream,
+            timeout=timeout,
+            **kwargs,
+        )
 
     async def _generate(
         self,
@@ -108,7 +132,6 @@ class LLMService:
         )
 
         return response.choices[0].message.content or ""
-
 
     async def _stream(
         self,
