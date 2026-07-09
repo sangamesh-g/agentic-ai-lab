@@ -5,7 +5,7 @@ from openai import AsyncOpenAI
 
 from core.config import settings
 
-
+from utils.measure import measure_time
 logger = logging.getLogger(__name__)
 
 
@@ -28,6 +28,7 @@ class LLMService:
             self.model,
         )
 
+    @measure_time("LLMService.generate")
     async def generate(
         self,
         *,

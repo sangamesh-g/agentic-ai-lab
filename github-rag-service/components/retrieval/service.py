@@ -7,7 +7,7 @@ from components.retrieval.schemas import RetrievalRequest
 from sqlalchemy.ext.asyncio import AsyncSession
 from sentence_transformers import CrossEncoder,SentenceTransformer
 from qdrant_client import QdrantClient
-
+from utils.measure import measure_time
 
 
 class RetrievalService:
@@ -24,6 +24,7 @@ class RetrievalService:
         self.reranker = CrossEncoderReranker(model)
         self.context_builder = ContextBuilder()
 
+    @measure_time("RetrievalService.retrieve")
     async def retrieve(
         self,
         request: RetrievalRequest,

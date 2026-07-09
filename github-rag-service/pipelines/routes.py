@@ -7,6 +7,7 @@ from api.deps import get_current_user
 from db.session import get_db
 
 from schemas.auth import UserContext
+from utils.measure import measure_time
 
 from pipelines.hybrid.pipeline import HybridPipeline
 from pipelines.schemas import (
@@ -22,7 +23,7 @@ router = APIRouter(
     tags=["RAG"],
 )
 
-
+@measure_time("Hybrid RAG Pipeline")
 @router.post(
     "/hybrid",
     response_model=HybridRAGResponse,

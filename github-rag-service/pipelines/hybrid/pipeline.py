@@ -39,6 +39,8 @@ class HybridPipeline:
 
                 top_k=top_k,
 
+                stream=True,
+
             )
 
         )
