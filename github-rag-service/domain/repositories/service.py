@@ -241,3 +241,24 @@ class RepositoryService:
         return await self.ingestion_service.delete_repository(
             repository,
         )
+    
+    async def validate_repository_access(
+        self,
+        *,
+        repository_ids: list[int],
+        user_id: str,
+    ) -> None:
+
+        count = await (
+            self.repository_repository
+            .count_owned(
+                repository_ids=repository_ids,
+                user_id=user_id,
+            )
+        )
+
+        if count != len(set(repository_ids)):
+            raise HTTPException(
+                status_code=403,
+                detail="One or more repositories are not accessible.",
+            )

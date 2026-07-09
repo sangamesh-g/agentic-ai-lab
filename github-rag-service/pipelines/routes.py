@@ -13,7 +13,7 @@ from pipelines.rag.schemas import (
     HybridRAGRequest,
     HybridRAGResponse,
 )
-
+from domain.repositories.service import RepositoryService
 from core.state import state
 
 
@@ -38,6 +38,14 @@ async def hybrid_rag(
     ),
 
 ):
+    await RepositoryService(
+        db,
+        state.qdrant,
+        state.embedding_model
+    ).validate_repository_access(
+        repository_ids=request.repository_ids,
+        user_id=current_user.user_id,
+    )
 
     #
     # Future:

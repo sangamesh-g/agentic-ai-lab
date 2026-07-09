@@ -1,4 +1,4 @@
-from sqlalchemy import select
+from sqlalchemy import select,func
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from db.models.repository import Repository
@@ -85,3 +85,26 @@ class RepositoryRepository:
         await self.db.delete(repository)
 
         await self.db.flush()
+
+    async def count_owned(
+        self,
+        *,
+        repository_ids: list[int],
+        user_id: str,
+    ) -> int:
+
+        if not repository_ids:
+            return 0
+
+        result = await self.db.execute(
+
+            select(
+                func.count()
+            ).where(
+                Repository.id.in_(repository_ids),
+                Repository.user_id == user_id,
+            )
+
+        )
+
+        return result.scalar_one()
