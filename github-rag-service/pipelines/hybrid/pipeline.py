@@ -1,29 +1,22 @@
 from core.llm import LLMService
-
-from components.prompts.hybrid import (
-    HybridPromptBuilder,
-)
-
-from components.retrieval.schemas import (
-    RetrievalRequest,
-)
-
-from components.retrieval.service import (
-    RetrievalService,  
-)
+from components.prompts.hybrid import HybridPromptBuilder
+from components.retrieval.schemas import RetrievalRequest
+from components.retrieval.service import RetrievalService
 from sqlalchemy.ext.asyncio import AsyncSession
+from core.models.cross_encoder import CrossEncoder
 
 class HybridPipeline:
 
     def __init__(
         self,
         db: AsyncSession,
-        llm: LLMService,
+        model: CrossEncoder,
+        llm_service: LLMService,
     ):
 
-        self.retrieval_service = RetrievalService(db)
+        self.retrieval_service = RetrievalService(db,model=model)
         self.prompt_builder = HybridPromptBuilder()
-        self.llm = llm
+        self.llm_service = llm_service
 
     async def run(
         self,
@@ -33,27 +26,32 @@ class HybridPipeline:
         top_k: int = 10,
     ) -> str:
 
-        context = await (
-            self.retrieval_service.retrieve(
+        context = await self.retrieval_service.retrieve(
 
-                RetrievalRequest(
+            RetrievalRequest(
 
-                    query=question,
+                query=question,
 
-                    repository_ids=repository_ids,
+                repository_ids=repository_ids,
 
-                    top_k=top_k,
-
-                )
+                top_k=top_k,
 
             )
+
         )
 
-        prompt = self.prompt_builder.build(
+        messages = self.prompt_builder.build(
+
             question=question,
+
             context=context,
+
         )
 
-        return await self.llm.generate(
-            prompt=prompt,
+        response = await self.llm_service.generate(
+
+            messages=messages,
+
         )
+
+        return response
