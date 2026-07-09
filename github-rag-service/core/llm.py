@@ -1,6 +1,6 @@
 import logging
 from collections.abc import AsyncIterator
-
+from core.logging import error_summary
 from openai import AsyncOpenAI
 
 from core.config import settings
@@ -102,9 +102,10 @@ class LLMService:
 
             logger.exception(
                 "LLM generation failed "
-                "(provider=%s, model=%s)",
+                "(provider=%s, model=%s, error=%s)",
                 self.provider,
                 self.model,
+                error_summary(Exception),
             )
 
             raise
@@ -142,9 +143,10 @@ class LLMService:
 
             logger.exception(
                 "LLM streaming failed "
-                "(provider=%s, model=%s)",
+                "(provider=%s, model=%s, error=%s)",
                 self.provider,
                 self.model,
+                error_summary(Exception),
             )
 
             raise

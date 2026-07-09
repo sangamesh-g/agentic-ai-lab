@@ -6,7 +6,8 @@ from core.config import settings
 from core.state import state
 from core.models import load_embedding_model,load_cross_encoder_model
 from core.qdrant import create_qdrant_client
-
+from core.logging import configure_logging
+import logging
 from redis.asyncio import Redis
 from core.redis import create_redis_client
 from db.session import engine
@@ -15,12 +16,16 @@ from llm import LLMService
 
 # The key is that app.state already exists inside FastAPI—you don't create or assign it yourself.
 
+
+logger = logging.getLogger(__name__)
 @asynccontextmanager
 async def lifespan(app: FastAPI):
 
     try:
 
-        print("🚀 Lifespan startup")
+        configure_logging()
+        logger.info("Starting up application")
+
 
         if not settings.jwt_public_key:
             raise RuntimeError(
@@ -48,10 +53,10 @@ async def lifespan(app: FastAPI):
 
     except Exception as exc:
 
-        print(f"Failed loading public key: {exc}")
+        logger.error(f"Failed loading public key: {exc}")
         raise
 
-    print("🚀 Lifespan startup completed")
+    logger.info("🚀 Lifespan startup completed")
 
     yield
 
@@ -65,4 +70,4 @@ async def lifespan(app: FastAPI):
     if state.qdrant:
         await state.qdrant.close()
 
-    print("Application shutdown")
+    logger.info("Application shutdown")
