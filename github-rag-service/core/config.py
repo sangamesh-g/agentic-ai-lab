@@ -24,6 +24,11 @@ class Settings(BaseSettings):
     jwt_public_key: str | None = None
     database_url: str | None = None
 
+    llm_provider: str | None 
+    llm_base_url: str | None 
+    llm_api_key: str | None
+    llm_model: str | None
+
     model_config = SettingsConfigDict(
         env_file=".env",
         extra="ignore"

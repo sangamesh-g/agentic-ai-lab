@@ -11,6 +11,7 @@ from redis.asyncio import Redis
 from core.redis import create_redis_client
 from db.session import engine
 from pathlib import Path
+from llm import LLMService
 
 # The key is that app.state already exists inside FastAPI—you don't create or assign it yourself.
 
@@ -39,10 +40,11 @@ async def lifespan(app: FastAPI):
             exist_ok=True,
         )
 
+        state.llm = LLMService()
         state.embedding_model = await load_embedding_model()
         state.cross_encoder_model = await load_cross_encoder_model()
 
-        state.qdrant = create_qdrant_client()
+        state.qdrant = await create_qdrant_client()
 
     except Exception as exc:
 
@@ -53,8 +55,14 @@ async def lifespan(app: FastAPI):
 
     yield
 
-    await state.redis.close()
     await engine.dispose()
-    await state.qdrant.close()
+    if state.llm:
+        await state.llm.close()
+
+    if state.redis:
+        await state.redis.close()
+
+    if state.qdrant:
+        await state.qdrant.close()
 
     print("Application shutdown")

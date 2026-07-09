@@ -1,9 +1,17 @@
 from qdrant_client import QdrantClient
+from sentence_transformers import SentenceTransformer
+from Redis.asyncio import Redis
+from core.ollama import AsyncOpenAI
+from cross_encoder import CrossEncoder
+from llm import LLMService
 
 class AppState:
-    embedding_model: str|None = None
+    embedding_model: SentenceTransformer|None = None
     qdrant: QdrantClient|None = None
-    cross_encoder_model: str|None = None
+    cross_encoder_model: CrossEncoder|None = None
+    llm: LLMService|None = None
+    redis: Redis|None = None
+
 
 
 state = AppState()
