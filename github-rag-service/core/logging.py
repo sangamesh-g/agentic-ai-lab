@@ -1,6 +1,6 @@
 import logging
-
-logger = logging.getLogger("fastapi_app")
+from core.config import settings
+logger = logging.getLogger(settings.app_name)
 
 logger.setLevel(logging.INFO)
 
