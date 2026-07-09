@@ -26,7 +26,7 @@ from components.retrieval.schemas import (
 from sqlalchemy.ext.asyncio import AsyncSession
 from qdrant_client import QdrantClient
 from sentence_transformers import SentenceTransformer
-
+from utils.measure import measure_time
 
 class HybridRetriever(BaseRetriever):
 
@@ -43,6 +43,8 @@ class HybridRetriever(BaseRetriever):
 
         self.fusion = ReciprocalRankFusion()
 
+
+    @measure_time("HybridRetriever.retrieve")
     async def retrieve(
         self,
         request: RetrievalRequest,

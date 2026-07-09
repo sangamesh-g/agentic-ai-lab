@@ -7,7 +7,7 @@ from components.retrieval.rerankers.base import (
 from components.retrieval.schemas import (
     SearchResult,
 )
-
+from utils.measure import measure_time
 
 class CrossEncoderReranker(BaseReranker):
 
@@ -19,6 +19,8 @@ class CrossEncoderReranker(BaseReranker):
         self.model = model
         self.batch_size = batch_size
 
+    
+    @measure_time("CrossEncoderReranker.rerank")
     async def rerank(
         self,
         query: str,

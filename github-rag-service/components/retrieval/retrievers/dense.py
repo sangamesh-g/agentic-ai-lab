@@ -10,7 +10,7 @@ from components.retrieval.schemas import (
 from sqlalchemy.ext.asyncio import AsyncSession
 from qdrant_client import QdrantClient 
 from sentence_transformers import SentenceTransformer
-
+from utils.measure import measure_time
 
 class DenseRetriever(BaseRetriever):
 
@@ -24,6 +24,7 @@ class DenseRetriever(BaseRetriever):
         self.embedding_service = EmbeddingService(db, client, embedding_model)
         self.chunk_repository = ChunkRepository(db)
 
+    @measure_time("DenseRetriever.retrieve")
     async def retrieve(
         self,
         request: RetrievalRequest,

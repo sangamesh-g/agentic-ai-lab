@@ -12,7 +12,7 @@ from domain.search.full_text_repository import (
     FullTextSearchRepository,
 )
 from sqlalchemy.ext.asyncio import AsyncSession
-
+from utils.measure import measure_time
 
 
 class SparseRetriever(BaseRetriever):
@@ -24,6 +24,7 @@ class SparseRetriever(BaseRetriever):
         self.repository = FullTextSearchRepository(db)
 
     # uses ts_rank_cd to rank instead of bm25
+    @measure_time("SparseRetriever.retrieve")
     async def retrieve(
         self,
         request: RetrievalRequest,

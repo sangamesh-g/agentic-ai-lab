@@ -1,7 +1,7 @@
 from collections import defaultdict
 
 from components.retrieval.schemas import SearchResult
-
+from utils.measure import measure_time
 
 class ReciprocalRankFusion:
     """
@@ -20,6 +20,7 @@ class ReciprocalRankFusion:
     ):
         self.k = k
 
+    @measure_time("ReciprocalRankFusion.fuse")
     def fuse(
         self,
         *rankings: list[SearchResult],

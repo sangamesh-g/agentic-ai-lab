@@ -1,7 +1,9 @@
 import time
 import inspect
 from functools import wraps
+import logging
 
+logger = logging.getLogger(__name__)
 
 def measure_time(label: str | None = None):
 
@@ -26,7 +28,7 @@ def measure_time(label: str | None = None):
                         label or func.__name__
                     )
 
-                    print(
+                    logger.info(
                         f"[TIME] {stage:<35} {elapsed:.4f} sec"
                     )
 
@@ -49,7 +51,7 @@ def measure_time(label: str | None = None):
                     label or func.__name__
                 )
 
-                print(
+                logger.info(
                     f"[TIME] {stage:<35} {elapsed:.4f} sec"
                 )
 
