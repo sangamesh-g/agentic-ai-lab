@@ -48,7 +48,7 @@ class DenseRetriever(BaseRetriever):
             contents = (
                 await self.chunk_repository
                 .get_chunk_contents(
-                    [hit.chunk_id for hit in hits]
+                    [hit['chunk_id'] for hit in hits]
                 )
             )
 
@@ -92,7 +92,7 @@ class DenseRetriever(BaseRetriever):
         # keep only the global top-k.
         #
         results.sort(
-            key=lambda result: result.score,
+            key=lambda result: result.scores.dense,
             reverse=True,
         )
 

@@ -3,7 +3,8 @@ from components.prompts.hybrid import HybridPromptBuilder
 from components.retrieval.schemas import RetrievalRequest
 from components.retrieval.service import RetrievalService
 from sqlalchemy.ext.asyncio import AsyncSession
-from sentence_transformers import CrossEncoder
+from sentence_transformers import CrossEncoder,SentenceTransformer
+from qdrant_client import QdrantClient
 
 class HybridPipeline:
 
@@ -12,9 +13,11 @@ class HybridPipeline:
         db: AsyncSession,
         model: CrossEncoder,
         llm_service: LLMService,
+        client:QdrantClient,
+        embedding_model: SentenceTransformer,
     ):
 
-        self.retrieval_service = RetrievalService(db,model=model)
+        self.retrieval_service = RetrievalService(db,model=model,client=client,embedding_model=embedding_model)
         self.prompt_builder = HybridPromptBuilder()
         self.llm_service = llm_service
 

@@ -10,7 +10,7 @@ class HybridRAGRequest(BaseModel):
     question: str
 
     top_k: int = Field(
-        default=10,
+        default=20,
         ge=1,
         le=50,
     )

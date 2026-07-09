@@ -5,17 +5,22 @@ from components.retrieval.rerankers.cross_encoder import CrossEncoderReranker
 from components.retrieval.retrievers.hybrid import HybridRetriever
 from components.retrieval.schemas import RetrievalRequest
 from sqlalchemy.ext.asyncio import AsyncSession
-from sentence_transformers import CrossEncoder
+from sentence_transformers import CrossEncoder,SentenceTransformer
+from qdrant_client import QdrantClient
+
+
 
 class RetrievalService:
 
     def __init__(
         self,
         db: AsyncSession,
+        client: QdrantClient,
+        embedding_model: SentenceTransformer,
         model: CrossEncoder,
     ):
 
-        self.retriever = HybridRetriever(db)
+        self.retriever = HybridRetriever(db,client,embedding_model)
         self.reranker = CrossEncoderReranker(model)
         self.context_builder = ContextBuilder()
 

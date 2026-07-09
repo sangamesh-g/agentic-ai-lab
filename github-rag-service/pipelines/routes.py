@@ -60,6 +60,10 @@ async def hybrid_rag(
 
         llm_service=state.llm,
 
+        client=state.qdrant,
+
+        embedding_model=state.embedding_model,
+
     )
 
     answer = await pipeline.run(

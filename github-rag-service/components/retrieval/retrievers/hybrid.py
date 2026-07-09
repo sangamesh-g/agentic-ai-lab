@@ -24,15 +24,20 @@ from components.retrieval.schemas import (
     SearchResult,
 )
 from sqlalchemy.ext.asyncio import AsyncSession
+from qdrant_client import QdrantClient
+from sentence_transformers import SentenceTransformer
+
 
 class HybridRetriever(BaseRetriever):
 
     def __init__(
         self,
         db: AsyncSession,
+        client: QdrantClient,
+        embedding_model: SentenceTransformer,
     ):
 
-        self.dense_retriever = DenseRetriever(db)
+        self.dense_retriever = DenseRetriever(db,client,embedding_model)
         self.sparse_retriever = SparseRetriever(db)
         self.symbol_retriever = SymbolRetriever(db)
 
