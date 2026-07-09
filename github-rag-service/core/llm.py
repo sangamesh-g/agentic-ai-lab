@@ -57,24 +57,37 @@ class LLMService:
                 "content": prompt,
             }
         )
+        try:
 
-        if stream:
+            if stream:
 
-            return self._stream(
+                return self._stream(
+                    messages=messages,
+                    temperature=temperature,
+                    max_tokens=max_tokens,
+                    timeout=timeout,
+                    **kwargs,
+                )
+
+            return await self._generate(
                 messages=messages,
                 temperature=temperature,
                 max_tokens=max_tokens,
                 timeout=timeout,
                 **kwargs,
             )
+        
+        except Exception as exc:
 
-        return await self._generate(
-            messages=messages,
-            temperature=temperature,
-            max_tokens=max_tokens,
-            timeout=timeout,
-            **kwargs,
-        )
+            logger.exception(
+                "LLM generation failed "
+                "(provider=%s, model=%s, error=%s)",
+                self.provider,
+                self.model,
+                error_summary(exc),
+            )
+
+            raise
 
     async def _generate(
         self,
@@ -85,30 +98,17 @@ class LLMService:
         **kwargs,
     ) -> str:
 
-        try:
+        response = await self.client.chat.completions.create(
+            model=self.model,
+            messages=messages,
+            temperature=temperature,
+            max_tokens=max_tokens,
+            timeout=timeout,
+            **kwargs,
+        )
 
-            response = await self.client.chat.completions.create(
-                model=self.model,
-                messages=messages,
-                temperature=temperature,
-                max_tokens=max_tokens,
-                timeout=timeout,
-                **kwargs,
-            )
+        return response.choices[0].message.content or ""
 
-            return response.choices[0].message.content or ""
-
-        except Exception:
-
-            logger.exception(
-                "LLM generation failed "
-                "(provider=%s, model=%s, error=%s)",
-                self.provider,
-                self.model,
-                error_summary(Exception),
-            )
-
-            raise
 
     async def _stream(
         self,
@@ -119,37 +119,23 @@ class LLMService:
         **kwargs,
     ) -> AsyncIterator[str]:
 
-        try:
+        stream = await self.client.chat.completions.create(
+            model=self.model,
+            messages=messages,
+            temperature=temperature,
+            max_tokens=max_tokens,
+            stream=True,
+            timeout=timeout,
+            **kwargs,
+        )
 
-            stream = await self.client.chat.completions.create(
-                model=self.model,
-                messages=messages,
-                temperature=temperature,
-                max_tokens=max_tokens,
-                stream=True,
-                timeout=timeout,
-                **kwargs,
-            )
+        async for chunk in stream:
 
-            async for chunk in stream:
+            delta = chunk.choices[0].delta.content
 
-                delta = chunk.choices[0].delta.content
+            if delta:
 
-                if delta:
-
-                    yield delta
-
-        except Exception:
-
-            logger.exception(
-                "LLM streaming failed "
-                "(provider=%s, model=%s, error=%s)",
-                self.provider,
-                self.model,
-                error_summary(Exception),
-            )
-
-            raise
+                yield delta
 
     async def close(self):
 
