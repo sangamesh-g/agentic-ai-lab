@@ -1,23 +1,21 @@
 from components.context.builder import ContextBuilder
 from components.context.schemas import RetrievedContext
 
-from components.retrieval.rerankers.base import BaseReranker
-from components.retrieval.retrievers.base import BaseRetriever
+from components.retrieval.rerankers.cross_encoder import CrossEncoderReranker
+from components.retrieval.retrievers.hybrid import HybridRetriever
 from components.retrieval.schemas import RetrievalRequest
-
+from sqlalchemy.ext.asyncio import AsyncSession
 
 class RetrievalService:
 
     def __init__(
         self,
-        retriever: BaseRetriever,
-        reranker: BaseReranker,
-        context_builder: ContextBuilder,
+        db: AsyncSession,
     ):
 
-        self.retriever = retriever
-        self.reranker = reranker
-        self.context_builder = context_builder
+        self.retriever = HybridRetriever(db)
+        self.reranker = CrossEncoderReranker()
+        self.context_builder = ContextBuilder()
 
     async def retrieve(
         self,
