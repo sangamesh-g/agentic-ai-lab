@@ -55,19 +55,22 @@ class ContextExpander:
 
                 continue
 
-            content = result.content
-
-            end_line = result.end_line
-
-            for method in methods:
-
-                content += "\n\n"
-                content += method.content
-
-                end_line = max(
-                    end_line,
-                    method.end_line,
+            #
+            # Never rely on repository ordering.
+            #
+            methods.sort(
+                key=lambda chunk: (
+                    chunk.start_line,
+                    chunk.end_line,
                 )
+            )
+
+            parts = [result.content]
+
+            parts.extend(
+                method.content
+                for method in methods
+            )
 
             expanded.append(
 
@@ -75,9 +78,12 @@ class ContextExpander:
 
                     update={
 
-                        "content": content,
+                        "content": "\n\n".join(parts),
 
-                        "end_line": end_line,
+                        "end_line": max(
+                            result.end_line,
+                            methods[-1].end_line,
+                        ),
 
                     }
 
