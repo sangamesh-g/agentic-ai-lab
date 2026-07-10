@@ -53,6 +53,9 @@ class HybridPipeline:
 
         )
 
+        print("Messages:\n")
+        print(messages)
+
         response = await self.llm_service.generate(
 
             messages=messages,

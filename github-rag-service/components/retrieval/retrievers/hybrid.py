@@ -64,6 +64,11 @@ class HybridRetriever(BaseRetriever):
                 self.symbol_retriever.retrieve(request)
             )
 
+
+        print("dense:\n",dense_task.result())
+        print("sparse:\n",sparse_task.result())
+        print("symbol:\n",symbol_task.result())
+
         results = self.fusion.fuse(
             dense_task.result(),
             sparse_task.result(),

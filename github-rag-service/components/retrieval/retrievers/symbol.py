@@ -12,7 +12,7 @@ from domain.search.symbol_repository import (
     SymbolSearchRepository,
 )
 from sqlalchemy.ext.asyncio import AsyncSession
-
+from utils.measure import measure_time
 class SymbolRetriever(BaseRetriever):
 
     def __init__(
@@ -21,6 +21,7 @@ class SymbolRetriever(BaseRetriever):
     ):
         self.repository = SymbolSearchRepository(db)
 
+    @measure_time("SymbolRetriever.retrieve")
     async def retrieve(
         self,
         request: RetrievalRequest,
