@@ -19,18 +19,24 @@ class ContextExpander:
         self,
         results: list[SearchResult],
     ) -> list[SearchResult]:
-        """
-        Expand retrieved chunks before context construction.
 
-        Current expansion:
-            - CLASS -> append all class methods.
+        class_results = [
+            result
+            for result in results
+            if result.chunk_type == ChunkType.CLASS
+        ]
 
-        Future:
-            - Import expansion
-            - Function call expansion
-            - Dependency expansion
-            - Parent class expansion
-        """
+        methods_by_class = (
+            await self.chunk_repository.get_classes_methods(
+                document_id=class_results[0].document_id
+                if class_results
+                else 0,
+                class_names=[
+                    result.qualified_name
+                    for result in class_results
+                ],
+            )
+        )
 
         expanded: list[SearchResult] = []
 
@@ -42,11 +48,9 @@ class ContextExpander:
 
                 continue
 
-            methods = await (
-                self.chunk_repository.get_class_methods(
-                    document_id=result.document_id,
-                    qualified_name=result.qualified_name,
-                )
+            methods = methods_by_class.get(
+                result.qualified_name,
+                [],
             )
 
             if not methods:
@@ -54,16 +58,6 @@ class ContextExpander:
                 expanded.append(result)
 
                 continue
-
-            #
-            # Never rely on repository ordering.
-            #
-            methods.sort(
-                key=lambda chunk: (
-                    chunk.start_line,
-                    chunk.end_line,
-                )
-            )
 
             parts = [result.content]
 

@@ -1,5 +1,6 @@
 from sqlalchemy import delete
-from sqlalchemy import select,case
+from sqlalchemy import select,case,or_
+from collections import defaultdict
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -242,38 +243,58 @@ class ChunkRepository:
         }
 
 # this makes 1 query per class chunk....multiple query for 1 request
-    async def get_class_methods(
+    
+    async def get_classes_methods(
         self,
         document_id: int,
-        qualified_name: str,
-    ) -> list[Chunk]:
+        class_names: list[str],
+    ) -> dict[str, list[Chunk]]:
+
+        if not class_names:
+            return {}
 
         statement = (
-
             select(Chunk)
-
             .where(
-
                 Chunk.document_id == document_id,
-
                 Chunk.chunk_type == ChunkType.METHOD,
-
-                Chunk.qualified_name.like(
-                    f"{qualified_name}.%"
+                or_(
+                    *[
+                        Chunk.qualified_name.like(
+                            f"{name}.%"
+                        )
+                        for name in class_names
+                    ]
                 ),
-
             )
-
             .order_by(
-                Chunk.start_line
+                Chunk.start_line,
             )
-
         )
 
         result = await self.db.execute(
-            statement
+            statement,
         )
 
-        return list(
-            result.scalars().all()
-        )
+        grouped: dict[
+            str,
+            list[Chunk],
+        ] = defaultdict(list)
+
+        for chunk in result():
+
+            #
+            # UserService.login
+            # ↓
+            # UserService
+            #
+            parent = chunk.qualified_name.rsplit(
+                ".",
+                1,
+            )[0]
+
+            grouped[parent].append(
+                chunk,
+            )
+
+        return grouped
