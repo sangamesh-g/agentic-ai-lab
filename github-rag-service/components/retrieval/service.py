@@ -49,6 +49,10 @@ class RetrievalService:
             top_k=request.top_k,
         )
 
+        results = await self.context_expander.expand(
+            results,
+        )
+
         return self.context_builder.build(
             results,
         )

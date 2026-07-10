@@ -3,7 +3,7 @@ from sqlalchemy import select,case
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from db.models.chunk import Chunk
+from db.models.chunk import Chunk,ChunkType
 from db.models.document import Document
 
 
@@ -241,4 +241,39 @@ class ChunkRepository:
             for chunk_id, content in result.all()
         }
 
-    
+# this makes 1 query per class chunk....multiple query for 1 request
+    async def get_class_methods(
+        self,
+        document_id: int,
+        qualified_name: str,
+    ) -> list[Chunk]:
+
+        statement = (
+
+            select(Chunk)
+
+            .where(
+
+                Chunk.document_id == document_id,
+
+                Chunk.chunk_type == ChunkType.METHOD,
+
+                Chunk.qualified_name.like(
+                    f"{qualified_name}.%"
+                ),
+
+            )
+
+            .order_by(
+                Chunk.start_line
+            )
+
+        )
+
+        result = await self.db.execute(
+            statement
+        )
+
+        return list(
+            result.scalars().all()
+        )
