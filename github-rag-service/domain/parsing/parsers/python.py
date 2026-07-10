@@ -198,6 +198,16 @@ class PythonParser(BaseParser):
 
         class_parts: list[str] = []
 
+        # Include decorators + class declaration
+        header = (
+            self._code.encode("utf-8")[node.start_byte:body.start_byte]
+            .decode("utf-8")
+            .rstrip()
+        )
+        class_parts.append(
+            self.normalize(header)
+        )
+
         self._symbols.append(
             ParsedSymbol(
                 name=name,
