@@ -16,16 +16,19 @@ class FullTextSearchRepository:
     async def search(
         self,
         repository_ids: list[int],
-        query: str,
+        terms: list[str],
         limit: int,
     ):
         """
         Performs PostgreSQL full-text search over indexed chunks.
         """
 
-        ts_query = func.plainto_tsquery(
+        if not terms:
+            return []
+
+        ts_query = func.to_tsquery(
             "simple",
-            query,
+            " | ".join(terms),
         )
 
         rank = func.ts_rank_cd(

@@ -13,7 +13,7 @@ from domain.search.full_text_repository import (
 )
 from sqlalchemy.ext.asyncio import AsyncSession
 from utils.measure import measure_time
-
+from components.query.lexical import extract_search_terms
 
 class SparseRetriever(BaseRetriever):
 
@@ -29,10 +29,14 @@ class SparseRetriever(BaseRetriever):
         self,
         request: RetrievalRequest,
     ) -> list[SearchResult]:
+        
+        terms = extract_search_terms(
+            request.query,
+        )
 
         rows = await self.repository.search(
             repository_ids=request.repository_ids,
-            query=request.query,
+            terms=terms,
             limit=request.top_k,
         )
 

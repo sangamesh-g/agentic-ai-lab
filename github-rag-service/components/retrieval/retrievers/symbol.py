@@ -13,6 +13,8 @@ from domain.search.symbol_repository import (
 )
 from sqlalchemy.ext.asyncio import AsyncSession
 from utils.measure import measure_time
+from components.query.lexical import extract_search_terms
+
 class SymbolRetriever(BaseRetriever):
 
     def __init__(
@@ -26,10 +28,14 @@ class SymbolRetriever(BaseRetriever):
         self,
         request: RetrievalRequest,
     ) -> list[SearchResult]:
+        
+        terms = extract_search_terms(
+            request.query,
+        )
 
         rows = await self.repository.search(
             repository_ids=request.repository_ids,
-            query=request.query,
+            terms=terms,
             limit=request.top_k,
         )
 

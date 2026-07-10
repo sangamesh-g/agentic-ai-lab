@@ -1,6 +1,6 @@
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from domain.chunks.models import ChunkType
+from db.models.chunk import ChunkType
 from domain.chunks.repository import ChunkRepository
 
 from components.retrieval.schemas import SearchResult

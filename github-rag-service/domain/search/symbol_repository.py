@@ -24,7 +24,7 @@ class SymbolSearchRepository:
     async def search(
         self,
         repository_ids: list[int],
-        query: str,
+        terms: list[str],
         limit: int,
     ):
         """
@@ -40,44 +40,79 @@ class SymbolSearchRepository:
         6. partial name
         """
 
-        prefix = f"{query}%"
-        contains = f"%{query}%"
+        conditions = []
 
-        rank = case(
+        score = literal(0.0)
 
-            (
-                Symbol.qualified_name == query,
-                literal(100.0),
-            ),
+        for term in terms:
 
-            (
-                Symbol.name == query,
-                literal(90.0),
-            ),
+            prefix = f"{term}%"
 
-            (
-                Symbol.qualified_name.ilike(prefix),
-                literal(80.0),
-            ),
+            contains = f"%{term}%"
 
-            (
-                Symbol.name.ilike(prefix),
-                literal(70.0),
-            ),
+            conditions.extend(
 
-            (
-                Symbol.qualified_name.ilike(contains),
-                literal(60.0),
-            ),
+                [
 
-            (
-                Symbol.name.ilike(contains),
-                literal(50.0),
-            ),
+                    Symbol.name.ilike(
+                        contains
+                    ),
 
-            else_=literal(0.0),
+                    Symbol.qualified_name.ilike(
+                        contains
+                    ),
 
-        ).label("rank")
+                ]
+
+            )
+
+            score += case(
+
+                (
+                    Symbol.qualified_name == term,
+                    literal(100.0),
+                ),
+
+                (
+                    Symbol.name == term,
+                    literal(90.0),
+                ),
+
+                (
+                    Symbol.qualified_name.ilike(
+                        prefix
+                    ),
+                    literal(80.0),
+                ),
+
+                (
+                    Symbol.name.ilike(
+                        prefix
+                    ),
+                    literal(70.0),
+                ),
+
+                (
+                    Symbol.qualified_name.ilike(
+                        contains
+                    ),
+                    literal(60.0),
+                ),
+
+                (
+                    Symbol.name.ilike(
+                        contains
+                    ),
+                    literal(50.0),
+                ),
+
+                else_=literal(0.0),
+
+            )
+
+        rank = score.label(
+            "rank"
+        )
 
         result = await self.db.execute(
 
@@ -120,15 +155,9 @@ class SymbolSearchRepository:
             )
 
             .where(
-
                 or_(
-
-                    Symbol.name.ilike(contains),
-
-                    Symbol.qualified_name.ilike(contains),
-
+                    *conditions,
                 )
-
             )
 
             .order_by(
