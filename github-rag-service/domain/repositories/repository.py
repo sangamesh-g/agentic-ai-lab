@@ -86,25 +86,25 @@ class RepositoryRepository:
 
         await self.db.flush()
 
-    async def count_owned(
+    
+    async def exists_for_user(
         self,
         *,
-        repository_ids: list[int],
+        repository_id: int,
         user_id: str,
-    ) -> int:
-
-        if not repository_ids:
-            return 0
+    ) -> bool:
 
         result = await self.db.execute(
 
-            select(
-                func.count()
-            ).where(
-                Repository.id.in_(repository_ids),
+            select(Repository.id)
+
+            .where(
+                Repository.id == repository_id,
                 Repository.user_id == user_id,
             )
 
+            .limit(1)
+
         )
 
-        return result.scalar_one()
+        return result.scalar_one_or_none() is not None

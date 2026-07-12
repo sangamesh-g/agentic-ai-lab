@@ -65,9 +65,9 @@ class HybridRetriever(BaseRetriever):
             )
 
 
-        print("dense:\n",dense_task.result())
-        print("sparse:\n",sparse_task.result())
-        print("symbol:\n",symbol_task.result())
+        print("dense:\n",len(dense_task.result()))
+        print("sparse:\n",len(sparse_task.result()))
+        print("symbol:\n",len(symbol_task.result()))
 
         results = self.fusion.fuse(
             dense_task.result(),

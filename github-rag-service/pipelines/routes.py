@@ -44,7 +44,7 @@ async def hybrid_rag(
         state.qdrant,
         state.embedding_model
     ).validate_repository_access(
-        repository_ids=request.repository_ids,
+        repository_id=request.repository_id,
         user_id=current_user.user_id,
     )
 
@@ -71,7 +71,7 @@ async def hybrid_rag(
 
         question=request.question,
 
-        repository_ids=request.repository_ids,
+        repository_id=request.repository_id,
 
         top_k=request.top_k,
 

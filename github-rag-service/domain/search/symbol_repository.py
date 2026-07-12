@@ -23,7 +23,7 @@ class SymbolSearchRepository:
 
     async def search(
         self,
-        repository_ids: list[int],
+        repository_id: int,
         terms: list[str],
         limit: int,
     ):
@@ -151,7 +151,7 @@ class SymbolSearchRepository:
             )
 
             .where(
-                Chunk.repository_id.in_(repository_ids)
+                Chunk.repository_id == repository_id
             )
 
             .where(

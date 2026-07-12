@@ -3,9 +3,7 @@ from pydantic import BaseModel, Field
 
 class HybridRAGRequest(BaseModel):
 
-    repository_ids: list[int] = Field(
-        min_length=1,
-    )
+    repository_id: int
 
     question: str
 

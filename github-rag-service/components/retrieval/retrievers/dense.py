@@ -32,61 +32,56 @@ class DenseRetriever(BaseRetriever):
 
         results: list[SearchResult] = []
 
-        #
-        # Search every repository independently.
-        #
-        for repository_id in request.repository_ids:
+        hits = await self.embedding_service.search(
+            repository_id=request.repository_id,
+            query=request.query,
+            limit=request.top_k,
+        )
 
-            hits = await self.embedding_service.search(
-                repository_id=repository_id,
-                query=request.query,
-                limit=request.top_k,
+        if not hits:
+            return results
+
+        contents = (
+            await self.chunk_repository
+            .get_chunk_contents(
+                [hit['chunk_id'] for hit in hits]
             )
+        )
 
-            if not hits:
+        for hit in hits:
+
+            content = contents.get(hit['chunk_id'])
+
+            if content is None:
                 continue
 
-            contents = (
-                await self.chunk_repository
-                .get_chunk_contents(
-                    [hit['chunk_id'] for hit in hits]
+            results.append(
+
+                SearchResult(
+
+                    chunk_id=hit['chunk_id'],
+
+                    repository_id=hit['repository_id'],
+
+                    document_id=hit['document_id'],
+
+                    scores=RetrievalScores(dense=float(hit['score'])),
+
+                    content=content,
+
+                    file_path=hit['file_path'],
+
+                    qualified_name=hit['qualified_name'],
+
+                    chunk_type=hit['chunk_type'],
+
+                    start_line=hit['start_line'],
+
+                    end_line=hit['end_line'],
+
                 )
+
             )
-
-            for hit in hits:
-
-                content = contents.get(hit['chunk_id'])
-
-                if content is None:
-                    continue
-
-                results.append(
-
-                    SearchResult(
-
-                        chunk_id=hit['chunk_id'],
-
-                        repository_id=hit['repository_id'],
-
-                        document_id=hit['document_id'],
-
-                        scores=RetrievalScores(dense=float(hit['score'])),
-
-                        content=content,
-
-                        file_path=hit['file_path'],
-
-                        qualified_name=hit['qualified_name'],
-
-                        chunk_type=hit['chunk_type'],
-
-                        start_line=hit['start_line'],
-
-                        end_line=hit['end_line'],
-
-                    )
-
-                )
 
         #
         # If multiple repositories are searched,

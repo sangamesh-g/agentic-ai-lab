@@ -25,7 +25,7 @@ class HybridPipeline:
         self,
         *,
         question: str,
-        repository_ids: list[int],
+        repository_id: int,
         top_k: int = 10,
     ) -> str:
 
@@ -35,7 +35,7 @@ class HybridPipeline:
 
                 query=question,
 
-                repository_ids=repository_ids,
+                repository_id=repository_id,
 
                 top_k=top_k,
 

@@ -281,7 +281,7 @@ class ChunkRepository:
             list[Chunk],
         ] = defaultdict(list)
 
-        for chunk in result():
+        for chunk in result.scalars():
 
             #
             # UserService.login

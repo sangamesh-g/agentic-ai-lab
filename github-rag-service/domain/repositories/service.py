@@ -245,20 +245,18 @@ class RepositoryService:
     async def validate_repository_access(
         self,
         *,
-        repository_ids: list[int],
+        repository_id: int,
         user_id: str,
     ) -> None:
 
-        count = await (
-            self.repository_repository
-            .count_owned(
-                repository_ids=repository_ids,
-                user_id=user_id,
-            )
+        exists = await self.repository_repository.exists_for_user(
+            repository_id=repository_id,
+            user_id=user_id,
         )
 
-        if count != len(set(repository_ids)):
+        if not exists:
+
             raise HTTPException(
-                status_code=403,
-                detail="One or more repositories are not accessible.",
+                status_code=404,
+                detail="Repository not found.",
             )
