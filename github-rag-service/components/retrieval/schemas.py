@@ -70,7 +70,7 @@ class RetrievalRequest(BaseModel):
 
     query: str
 
-    repository_ids: list[int]
+    repository_id: int
 
     top_k: int = 20
 

@@ -35,7 +35,7 @@ class SparseRetriever(BaseRetriever):
         )
 
         rows = await self.repository.search(
-            repository_ids=request.repository_ids,
+            repository_id=request.repository_id,
             terms=terms,
             limit=request.top_k,
         )
