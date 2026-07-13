@@ -2,7 +2,8 @@ from sqlalchemy import select,func
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from db.models.repository import Repository
-
+from db.models.document import Document
+from domain.embeddings.repository import EmbeddingRepository
 
 class RepositoryRepository:
 
@@ -108,3 +109,12 @@ class RepositoryRepository:
         )
 
         return result.scalar_one_or_none() is not None
+
+    async def delete_documents(
+        self,
+        repository_id: int,
+    ):
+
+        await Document.objects.filter(
+            repository_id=repository_id,
+        ).adelete()

@@ -7,6 +7,7 @@ from domain.repositories.repository import (
 from domain.github.service import GitService
 from domain.ingestion.service import IngestionService
 from domain.synchronization.service import SynchronizationService
+from domain.embeddings.service import EmbeddingService
 
 from sqlalchemy.ext.asyncio import AsyncSession
 from qdrant_client import QdrantClient
@@ -36,6 +37,10 @@ class RepositoryService:
 
         self.git_service = (
             GitService()
+        )
+
+        self.embedding_service = (
+            EmbeddingService(db, qdrant, embedding_model)
         )
 
     async def _get_user_repository(
@@ -107,6 +112,14 @@ class RepositoryService:
             # Reuse existing repository record.
             #
 
+            await self.repository_repository.delete_documents(
+                repository_id=repository.id
+            )
+
+            await self.embedding_service.delete_repository_embeddings(
+                repository_id=repository.id
+            )
+            
             return await self.ingestion_service.clone_repository(
                 repository,
             )
@@ -168,6 +181,14 @@ class RepositoryService:
                     f"{repository.status.value.lower()}."
                 ),
             )
+        
+        await self.repository_repository.delete_documents(
+            repository_id=repository_id
+        )
+
+        await self.embedding_service.delete_repository_embeddings(
+            repository_id=repository_id
+        )
 
         return await (
             self.ingestion_service
@@ -236,6 +257,10 @@ class RepositoryService:
         repository = await self._get_user_repository(
             repository_id,
             user_id,
+        )
+
+        await self.embedding_service.delete_repository_collection(
+            repository_id=repository_id,
         )
 
         return await self.ingestion_service.delete_repository(

@@ -165,3 +165,17 @@ class EmbeddingRepository:
             for point in response.points
             for payload in [point.payload]
         ]
+
+    async def delete_all_points(
+        self,
+        repository_id: int,
+    ):
+
+        if not await self.collection_exists(repository_id):
+            return
+
+        await self.client.delete(
+            collection_name=get_collection_name(repository_id),
+            points_selector=Filter(),   # delete all points
+            wait=True,
+        )

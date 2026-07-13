@@ -152,6 +152,14 @@ class EmbeddingService:
         repository_id: int,
     ):
 
+        await self.embedding_repository.delete_all_points(
+            repository_id
+        )
+
+    async def delete_repository_collection(
+        self,
+        repository_id: int,
+    ):
         await self.embedding_repository.delete_collection(
             repository_id
         )
