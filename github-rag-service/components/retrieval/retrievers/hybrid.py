@@ -28,6 +28,19 @@ from qdrant_client import QdrantClient
 from sentence_transformers import SentenceTransformer
 from utils.measure import measure_time
 
+def print_results(
+    name: str,
+    results: list[SearchResult],
+):
+
+    print(f"\n{name}")
+
+    for rank, result in enumerate(results, 1):
+
+        print(
+            f"{rank:2d}. {result.debug_string()}"
+        )
+
 class HybridRetriever(BaseRetriever):
 
     def __init__(
@@ -65,9 +78,20 @@ class HybridRetriever(BaseRetriever):
             )
 
 
-        print("dense:\n",len(dense_task.result()))
-        print("sparse:\n",len(sparse_task.result()))
-        print("symbol:\n",len(symbol_task.result()))
+        print_results(
+            "Dense",
+            dense_task.result(),
+        )
+
+        print_results(
+            "Sparse",
+            sparse_task.result(),
+        )
+
+        print_results(
+            "Symbol",
+            symbol_task.result(),
+        )
 
         results = self.fusion.fuse(
             dense_task.result(),

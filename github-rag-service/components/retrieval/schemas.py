@@ -62,6 +62,19 @@ class SearchResult(BaseModel):
 
     metadata: dict[str, Any] = Field(default_factory=dict)
 
+    def debug_string(self) -> str:
+
+        return (
+            f"[chunk={self.chunk_id}] "
+            f"{self.file_path} "
+            f"{self.start_line}-{self.end_line} | "
+            f"dense={self.scores.dense} "
+            f"sparse={self.scores.sparse} "
+            f"symbol={self.scores.symbol} "
+            f"rrf={self.scores.rrf} "
+            f"rerank={self.scores.rerank}"
+        )
+
 
 class RetrievalRequest(BaseModel):
     """

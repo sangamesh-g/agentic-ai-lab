@@ -17,3 +17,5 @@ class HybridRAGRequest(BaseModel):
 class HybridRAGResponse(BaseModel):
 
     answer: str
+
+    response_time: float | None = None
