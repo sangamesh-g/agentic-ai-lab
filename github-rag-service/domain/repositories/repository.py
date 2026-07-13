@@ -1,4 +1,4 @@
-from sqlalchemy import select,func
+from sqlalchemy import select,func, delete
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from db.models.repository import Repository
@@ -115,6 +115,7 @@ class RepositoryRepository:
         repository_id: int,
     ):
 
-        await Document.objects.filter(
-            repository_id=repository_id,
-        ).adelete()
+        await self.db.execute(
+            delete(Document).where(Document.repository_id == repository_id)
+        )
+        await self.db.commit()
