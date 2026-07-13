@@ -25,12 +25,6 @@ class ReciprocalRankFusion:
         self,
         ranking: list[SearchResult],
     ) -> list[SearchResult]:
-        """
-        Remove duplicate chunk_ids produced by a single retriever.
-
-        If duplicates exist, keep the one having the highest
-        retrieval score (dense/sparse/symbol).
-        """
 
         unique: dict[int, SearchResult] = {}
 
@@ -44,38 +38,11 @@ class ReciprocalRankFusion:
 
                 unique[result.chunk_id] = result
 
-                continue
+            else:
 
-            #
-            # Keep the higher individual retrieval score.
-            #
-            existing_score = max(
-                filter(
-                    lambda x: x is not None,
-                    [
-                        existing.scores.dense,
-                        existing.scores.sparse,
-                        existing.scores.symbol,
-                    ],
-                ),
-                default=float("-inf"),
-            )
-
-            current_score = max(
-                filter(
-                    lambda x: x is not None,
-                    [
-                        result.scores.dense,
-                        result.scores.sparse,
-                        result.scores.symbol,
-                    ],
-                ),
-                default=float("-inf"),
-            )
-
-            if current_score > existing_score:
-
-                unique[result.chunk_id] = result
+                existing.scores.merge(
+                    result.scores
+                )
 
         return list(unique.values())
 
@@ -110,6 +77,13 @@ class ReciprocalRankFusion:
         results: dict[int, SearchResult] = {}
 
         for ranking in rankings:
+
+            #
+            # Remove duplicates from THIS retriever only.
+            #
+            ranking = self._deduplicate(
+                ranking
+            )
 
             for rank, result in enumerate(
                 ranking,
