@@ -114,7 +114,7 @@ class SymbolSearchRepository:
             "rank"
         )
 
-        result = await self.db.execute(
+        stmt = (
 
             select(
 
@@ -151,21 +151,36 @@ class SymbolSearchRepository:
             )
 
             .where(
-                Chunk.repository_id == repository_id
+                Chunk.repository_id == repository_id,
             )
 
             .where(
-                or_(
-                    *conditions,
-                )
+                or_(*conditions),
             )
 
+            #
+            # PostgreSQL DISTINCT ON
+            #
+            .distinct(
+                Chunk.id,
+            )
+
+            #
+            # Required ordering:
+            # DISTINCT column first,
+            # then highest rank for that chunk.
+            #
             .order_by(
+                Chunk.id,
                 desc(rank),
             )
 
             .limit(limit)
 
+        )
+
+        result = await self.db.execute(
+            stmt
         )
 
         return result.all()
