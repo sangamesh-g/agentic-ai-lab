@@ -3,6 +3,7 @@ from collections import defaultdict
 from components.retrieval.schemas import SearchResult
 from utils.measure import measure_time
 
+
 class ReciprocalRankFusion:
     """
     Reciprocal Rank Fusion (RRF).
@@ -19,6 +20,64 @@ class ReciprocalRankFusion:
         k: int = 60,
     ):
         self.k = k
+
+    def _deduplicate(
+        self,
+        ranking: list[SearchResult],
+    ) -> list[SearchResult]:
+        """
+        Remove duplicate chunk_ids produced by a single retriever.
+
+        If duplicates exist, keep the one having the highest
+        retrieval score (dense/sparse/symbol).
+        """
+
+        unique: dict[int, SearchResult] = {}
+
+        for result in ranking:
+
+            existing = unique.get(
+                result.chunk_id
+            )
+
+            if existing is None:
+
+                unique[result.chunk_id] = result
+
+                continue
+
+            #
+            # Keep the higher individual retrieval score.
+            #
+            existing_score = max(
+                filter(
+                    lambda x: x is not None,
+                    [
+                        existing.scores.dense,
+                        existing.scores.sparse,
+                        existing.scores.symbol,
+                    ],
+                ),
+                default=float("-inf"),
+            )
+
+            current_score = max(
+                filter(
+                    lambda x: x is not None,
+                    [
+                        result.scores.dense,
+                        result.scores.sparse,
+                        result.scores.symbol,
+                    ],
+                ),
+                default=float("-inf"),
+            )
+
+            if current_score > existing_score:
+
+                unique[result.chunk_id] = result
+
+        return list(unique.values())
 
     @measure_time("ReciprocalRankFusion.fuse")
     def fuse(
@@ -87,8 +146,8 @@ class ReciprocalRankFusion:
             reverse=True,
         )
 
-        return (
-            fused[:top_k]
-            if top_k is not None
-            else fused
-        )
+        if top_k is not None:
+
+            return fused[:top_k]
+
+        return fused
