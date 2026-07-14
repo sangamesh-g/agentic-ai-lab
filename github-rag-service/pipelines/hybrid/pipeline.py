@@ -7,6 +7,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sentence_transformers import CrossEncoder,SentenceTransformer
 from qdrant_client import QdrantClient
 
+import time
+
 class HybridPipeline:
 
     def __init__(
@@ -29,6 +31,8 @@ class HybridPipeline:
         repository_id: int,
         top_k: int = 10,
     ) -> str:
+        
+        start_time = time.perf_counter()
 
         context = await self.retrieval_service.retrieve(
 
@@ -63,10 +67,10 @@ class HybridPipeline:
 
         )
 
+        response_time = time.perf_counter() - start_time
+
         return HybridPipelineResult(
-
             answer=response,
-
             context=context,
-
+            response_time=response_time,
         )

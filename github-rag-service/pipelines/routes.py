@@ -78,5 +78,6 @@ async def hybrid_rag(
     )
 
     return HybridRAGResponse(
-        answer=answer,
+        answer=answer.answer,
+        response_time=answer.response_time,
     )

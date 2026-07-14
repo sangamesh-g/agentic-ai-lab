@@ -30,3 +30,5 @@ class HybridPipelineResult(BaseModel):
     answer: str
 
     context: RetrievedContext
+
+    response_time: float | None = None
