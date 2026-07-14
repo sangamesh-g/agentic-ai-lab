@@ -19,3 +19,14 @@ class HybridRAGResponse(BaseModel):
     answer: str
 
     response_time: float | None = None
+
+from components.context.schemas import (
+    RetrievedContext,
+)
+
+
+class HybridPipelineResult(BaseModel):
+
+    answer: str
+
+    context: RetrievedContext
