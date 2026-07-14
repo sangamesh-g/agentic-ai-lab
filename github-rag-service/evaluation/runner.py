@@ -1,6 +1,6 @@
 import time
 
-from evaluation.results import (
+from evaluation.schemas import (
     EvaluationResult,
 )
 
