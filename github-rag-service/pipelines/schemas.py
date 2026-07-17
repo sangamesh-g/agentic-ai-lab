@@ -25,10 +25,14 @@ from components.context.schemas import (
 )
 
 
-class HybridPipelineResult(BaseModel):
+class PipelineResult(BaseModel):
 
     answer: str
 
     context: RetrievedContext
 
     response_time: float | None = None
+
+    retrieval_time: float | None = None
+
+    llm_time: float | None = None

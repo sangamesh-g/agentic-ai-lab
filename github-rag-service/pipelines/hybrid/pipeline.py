@@ -2,12 +2,16 @@ from core.llm import LLMService
 from components.prompts.hybrid import HybridPromptBuilder
 from components.retrieval.schemas import RetrievalRequest
 from components.retrieval.service import RetrievalService
-from pipelines.schemas import HybridPipelineResult
+from pipelines.schemas import PipelineResult
 from sqlalchemy.ext.asyncio import AsyncSession
 from sentence_transformers import CrossEncoder,SentenceTransformer
 from qdrant_client import QdrantClient
 
 import time
+import json
+import logging
+
+logger = logging.getLogger(__name__)
 
 class HybridPipeline:
 
@@ -50,6 +54,8 @@ class HybridPipeline:
 
         )
 
+        retrival_time = time.perf_counter() - start_time
+
         messages = self.prompt_builder.build(
 
             question=question,
@@ -69,8 +75,35 @@ class HybridPipeline:
 
         response_time = time.perf_counter() - start_time
 
-        return HybridPipelineResult(
+        logger.info(
+            json.dumps(
+                {
+                    "question": question,
+                    "repository_id": repository_id,
+                    "retrieval": {
+                        "top_k": top_k,
+                        "time_seconds": retrival_time,
+                        "chunks": context,   # if context contains retrieved chunks
+                    },
+                    "prompt": messages,
+                    "llm": {
+                        "answer": response,
+                        "time_seconds": response_time - retrival_time,
+                    },
+                    "metrics": {
+                        "total_time": response_time,
+                    },
+                },
+                indent=2,
+                default=str,      # Handles datetime, UUID, etc.
+                ensure_ascii=False,
+            )
+)
+
+        return PipelineResult(
             answer=response,
             context=context,
+            retrieval_time=retrival_time,
             response_time=response_time,
+            llm_time=response_time - retrival_time,
         )
