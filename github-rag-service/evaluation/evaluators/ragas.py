@@ -3,9 +3,10 @@ import logging
 
 from evaluation.embeddings import EmbeddingService
 from evaluation.prompt_builder import EvaluationPromptBuilder
-from evaluation.schemas import RagasMetrics
-from pipelines.rag.schemas import PipelineResult
+from evaluation.evaluators.schemas import RagasMetrics
+from pipelines.schemas import PipelineResult
 from core.llm import LLMService
+from sentence_transformers import SentenceTransformer
 
 logger = logging.getLogger(__name__)
 
@@ -15,10 +16,10 @@ class RagasEvaluator:
     def __init__(
         self,
         llm: LLMService,
-        embedding_service: EmbeddingService,
+        embedding_model: SentenceTransformer,
     ):
         self._llm = llm
-        self._embedding = embedding_service
+        self._embedding = EmbeddingService(embedding_model)
         self._prompt_builder = EvaluationPromptBuilder()
 
     async def evaluate(
