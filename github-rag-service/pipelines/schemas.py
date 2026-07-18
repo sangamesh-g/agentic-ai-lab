@@ -23,6 +23,10 @@ class HybridRAGResponse(BaseModel):
 from components.context.schemas import (
     RetrievedContext,
 )
+from components.retrieval.schemas import (
+    SearchResult,
+)
+
 
 
 class PipelineResult(BaseModel):
@@ -30,6 +34,8 @@ class PipelineResult(BaseModel):
     answer: str
 
     context: RetrievedContext
+
+    retrieval_results: list[SearchResult]
 
     response_time: float | None = None
 

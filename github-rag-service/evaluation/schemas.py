@@ -1,16 +1,13 @@
 from pydantic import BaseModel
 
-from evaluation.dataset.schemas import (
-    EvaluationSample,
-)
 
+from pipelines.schemas import PipelineResult
 
-class EvaluationResult(BaseModel):
+class EvaluationRequest(BaseModel):
 
-    sample: EvaluationSample
+    question: str
 
-    answer: str
+    ground_truth: str
 
-    retrieved_context: list[str]
+    pipeline_result: PipelineResult
 
-    latency_seconds: float

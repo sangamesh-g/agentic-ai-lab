@@ -21,3 +21,4 @@ flower
 sentence-transformers
 qdrant-client[fastembed]
 httpx
+ragas
