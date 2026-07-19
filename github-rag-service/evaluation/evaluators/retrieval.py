@@ -22,7 +22,7 @@ class RetrievalEvaluator:
         embedding_model:SentenceTransformer,
     ):
         self._llm = llm
-        self._embedding = EmbeddingService(embedding_model),
+        self._embedding = EmbeddingService(embedding_model)
         self._prompt_builder = EvaluationPromptBuilder()
 
     async def evaluate(
