@@ -35,7 +35,8 @@ class PipelineResult(BaseModel):
 
     context: RetrievedContext
 
-    retrieval_results: list[SearchResult]
+    retrieval_results: list[SearchResult] | None = None
+    # this must need scores with results
 
     response_time: float | None = None
 

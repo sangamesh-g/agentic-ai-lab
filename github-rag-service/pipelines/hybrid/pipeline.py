@@ -90,7 +90,7 @@ class HybridPipeline:
                         "time_seconds": response_time - retrival_time,
                     },
                     "metrics": {
-                        "total_time": response_time,
+                        "total_time_response": response_time,
                     },
                 }
         
