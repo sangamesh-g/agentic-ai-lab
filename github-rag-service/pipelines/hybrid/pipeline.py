@@ -19,13 +19,13 @@ class HybridPipeline:
     def __init__(
         self,
         db: AsyncSession,
-        model: CrossEncoder,
+        encoder_model: CrossEncoder,
         llm_service: LLMService,
         client:QdrantClient,
         embedding_model: SentenceTransformer,
     ):
 
-        self.retrieval_service = RetrievalService(db,model=model,client=client,embedding_model=embedding_model)
+        self.retrieval_service = RetrievalService(db,model=encoder_model,client=client,embedding_model=embedding_model)
         self.prompt_builder = HybridPromptBuilder()
         self.llm_service = llm_service
 

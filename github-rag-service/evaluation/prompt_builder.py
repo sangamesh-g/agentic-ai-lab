@@ -1,6 +1,6 @@
 import json
 
-from pipelines.rag.schemas import PipelineResult
+from pipelines.schemas import PipelineResult
 
 
 class EvaluationPromptBuilder:

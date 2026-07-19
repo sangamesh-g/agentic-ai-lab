@@ -1,6 +1,6 @@
 from pydantic import BaseModel
 
-from evaluation.schemas import EvaluationMetrics
+from evaluation.evaluators.schemas import EvaluationMetrics
 from pipelines.schemas import PipelineResult
 
 class EvaluationRequest(BaseModel):

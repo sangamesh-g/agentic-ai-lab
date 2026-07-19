@@ -48,7 +48,7 @@ async def evaluate(
         db=db,
         llm_service=state.llm,
         embedding_model=state.embedding_model,
-        cross_encoder_model=state.cross_encoder_model,
+        encoder_model=state.cross_encoder_model,
         client=state.qdrant,
     )
 

@@ -1,8 +1,7 @@
 from core.llm import LLMService
 from evaluation.evaluators.ragas import RagasEvaluator
 from evaluation.evaluators.retrieval import RetrievalEvaluator
-from evaluation.schemas import EvaluationMetrics
-from evaluation.embeddings import EmbeddingService
+from evaluation.evaluators.schemas import EvaluationMetrics
 from pipelines.schemas import PipelineResult
 from sentence_transformers import SentenceTransformer
 

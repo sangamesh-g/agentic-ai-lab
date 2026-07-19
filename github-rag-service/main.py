@@ -17,9 +17,11 @@ app.include_router(auth_router)
 
 from domain.repositories.routes import router as repository_router
 from pipelines.routes import router as pipeline_router
+from evaluation.routes import router as evaluation_router
 
 app.include_router(repository_router)
 app.include_router(pipeline_router)
+app.include_router(evaluation_router)
 
 from fastapi.responses import JSONResponse
 from fastapi.requests import Request
