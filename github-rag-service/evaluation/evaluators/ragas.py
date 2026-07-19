@@ -7,7 +7,8 @@ from evaluation.evaluators.schemas import RagasMetrics
 from pipelines.schemas import PipelineResult
 from core.llm import LLMService
 from sentence_transformers import SentenceTransformer
-
+from utils.measure import measure_time
+from pathlib import Path
 logger = logging.getLogger(__name__)
 
 
@@ -22,6 +23,7 @@ class RagasEvaluator:
         self._embedding = EmbeddingService(embedding_model)
         self._prompt_builder = EvaluationPromptBuilder()
 
+    @measure_time("ragas_evaluator.evaluate")
     async def evaluate(
         self,
         *,

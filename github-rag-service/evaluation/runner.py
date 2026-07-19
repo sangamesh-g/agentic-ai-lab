@@ -5,6 +5,7 @@ from evaluation.evaluators.schemas import EvaluationMetrics
 from pipelines.schemas import PipelineResult
 from sentence_transformers import SentenceTransformer
 import asyncio
+from utils.measure import measure_time
 
 class EvaluationRunner:
 
@@ -15,15 +16,16 @@ class EvaluationRunner:
     ):
 
         self._ragas = RagasEvaluator(
-            llm,
-            embedding_model,
+            llm=llm,
+            embedding_model=embedding_model,
         )
 
         self._retrieval = RetrievalEvaluator(
-            embedding_model,
-            llm,
+            llm=llm,
+            embedding_model=embedding_model,
         )
 
+    @measure_time("evaluation_runner.evaluate")
     async def evaluate(
         self,
         *,

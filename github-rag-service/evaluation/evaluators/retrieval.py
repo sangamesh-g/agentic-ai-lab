@@ -10,7 +10,8 @@ from evaluation.prompt_builder import EvaluationPromptBuilder
 from evaluation.evaluators.schemas import RetrievalMetrics
 from pipelines.schemas import PipelineResult
 from sentence_transformers import SentenceTransformer
-
+from utils.measure import measure_time
+from pathlib import Path
 logger = logging.getLogger(__name__)
 
 
@@ -25,6 +26,7 @@ class RetrievalEvaluator:
         self._embedding = EmbeddingService(embedding_model)
         self._prompt_builder = EvaluationPromptBuilder()
 
+    @measure_time("retrieval_evaluator.evaluate")
     async def evaluate(
         self,
         *,
