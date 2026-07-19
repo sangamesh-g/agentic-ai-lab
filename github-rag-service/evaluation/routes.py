@@ -42,29 +42,30 @@ async def evaluate(
     ),
 ):
 
-    # await RepositoryService(
-    #     db,
-    #     state.qdrant,
-    #     state.embedding_model
-    # ).validate_repository_access(
-    #     repository_id=request.repository_id,
-    #     user_id=current_user.user_id,
-    # )
+    await RepositoryService(
+        db,
+        state.qdrant,
+        state.embedding_model
+    ).validate_repository_access(
+        repository_id=request.repository_id,
+        user_id=current_user.user_id,
+    )
 
-    # hybrid_pipeline = HybridPipeline(
-    #     db=db,
-    #     llm_service=state.llm,
-    #     embedding_model=state.embedding_model,
-    #     encoder_model=state.cross_encoder_model,
-    #     client=state.qdrant,
-    # )
+    hybrid_pipeline = HybridPipeline(
+        db=db,
+        llm_service=state.llm,
+        embedding_model=state.embedding_model,
+        encoder_model=state.cross_encoder_model,
+        client=state.qdrant,
+    )
 
-    # pipeline_result = await hybrid_pipeline.run(
-    #     repository_id=request.repository_id,
-    #     question=request.question,
-    #     top_k=request.top_k,
-    # )
+    pipeline_result = await hybrid_pipeline.run(
+        repository_id=request.repository_id,
+        question=request.question,
+        top_k=request.top_k,
+    )
 
+    '''
     pipeline_result=PipelineResult(
         answer= "MongoDB is configured in the project using environment variables and `pymongo.MongoClient`.\n\nHere's how it's set up:\n\n1.  **Settings Retrieval**: In `studenttribe/settings.py`, the MongoDB connection URI and database name are loaded from environment variables:\n    *   `MONGO_URI = os.getenv(\"MONGO_URI\")`\n    *   `MONGO_DB = os.getenv(\"MONGO_DB\")`\n\n2.  **Client Initialization**:\n    *   Both `account/mongo_client.py` and `manager/mongo_client.py` import `MongoClient` from `pymongo` and `settings` from `django.conf`.\n    *   They then initialize a MongoDB client and select the database using the retrieved settings:\n        ```python\n        # account/mongo_client.py and manager/mongo_client.py\n        from pymongo import MongoClient\n        from django.conf import settings\n        client = MongoClient(settings.MONGO_URI)\n        db = client[settings.MONGO_DB]\n        ```\n    *   The `db` object, representing the connected MongoDB database, is then used throughout the application for database operations.\n\n3.  **Usage Examples**:\n    *   In `account/models.py`, the `create_user_profile` function uses `db.users.find_one` to check for existing users and `db.users.insert_one` to create new ones.\n    *   In `account/views.py`, the `send_otp` function uses `db.users.find_one` to search for users by phone number.\n    *   In `manager/analytics_views.py`, the `delete_invoice` function uses `db.invoices.delete_one` to remove an invoice.",
         context=RetrievedContext(
@@ -160,6 +161,7 @@ async def evaluate(
             ]
         )
     )
+    '''
 
     evaluation_runner = EvaluationRunner(
         llm=state.llm,
