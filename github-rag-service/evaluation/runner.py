@@ -4,6 +4,7 @@ from evaluation.evaluators.retrieval import RetrievalEvaluator
 from evaluation.evaluators.schemas import EvaluationMetrics
 from pipelines.schemas import PipelineResult
 from sentence_transformers import SentenceTransformer
+import asyncio
 
 class EvaluationRunner:
 
@@ -31,16 +32,17 @@ class EvaluationRunner:
         pipeline_result: PipelineResult,
     ) -> EvaluationMetrics:
 
-        ragas = await self._ragas.evaluate(
-            question=question,
-            ground_truth=ground_truth,
-            pipeline_result=pipeline_result,
-        )
-
-        retrieval = await self._retrieval.evaluate(
-            question=question,
-            ground_truth=ground_truth,
-            pipeline_result=pipeline_result,
+        ragas, retrieval = await asyncio.gather(
+            self._ragas.evaluate(
+                question=question,
+                ground_truth=ground_truth,
+                pipeline_result=pipeline_result,
+            ),
+            self._retrieval.evaluate(
+                question=question,
+                ground_truth=ground_truth,
+                pipeline_result=pipeline_result,
+            ),
         )
 
         return EvaluationMetrics(
