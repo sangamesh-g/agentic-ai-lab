@@ -24,14 +24,14 @@ class RagasMetrics(BaseModel):
     semantic_similarity: float | None = None
     # How semantically similar is the answer to the reference?
 
+    retrieved_context_completeness: float | None = None
+    # Do retrieved chunks contain enough information?
+
 
 class RetrievalMetrics(BaseModel):
 
     context_relevance: float | None = None
     # Are retrieved chunks relevant to the question?
-
-    context_completeness: float | None = None
-    # Do retrieved chunks contain enough information?
 
     ranking_quality: float | None = None
     # Are the most useful chunks near the top?

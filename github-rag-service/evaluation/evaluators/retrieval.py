@@ -63,15 +63,29 @@ class RetrievalEvaluator:
             similarities,
         )
 
-        context_completeness = await self._context_completeness(
-            question=question,
-            ground_truth=ground_truth,
-            pipeline_result=pipeline_result,
-        )
+        log_entry={
+            "type":"Retrieval",
+            "context_relevance":context_relevance,
+            "ranking_quality":ranking_quality,
+            "redundancy":redundancy,
+            "noise_ratio":noise_ratio
+        }
+        
+        output_file = Path("metrics.jsonl")
+
+        with output_file.open("a", encoding="utf-8") as f:
+            json.dump(
+                log_entry,
+                f,
+                indent=2,
+                ensure_ascii=False,
+                default=str,
+            )
+            f.write("\n")
+
 
         return RetrievalMetrics(
             context_relevance=context_relevance,
-            context_completeness=context_completeness,
             ranking_quality=ranking_quality,
             redundancy=redundancy,
             noise_ratio=noise_ratio,
@@ -159,38 +173,3 @@ class RetrievalEvaluator:
         )
 
         return duplicate_pairs / len(similarities)
-
-    async def _context_completeness(
-        self,
-        *,
-        question: str,
-        ground_truth: str,
-        pipeline_result: PipelineResult,
-    ) -> float:
-
-        messages = self._prompt_builder.build_context_completeness(
-            question=question,
-            ground_truth=ground_truth,
-            pipeline_result=pipeline_result,
-        )
-
-        response = await self._llm.generate(
-            messages=messages,
-            temperature=0.0,
-        )
-
-        try:
-
-            data = json.loads(response)
-
-            return float(
-                data["context_completeness"]
-            )
-
-        except Exception:
-
-            logger.exception(
-                "Failed parsing context completeness."
-            )
-
-            return 0.0

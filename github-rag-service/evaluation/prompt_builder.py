@@ -1,10 +1,10 @@
 import json
 
 from pipelines.schemas import PipelineResult
-
-
+from utils.measure import measure_time
 class EvaluationPromptBuilder:
 
+    @measure_time("prompt_builder.build")
     def build(
         self,
         *,
@@ -63,19 +63,27 @@ Large amounts of irrelevant retrieved information reduce this score.
 Measures whether the retrieved context contains the information required to produce the ground-truth answer.
 Missing important evidence reduces this score.
 
-5. answer_correctness
+5. retrieved_context_completeness
+Measures whether the retrieved context contains sufficient information to fully answer the user's question.
+Consider the question, retrieved context, and ground truth.
+A high score means the retrieved context contains nearly all information needed to produce the ground-truth answer, even if the generated answer failed to use it.
+Missing important evidence should reduce this score.
+Ignore the quality of the generated answer when evaluating this metric.
+
+6. answer_correctness
 Measures factual correctness by comparing the generated answer with the ground truth.
 Minor wording differences should not reduce the score.
 Incorrect or missing facts should.
 
-6. noise_sensitivity
+7. noise_sensitivity
 Measures whether irrelevant or misleading retrieved context appears to have influenced the generated answer.
 If the answer relies only on relevant evidence, assign a high score.
 If irrelevant context changes or degrades the answer, assign a low score.
 
 Important rules:
 
-- Evaluate each metric independently.
+- Evaluate every metric independently using only its definition.
+- A high or low score for one metric must not affect any other metric.
 - Do not average or infer one metric from another.
 - Do not explain your reasoning.
 - Do not include markdown.
@@ -89,6 +97,7 @@ Return exactly:
   "faithfulness": float,
   "context_precision": float,
   "context_recall": float,
+  "retrieved_context_completeness": float,
   "answer_correctness": float,
   "noise_sensitivity": float
 }

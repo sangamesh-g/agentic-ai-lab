@@ -41,6 +41,8 @@ class RagasEvaluator:
             pipeline_result=pipeline_result,
         )
 
+        print("ragas",messages)
+
         response = await self._llm.generate(
             messages=messages,
             temperature=0.0,
@@ -49,6 +51,25 @@ class RagasEvaluator:
         metrics = self._parse_response(response)
 
         metrics.semantic_similarity = semantic_similarity
+
+        log_entry={
+            "type":"Ragas",
+            "messages":messages,
+            "response":response,
+            "metrics":metrics
+        }
+        
+        output_file = Path("metrics.jsonl")
+
+        with output_file.open("a", encoding="utf-8") as f:
+            json.dump(
+                log_entry,
+                f,
+                indent=2,
+                ensure_ascii=False,
+                default=str,
+            )
+            f.write("\n")
 
         return metrics
 
