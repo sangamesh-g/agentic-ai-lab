@@ -25,3 +25,9 @@ class ContextChunk(BaseModel):
 class RetrievedContext(BaseModel):
 
     chunks: list[ContextChunk]
+
+from components.retrieval.schemas import SearchResult
+
+class RetrievalResponse(BaseModel):
+    context: RetrievedContext
+    results: list[SearchResult]

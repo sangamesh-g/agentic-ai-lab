@@ -9,6 +9,8 @@ from sentence_transformers import CrossEncoder,SentenceTransformer
 from qdrant_client import QdrantClient
 from utils.measure import measure_time
 from components.context.expander import ContextExpander
+from components.retrieval.schemas import RetrievalResponse
+from core.state import state
 
 class RetrievalService:
 
@@ -29,7 +31,7 @@ class RetrievalService:
     async def retrieve(
         self,
         request: RetrievalRequest,
-    ) -> RetrievedContext:
+    ) -> RetrievalResponse:
         """
         Retrieval Pipeline
 
@@ -40,20 +42,44 @@ class RetrievalService:
         Context Builder
         """
 
-        results = await self.retriever.retrieve(
+        cached = await state.cache.get_retrieval(
+            repository_id=request.repository_id,
+            query=request.query,
+            top_k=request.top_k,
+            model=RetrievalResponse,
+        )
+
+        if cached is not None:
+            return cached
+
+        retrieval_results = await self.retriever.retrieve(
             request,
         )
 
-        results = await self.reranker.rerank(
+        reranked_results = await self.reranker.rerank(
             query=request.query,
-            results=results,
+            results=retrieval_results,
             top_k=request.top_k,
         )
 
-        results = await self.context_expander.expand(
-            results,
+        expanded_results = await self.context_expander.expand(
+            reranked_results,
         )
 
-        return self.context_builder.build(
-            results,
+        context = self.context_builder.build(
+            expanded_results,
         )
+
+        response = RetrievalResponse(
+            context=context,
+            results=expanded_results,
+        )
+
+        await state.cache.set_retrieval(
+            repository_id=request.repository_id,
+            query=request.query,
+            top_k=request.top_k,
+            value=response,
+        )
+
+        return response
