@@ -8,8 +8,7 @@ from core.models import load_embedding_model,load_cross_encoder_model
 from core.qdrant import create_qdrant_client
 from core.logging import configure_logging
 import logging
-from redis.asyncio import Redis
-from core.redis import create_redis_client
+from core.cache import Cache
 from db.session import engine
 from pathlib import Path
 from core.llm import LLMService
@@ -34,9 +33,8 @@ async def lifespan(app: FastAPI):
 
         app.state.public_key = settings.jwt_public_key
 
-        # print("Public key loaded")
-        state.redis = create_redis_client()
-        # print("Redis client created",app.state.redis)
+        state.cache = Cache()
+        await state.cache.initialize()
 
         Path(
             settings.repo_dir
@@ -64,8 +62,8 @@ async def lifespan(app: FastAPI):
     if state.llm:
         await state.llm.close()
 
-    if state.redis:
-        await state.redis.close()
+    if state.cache:
+        await state.cache.close()
 
     if state.qdrant:
         await state.qdrant.close()

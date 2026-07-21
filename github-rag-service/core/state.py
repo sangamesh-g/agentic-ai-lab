@@ -1,14 +1,13 @@
 from qdrant_client import QdrantClient
 from sentence_transformers import SentenceTransformer,CrossEncoder
-from redis.asyncio import Redis
 from core.llm import LLMService
-
+from core.cache import Cache
 class AppState:
     embedding_model: SentenceTransformer|None = None
     qdrant: QdrantClient|None = None
     cross_encoder_model: CrossEncoder|None = None
     llm: LLMService|None = None
-    redis: Redis|None = None
+    cache: Cache|None = None
 
 
 

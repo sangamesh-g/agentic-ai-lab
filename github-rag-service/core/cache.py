@@ -188,7 +188,125 @@ class Cache:
             json.dumps(value),
             ttl=ttl,
         )
+
+    #
+    # ------------------------------------------------------------------
+    # Pydantic
+    # ------------------------------------------------------------------
+    #
+
+    async def get_model(
+        self,
+        key: str,
+        model: Type[T],
+    ) -> T | None:
+
+        value = await self.get(key)
+
+        if value is None:
+            return None
+
+        return model.model_validate_json(value)
+
+    async def set_model(
+        self,
+        key: str,
+        value: BaseModel,
+        *,
+        ttl: int | None = None,
+    ) -> bool:
+
+        return await self.set(
+            key,
+            value.model_dump_json(),
+            ttl=ttl,
+        )
+
+    #
+    # ------------------------------------------------------------------
+    # Batch
+    # ------------------------------------------------------------------
+    # mget
+    # mset
     
+    # ------------------------------------------------------------------
+    # Pattern
+    # ------------------------------------------------------------------
+    #
+
+    async def keys(
+        self,
+        pattern: str,
+    ) -> list[str]:
+
+        results = []
+
+        async for key in self.redis.scan_iter(
+            match=pattern,
+        ):
+            results.append(key)
+
+        return results
+
+    async def delete_pattern(
+        self,
+        pattern: str,
+    ) -> int:
+
+        keys = await self.keys(pattern)
+
+        if not keys:
+            return 0
+
+        return await self.delete(*keys)
+
+    #
+    # ------------------------------------------------------------------
+    # Lock
+    # ------------------------------------------------------------------
+    #
+
+    @asynccontextmanager
+    async def lock(
+        self,
+        name: str,
+        timeout: int = 60,
+    ):
+
+        lock = Lock(
+            self.redis,
+            name,
+            timeout=timeout,
+        )
+
+        await lock.acquire()
+
+        try:
+            yield
+
+        finally:
+            if lock.owned():
+                await lock.release()
+
+    #
+    # ------------------------------------------------------------------
+    # Utils
+    # ------------------------------------------------------------------
+    #
+
+    @staticmethod
+    def hash(
+        value: str,
+    ) -> str:
+
+        return hashlib.sha256(
+            value.encode()
+        ).hexdigest()
+
+    async def flush(self) -> None:
+
+        await self.redis.flushdb()
+
     #
     # ------------------------------------------------------------------
     # Property
