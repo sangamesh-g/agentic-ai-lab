@@ -11,6 +11,22 @@ class Settings(BaseSettings):
     celery_broker_url: str
     celery_result_backend: str
 
+    redis_host: str = Field(
+        validation_alias="REDIS_HOST"
+    )
+    redis_port: str = Field(
+        validation_alias="REDIS_PORT"
+    )
+    redis_db: str = Field(
+        validation_alias="REDIS_DB"
+    )
+    redis_username: str = Field(
+        validation_alias="REDIS_USERNAME"
+    )
+    redis_password: str = Field(
+        validation_alias="REDIS_PASSWORD"
+    )
+
     embedding_model: str = Field(
         validation_alias="EMBEDDING_MODEL"
     )
