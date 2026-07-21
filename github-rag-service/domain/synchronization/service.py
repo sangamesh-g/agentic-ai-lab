@@ -273,6 +273,10 @@ class SynchronizationService:
 
             await db.commit()
 
+            await state.cache.invalidate_repository(
+                repository.id,
+            )
+
             return {
 
                 "updated": True,

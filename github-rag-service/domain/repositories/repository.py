@@ -4,7 +4,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from db.models.repository import Repository
 from db.models.document import Document
 from domain.embeddings.repository import EmbeddingRepository
-
+from core.state import state
 class RepositoryRepository:
 
     def __init__(
@@ -87,6 +87,10 @@ class RepositoryRepository:
 
         await self.db.flush()
 
+        await state.cache.invalidate_repository(
+            repository.id,
+        )
+
     
     async def exists_for_user(
         self,
@@ -119,3 +123,7 @@ class RepositoryRepository:
             delete(Document).where(Document.repository_id == repository_id)
         )
         await self.db.commit()
+
+        await state.cache.invalidate_repository(
+            repository_id,
+        )
