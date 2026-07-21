@@ -8,9 +8,13 @@ class Settings(BaseSettings):
     repo_dir: str = Field(
         validation_alias="REPOSITORIES_PATH"
     )
+
+    # celery
     celery_broker_url: str
     celery_result_backend: str
 
+    
+    #redis
     redis_host: str = Field(
         validation_alias="REDIS_HOST"
     )
@@ -25,6 +29,40 @@ class Settings(BaseSettings):
     )
     redis_password: str = Field(
         validation_alias="REDIS_PASSWORD"
+    )
+
+
+    # Cache
+    cache_retrieval_ttl: int = Field(
+        validation_alias="CACHE_RETRIEVAL_TTL",
+    )
+
+    cache_llm_ttl: int = Field(
+        validation_alias="CACHE_LLM_TTL",
+    )
+
+    cache_embedding_ttl: int = Field(
+        validation_alias="CACHE_EMBEDDING_TTL",
+    )
+
+    cache_prompt_ttl: int = Field(
+        validation_alias="CACHE_PROMPT_TTL",
+    )
+
+    cache_fake_llm_ttl: int = Field(
+        validation_alias="CACHE_FAKE_LLM_TTL",
+    )
+
+    cache_default_ttl: int = Field(
+        validation_alias="CACHE_DEFAULT_TTL",
+    )
+
+    cache_key_prefix: str = Field(
+        validation_alias="CACHE_KEY_PREFIX",
+    )
+
+    fake_llm: bool = Field(
+        validation_alias="FAKE_LLM",
     )
 
     embedding_model: str = Field(

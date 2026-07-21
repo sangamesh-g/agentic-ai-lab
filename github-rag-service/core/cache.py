@@ -3,6 +3,7 @@ import json
 import logging
 from contextlib import asynccontextmanager
 from typing import Any, Type, TypeVar
+from enum import Enum
 
 from pydantic import BaseModel
 from redis.asyncio import Redis
@@ -13,6 +14,60 @@ from core.config import settings
 logger = logging.getLogger(__name__)
 
 T = TypeVar("T", bound=BaseModel)
+
+    
+
+class CacheKeys:
+
+    @staticmethod
+    def hash(value: str) -> str:
+        return hashlib.sha256(
+            value.encode("utf-8")
+        ).hexdigest()
+    
+    #
+    # ------------------------------------------------------------------
+    # Key builders
+    # ------------------------------------------------------------------
+    #
+    @staticmethod
+    def retrieval_key(
+        repository_id: int,
+        query: str,
+        top_k: int,
+    ) -> str:
+
+        query_hash = Cache.hash(query)
+
+        return f"repo:{repository_id}:retrieval:{top_k}:{query_hash}"
+
+    @staticmethod
+    def llm_key(
+        messages: list[dict],
+        model: str,
+    ) -> str:
+
+        payload = json.dumps(
+            messages,
+            sort_keys=True,
+            separators=(",", ":"),
+        )
+
+        return (
+            f"llm:{model}:{Cache.hash(payload)}"
+        )
+
+    @staticmethod
+    def repository_pattern(
+        repository_id: int,
+    ) -> str:
+
+        return f"repo:{repository_id}:*"
+
+class CacheNamespace(str, Enum):
+    RETRIEVAL = "retrieval"
+    LLM = "llm"
+    FAKE_LLM = "fake_llm"
 
 
 class Cache:
@@ -84,12 +139,22 @@ class Cache:
         value: str,
         *,
         ttl: int | None = None,
+        nx: bool = False,
+        xx: bool = False,
     ) -> bool:
 
-        return await self.redis.set(
-            key,
-            value,
-            ex=ttl,
+        ttl = ttl or settings.cache_default_ttl
+
+        # XX — Only set if the key already exists
+        # NX — Only set if the key does not exist
+        return bool(
+            await self.redis.set(
+                key,
+                value,
+                ex=ttl,
+                nx=nx,
+                xx=xx,
+            )
         )
 
     async def delete(
@@ -183,6 +248,8 @@ class Cache:
         ttl: int | None = None,
     ) -> bool:
 
+        ttl = ttl or settings.cache_default_ttl
+
         return await self.set(
             key,
             json.dumps(value),
@@ -209,18 +276,20 @@ class Cache:
         return model.model_validate_json(value)
 
     async def set_model(
-        self,
-        key: str,
-        value: BaseModel,
-        *,
-        ttl: int | None = None,
-    ) -> bool:
+            self,
+            key: str,
+            value: BaseModel,
+            *,
+            ttl: int | None = None,
+        ) -> bool:
 
-        return await self.set(
-            key,
-            value.model_dump_json(),
-            ttl=ttl,
-        )
+            ttl = ttl or settings.cache_default_ttl
+
+            return await self.set(
+                key,
+                value.model_dump_json(),
+                ttl=ttl,
+            )
 
     #
     # ------------------------------------------------------------------
@@ -248,6 +317,17 @@ class Cache:
 
         return results
 
+
+    async def delete_many(
+        self,
+        keys: list[str],
+    ) -> int:
+
+        if not keys:
+            return 0
+
+        return await self.redis.delete(*keys)
+
     async def delete_pattern(
         self,
         pattern: str,
@@ -255,10 +335,8 @@ class Cache:
 
         keys = await self.keys(pattern)
 
-        if not keys:
-            return 0
+        return await self.delete_many(keys)
 
-        return await self.delete(*keys)
 
     #
     # ------------------------------------------------------------------
@@ -288,21 +366,6 @@ class Cache:
             if lock.owned():
                 await lock.release()
 
-    #
-    # ------------------------------------------------------------------
-    # Utils
-    # ------------------------------------------------------------------
-    #
-
-    @staticmethod
-    def hash(
-        value: str,
-    ) -> str:
-
-        return hashlib.sha256(
-            value.encode()
-        ).hexdigest()
-
     async def flush(self) -> None:
 
         await self.redis.flushdb()
@@ -322,3 +385,153 @@ class Cache:
             )
 
         return self._redis
+
+    async def clear_namespace(
+        self,
+        namespace: CacheNamespace,
+    ) -> int:
+
+        return await self.delete_pattern(
+            f"{namespace.value}:*"
+        )
+    
+    #
+    # ------------------------------------------------------------------
+    # Retrieval
+    # ------------------------------------------------------------------
+    #
+
+    async def get_retrieval(
+        self,
+        repository_id: int,
+        query: str,
+        top_k: int,
+        model: Type[T],
+    ) -> T | None:
+
+        key = CacheKeys.retrieval_key(
+            repository_id=repository_id,
+            query=query,
+            top_k=top_k,
+        )
+
+        return await self.get_model(
+            key,
+            model,
+        )
+
+
+    async def set_retrieval(
+        self,
+        repository_id: int,
+        query: str,
+        top_k: int,
+        value: BaseModel,
+    ) -> bool:
+
+        key = CacheKeys.retrieval_key(
+            repository_id=repository_id,
+            query=query,
+            top_k=top_k,
+        )
+
+        return await self.set_model(
+            key,
+            value,
+            ttl=settings.cache_retrieval_ttl,
+        )
+
+
+    async def invalidate_repository(
+        self,
+        repository_id: int,
+    ) -> int:
+
+        pattern = CacheKeys.repository_pattern(
+            repository_id,
+        )
+
+        return await self.delete_pattern(pattern)
+
+
+    #
+    # ------------------------------------------------------------------
+    # LLM
+    # ------------------------------------------------------------------
+    #
+
+    async def get_llm(
+        self,
+        messages: list[dict],
+        model_name: str,
+    ) -> str | None:
+
+        key = CacheKeys.llm_key(
+            messages=messages,
+            model=model_name,
+        )
+
+        return await self.get(
+            key,
+        )
+
+
+    async def set_llm(
+        self,
+        messages: list[dict],
+        model_name: str,
+        response: str,
+    ) -> bool:
+
+        key = CacheKeys.llm_key(
+            messages=messages,
+            model=model_name,
+        )
+
+        return await self.set(
+            key,
+            response,
+            ttl=settings.cache_llm_ttl,
+        )
+
+
+    #
+    # ------------------------------------------------------------------
+    # Fake LLM
+    # ------------------------------------------------------------------
+    #
+
+    async def get_fake_llm(
+        self,
+        messages: list[dict],
+        model_name: str,
+    ) -> str | None:
+
+        key = (
+            f"{CacheNamespace.FAKE_LLM.value}:"
+            f"{CacheKeys.llm_key(messages, model_name)}"
+        )
+
+        return await self.get(
+            key,
+        )
+
+
+    async def set_fake_llm(
+        self,
+        messages: list[dict],
+        model_name: str,
+        response: str,
+    ) -> bool:
+
+        key = (
+            f"{CacheNamespace.FAKE_LLM.value}:"
+            f"{CacheKeys.llm_key(messages, model_name)}"
+        )
+
+        return await self.set(
+            key,
+            response,
+            ttl=settings.cache_fake_llm_ttl,
+        )
+
