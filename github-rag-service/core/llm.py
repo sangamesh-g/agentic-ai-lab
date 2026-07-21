@@ -2,7 +2,7 @@ import logging
 from collections.abc import AsyncIterator
 from core.logging import error_summary
 from openai import AsyncOpenAI
-
+from core.state import state
 from core.config import settings
 
 from utils.measure import measure_time
@@ -40,6 +40,24 @@ class LLMService:
         **kwargs,
     ) -> str | AsyncIterator[str]:
 
+        if settings.fake_llm:
+
+            response = await state.cache.get_fake_llm(
+                messages,
+                self._model,
+            )
+
+            if response is not None:
+                return response
+
+        response = await state.cache.get_llm(
+            messages,
+            self._model,
+        )
+
+        if response is not None:
+            return response
+
         try:
 
             if stream:
@@ -52,13 +70,21 @@ class LLMService:
                     **kwargs,
                 )
 
-            return await self._generate(
+            response = await self._generate(
                 messages=messages,
                 temperature=temperature,
                 max_tokens=max_tokens,
                 timeout=timeout,
                 **kwargs,
             )
+
+            await state.cache.set_llm(
+                messages,
+                self._model,
+                response,
+            )
+
+            return response
 
         except Exception as exc:
 
