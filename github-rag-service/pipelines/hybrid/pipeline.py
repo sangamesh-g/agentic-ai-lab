@@ -59,7 +59,7 @@ class HybridPipeline:
 
             question=question,
 
-            context=context,
+            context=context.context,
 
         )
 
@@ -106,7 +106,8 @@ class HybridPipeline:
 
         return PipelineResult(
             answer=response,
-            context=context,
+            context=context.context,
+            retrieval_results=context.results,
             retrieval_time=retrival_time,
             response_time=response_time,
             llm_time=response_time - retrival_time,
