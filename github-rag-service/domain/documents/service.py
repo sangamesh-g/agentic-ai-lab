@@ -1,4 +1,4 @@
-from db.models.document import Document
+from db.models.ingestion.document import Document
 
 from domain.documents.repository import (
     DocumentRepository,

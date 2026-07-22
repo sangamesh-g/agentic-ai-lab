@@ -1,4 +1,4 @@
-from db.models.chunk import Chunk
+from db.models.ingestion.chunk import Chunk
 
 from domain.parsing.service import (
     ParsingService,

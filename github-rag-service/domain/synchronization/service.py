@@ -2,7 +2,7 @@ from dataclasses import dataclass
 from datetime import datetime
 import time
 
-from db.models.repository import Repository
+from db.models.ingestion.repository import Repository
 
 from domain.documents.service import (
     DocumentService,

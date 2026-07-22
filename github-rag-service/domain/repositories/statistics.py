@@ -3,9 +3,9 @@ from sqlalchemy import select
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from db.models.repository import Repository
-from db.models.document import Document
-from db.models.chunk import Chunk
+from db.models.ingestion.repository import Repository
+from db.models.ingestion.document import Document
+from db.models.ingestion.chunk import Chunk
 from db.models.symbol import Symbol
 
 

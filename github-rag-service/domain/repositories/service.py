@@ -1,5 +1,5 @@
-from db.models.repository import Repository
-from db.models.repository import RepositoryStatus
+from db.models.ingestion.repository import Repository
+from db.models.ingestion.repository import RepositoryStatus
 
 from domain.repositories.repository import (
     RepositoryRepository,

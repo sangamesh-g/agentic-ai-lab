@@ -4,8 +4,8 @@ from collections import defaultdict
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from db.models.chunk import Chunk,ChunkType
-from db.models.document import Document
+from db.models.ingestion.chunk import Chunk,ChunkType
+from db.models.ingestion.document import Document
 
 
 class ChunkRepository:

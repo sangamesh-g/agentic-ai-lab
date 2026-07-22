@@ -3,7 +3,7 @@ from sqlalchemy import delete
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from db.models.document import Document
+from db.models.ingestion.document import Document
 
 
 class DocumentRepository:

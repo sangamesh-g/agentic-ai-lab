@@ -4,7 +4,7 @@ from worker.celery_app import celery_app
 
 from db.session import AsyncSessionLocal
 
-from db.models.repository import RepositoryStatus
+from db.models.ingestion.repository import RepositoryStatus
 
 from domain.repositories.repository import (
     RepositoryRepository,

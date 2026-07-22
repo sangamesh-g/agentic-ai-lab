@@ -1,8 +1,8 @@
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from db.models.chunk import Chunk
-from db.models.document import Document
+from db.models.ingestion.chunk import Chunk
+from db.models.ingestion.document import Document
 
 
 class FullTextSearchRepository:

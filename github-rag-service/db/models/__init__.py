@@ -1,7 +1,7 @@
-from .repository import Repository,RepositoryStatus
-from .document import Document
-from .chunk import Chunk,ChunkType
-from .symbol import Symbol,SymbolType
+from .ingestion.repository import Repository,RepositoryStatus
+from .ingestion.document import Document
+from .ingestion.chunk import Chunk,ChunkType
+from .ingestion.symbol import Symbol,SymbolType
 
 __all__ = [
     "Repository","RepositoryStatus",

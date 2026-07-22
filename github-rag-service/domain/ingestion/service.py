@@ -1,7 +1,7 @@
 import time
 from datetime import datetime
 
-from db.models.repository import (
+from db.models.ingestion.repository import (
     Repository,
     RepositoryStatus,
 )
