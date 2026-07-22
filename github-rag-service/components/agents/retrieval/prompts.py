@@ -60,7 +60,7 @@ Return:
 
 {
     "decision": "complete",
-    "reason": "...",
+    "remark": "...",
     "answer": "..."
 }
 
@@ -82,7 +82,7 @@ Return:
 
 {
     "decision": "retry",
-    "reason": "...",
+    "remark": "...",
     "retrieval_request": {
         "repository_id": ...,
         "chunks": [...],
@@ -146,7 +146,7 @@ DEFAULT_TIMEOUT
 
 settings
 
-auth.constants
+auth.constants # this one is a class variable
 
 ========================================
 RETRIEVAL STRATEGY
