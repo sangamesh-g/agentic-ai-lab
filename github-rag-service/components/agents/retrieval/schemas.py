@@ -25,7 +25,7 @@ class RetrievalDecision(BaseModel):
         "complete",
     ]
 
-    reason: str
+    remark: str
 
     retrieval_request: TargetedRetrievalRequest | None = None
 
