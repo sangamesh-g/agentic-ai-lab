@@ -10,7 +10,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from db.models.ingestion.chunk import Chunk
 from db.models.ingestion.document import Document
-from db.models.symbol import Symbol
+from db.models.ingestion.symbol import Symbol
 
 
 class SymbolSearchRepository:

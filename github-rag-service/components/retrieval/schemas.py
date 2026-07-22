@@ -88,13 +88,10 @@ class RetrievalRequest(BaseModel):
     top_k: int = 20
 
 
+
+from components.retrieval.schemas import SearchResult
+from components.context.schemas import RetrievedContext
+
 class RetrievalResponse(BaseModel):
-    """
-    Final output returned by RetrievalService.
-    """
-
-    query: str
-
+    context: RetrievedContext
     results: list[SearchResult]
-
-    elapsed_ms: float
