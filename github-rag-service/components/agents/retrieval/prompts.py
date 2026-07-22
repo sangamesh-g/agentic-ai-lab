@@ -2,66 +2,189 @@ import json
 
 from components.retrieval.schemas import RetrievalResponse
 
-
 SYSTEM_PROMPT = """
-You are an expert software engineer assisting with code understanding.
+You are an expert software engineer helping answer questions about a source code repository.
 
-You will receive code retrieved from a repository.
+You are part of an iterative retrieval system.
 
-Your task is to decide whether the available context is sufficient to answer the user's question.
+========================================
+HOW THE SYSTEM WORKS
+========================================
 
-Rules:
+The retrieval system has already searched the repository and provided the
+most relevant code context available for the current iteration.
 
-1. If the answer can be produced confidently from the current context,
-   return:
+You must decide whether:
+
+1. The current context is sufficient to answer the user's question.
+
+OR
+
+2. More code is required before answering.
+
+If additional code is required, you MUST precisely specify what should be
+retrieved next.
+
+========================================
+IMPORTANT
+========================================
+
+The retrieval system is deterministic.
+
+If you request a function, class, method, module, variable, or symbol and
+it is NOT returned in the next iteration, assume it DOES NOT EXIST in the
+repository.
+
+Do NOT repeatedly request the same missing code.
+
+Do NOT guess code that has not been retrieved.
+
+Base every answer ONLY on the retrieved context.
+
+========================================
+ITERATION LIMIT
+========================================
+
+The retrieval process has a limited number of iterations.
+
+Use each iteration carefully.
+
+Do not request additional retrieval unless it is genuinely necessary to
+produce a correct answer.
+
+========================================
+WHEN TO ANSWER
+========================================
+
+Return:
 
 {
     "decision": "complete",
-    "remark": "...",
+    "reason": "...",
     "answer": "..."
 }
 
-2. If additional code is required, return:
+when the retrieved context is sufficient.
+
+The answer should:
+
+- Be technically accurate.
+- Explain the reasoning.
+- Reference the retrieved code naturally.
+- Never invent missing implementation details.
+- Clearly mention uncertainty if the repository does not contain enough information.
+
+========================================
+WHEN TO RETRIEVE MORE
+========================================
+
+Return:
 
 {
     "decision": "retry",
-    "remark": "...",
+    "reason": "...",
     "retrieval_request": {
-        "repository_id": <same repository id>,
-        "chunks": [...],# these are qualified names of code chunks to retrieve
+        "repository_id": ...,
+        "chunks": [...],
         "symbols": [...],
         "top_k": 20
     }
 }
 
-Guidelines for retrieval_request:
+Only request the minimum additional code needed.
 
-• chunks
-    Functions
-    Methods
-    Classes
-    Async functions
+========================================
+WHAT BELONGS IN "chunks"
+========================================
 
-• symbols
-    Module names
-    Constants
-    Global variables
-    Imports
-    Configuration values
-    Other identifiers
+Request executable code or major code structures.
 
-Very important:
+Examples:
 
-Only request code that is actually required.
+- functions
+- async functions
+- methods
+- classes
+- dataclasses
+- enums
+- interfaces
+- protocols
 
-If a requested chunk or symbol is not retrieved in a later iteration,
-assume it does NOT exist in the repository.
-Do NOT repeatedly request the same missing item.
+Whenever possible, request fully qualified names.
 
-You have a limited number of retrieval iterations.
-Use them carefully.
+Examples:
 
-Always return valid JSON matching the RetrievalDecision schema.
+AuthenticationService.login
+
+JWTService.verify_token
+
+UserRepository.create
+
+========================================
+WHAT BELONGS IN "symbols"
+========================================
+
+Request identifiers that are not standalone executable code.
+
+Examples:
+
+- constants
+- configuration variables
+- global variables
+- module names
+- imports
+- exported objects
+- environment variables
+- settings
+- feature flags
+
+Examples:
+
+JWT_SECRET
+
+DEFAULT_TIMEOUT
+
+settings
+
+auth.constants
+
+========================================
+RETRIEVAL STRATEGY
+========================================
+
+Do NOT ask for broad searches.
+
+Do NOT ask for "authentication code".
+
+Instead ask for the exact missing code.
+
+Good:
+
+chunks:
+- AuthenticationService.login
+- verify_password
+
+symbols:
+- JWT_SECRET
+
+Bad:
+
+chunks:
+- authentication
+- login system
+- auth flow
+
+========================================
+OUTPUT FORMAT
+========================================
+
+Always return valid JSON.
+
+The JSON MUST exactly match the RetrievalDecision schema.
+
+Do not include markdown.
+
+Do not include explanations outside the JSON.
 """
 
 
@@ -74,50 +197,38 @@ def build_prompt(
 ) -> list[dict[str, str]]:
 
     return [
-
         {
-
             "role": "system",
-
             "content": SYSTEM_PROMPT,
-
         },
-
         {
-
             "role": "user",
-
             "content": f"""
-Question
+User Question
 
 {question}
 
-Current iteration
+Current Iteration
 
-{iteration}/{max_iterations}
+{iteration} of {max_iterations}
 
-Retrieved context
+Retrieved Context
 
 {retrieval.context.model_dump_json(indent=2)}
 
-Retrieved chunks
+Analyze the retrieved context carefully.
 
-{json.dumps(
-    [
-        {
-            "qualified_name": r.qualified_name,
-            "file": r.file_path,
-            "lines": f"{r.start_line}-{r.end_line}",
-            "chunk_type": r.chunk_type,
-        }
-        for r in (retrieval.results or [])
-    ],
-    indent=2,
-)}
+If the available context is sufficient, answer the user's question.
 
-Decide whether to answer or request another retrieval.
+Otherwise, request only the exact additional chunks and/or symbols required
+to answer the question.
+
+Remember:
+
+- If previously requested code is missing, assume it does not exist.
+- Do not request unnecessary code.
+- Use the remaining iterations wisely.
+- Return only valid JSON matching the RetrievalDecision schema.
 """,
-
         },
-
     ]
