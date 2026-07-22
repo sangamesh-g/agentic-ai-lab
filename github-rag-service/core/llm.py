@@ -50,6 +50,14 @@ class LLMService:
             if response is not None:
                 return response
 
+            else:
+                logger.warning(
+                    "Fake LLM response not found in cache for messages: %s",
+                    messages,
+                )
+
+                return "FAKE_LLM_RESPONSE"
+
         response = await state.cache.get_llm(
             messages,
             self._model,
