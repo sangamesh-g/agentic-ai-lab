@@ -3,6 +3,7 @@ from typing import Literal
 from pydantic import BaseModel, Field
 
 from components.retrieval.schemas import RetrievalResponse
+from  components.retrieval.schemas import RetrievedContext
 
 
 class TargetedRetrievalRequest(BaseModel):
@@ -47,7 +48,7 @@ class RetrievalAttempt(BaseModel):
 
 
 class RetrievalAgentState(BaseModel):
-    
+
     original_question: str
 
     repository_id: int
@@ -58,8 +59,21 @@ class RetrievalAgentState(BaseModel):
 
     max_iterations: int = 3
 
+    accumulated_context: RetrievedContext = Field(
+        default_factory=RetrievedContext,
+    )
+
     attempts: list[RetrievalAttempt] = Field(
         default_factory=list,
     )
 
     final_answer: str | None = None
+
+
+class RetrievalAgentResponse(BaseModel):
+
+    answer: str
+
+    context: RetrievedContext
+
+    iteration: int

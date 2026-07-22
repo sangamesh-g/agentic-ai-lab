@@ -6,11 +6,14 @@ from components.agents.retrieval.schemas import (
     RetrievalAgentState,
     RetrievalAttempt,
     RetrievalDecision,
+    RetrievalAgentResponse,
 )
 from components.retrieval.schemas import (
     RetrievalRequest,
     RetrievalResponse,
+    RetrievedContext,
 )
+from components.utils.context import merge_contexts
 from components.retrieval.service import RetrievalService
 from components.tools.retrieval import TargetedRetrievalTool
 from core.llm import LLMService
@@ -65,6 +68,8 @@ class RetrievalAgent(BaseAgent):
 
         )
 
+        agent_state.accumulated_context = retrieval.context
+
         while agent_state.iteration < agent_state.max_iterations:
 
             agent_state.iteration += 1
@@ -73,7 +78,7 @@ class RetrievalAgent(BaseAgent):
 
                 question=agent_state.original_question,
 
-                retrieval=retrieval,
+                existing_context=agent_state.accumulated_context,
 
                 iteration=agent_state.iteration,
 
@@ -101,7 +106,11 @@ class RetrievalAgent(BaseAgent):
 
                 agent_state.final_answer = decision.answer
 
-                return decision.answer
+                return RetrievalAgentResponse(
+                    answer=decision.answer,
+                    context=agent_state.accumulated_context,
+                    iteration=agent_state.iteration,
+                )
 
             if decision.retrieval_request is None:
 
@@ -113,16 +122,20 @@ class RetrievalAgent(BaseAgent):
                 decision.retrieval_request,
             )
 
+            agent_state.accumulated_context = merge_contexts(
+                agent_state.accumulated_context,
+                retrieval.context,
+            )   
+
         logger.warning(
             "Maximum retrieval iterations reached."
         )
 
         if agent_state.attempts:
-            return (
-                agent_state.attempts[-1]
-                .decision
-                .answer
-                or "Unable to answer confidently."
+            return RetrievalAgentResponse(
+                answer=agent_state.attempts[-1].decision.answer or "Unable to answer confidently (or) Error Occured.",
+                context=agent_state.accumulated_context,
+                iteration=agent_state.iteration,
             )
 
         return "Unable to answer."
@@ -131,7 +144,7 @@ class RetrievalAgent(BaseAgent):
         self,
         *,
         question: str,
-        retrieval: RetrievalResponse,
+        existing_context: RetrievedContext,
         iteration: int,
         max_iterations: int,
     ) -> RetrievalDecision:
@@ -144,11 +157,11 @@ class RetrievalAgent(BaseAgent):
 
             max_iterations=max_iterations,
 
-            retrieval=retrieval,
+            existing_context=existing_context,
 
         )
 
-        response = await self._llm.generate(
+        return await self._llm.generate(
 
             messages=messages,
 
@@ -157,5 +170,3 @@ class RetrievalAgent(BaseAgent):
             temperature=0.0,
 
         )
-
-        return response

@@ -1,6 +1,6 @@
 import json
 
-from components.retrieval.schemas import RetrievalResponse
+from components.retrieval.schemas import RetrievedContext
 
 SYSTEM_PROMPT = """
 You are an expert software engineer helping answer questions about a source code repository.
@@ -25,6 +25,7 @@ OR
 If additional code is required, you MUST precisely specify what should be
 retrieved next.
 
+- any thing u want to say,u can write in remark section(will see it while debugging to improve rag system)
 ========================================
 IMPORTANT
 ========================================
@@ -193,7 +194,7 @@ def build_prompt(
     question: str,
     iteration: int,
     max_iterations: int,
-    retrieval: RetrievalResponse,
+    existing_context: RetrievedContext,
 ) -> list[dict[str, str]]:
 
     return [
@@ -212,9 +213,9 @@ Current Iteration
 
 {iteration} of {max_iterations}
 
-Retrieved Context
+Existing Retrieved Context
 
-{retrieval.context.model_dump_json(indent=2)}
+{existing_context.model_dump_json(indent=2)}
 
 Analyze the retrieved context carefully.
 
