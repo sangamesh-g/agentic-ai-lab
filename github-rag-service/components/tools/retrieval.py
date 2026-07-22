@@ -10,7 +10,7 @@ from components.context.service import ContextBuilder
 from domain.search.full_text_repository import FullTextSearchRepository
 from domain.search.symbol_repository import SymbolSearchRepository
 from sqlalchemy.ext.asyncio import AsyncSession
-
+from components.utils.context import merge_contexts
 import asyncio
 
 
@@ -40,28 +40,16 @@ class TargetedRetrievalTool:
             ),
         )
 
-        results: dict[int, SearchResult] = {}
-
-        for row in chunk_rows:
-            results[row.id] = self._to_search_result(
-                chunk_id=row.id,
-                row=row,
-            )
-
-        for row in symbol_rows:
-            if row.chunk_id not in results:
-                results[row.chunk_id] = self._to_search_result(
-                    chunk_id=row.chunk_id,
-                    row=row,
-                )
-
-        search_results = list(results.values())
-
-        context = self.context_builder.build(search_results)
+        results = merge_contexts(
+            chunk_rows,
+            symbol_rows,
+        )
+        
+        context = self.context_builder.build(results)
 
         return RetrievalResponse(
             context=context,
-            results=search_results,
+            results=results,
         )
 
     def _to_search_result(
