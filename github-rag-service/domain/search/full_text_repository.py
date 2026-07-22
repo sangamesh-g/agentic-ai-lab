@@ -79,3 +79,46 @@ class FullTextSearchRepository:
         )
 
         return result.all()
+
+    async def search_chunks(
+        self,
+        repository_id: int,
+        qualified_names: list[str],
+    ):
+        """
+        Retrieve chunks by qualified names returned by the agent.
+        """
+
+        if not qualified_names:
+            return []
+
+        result = await self.db.execute(
+
+            select(
+                Chunk.id,
+                Chunk.repository_id,
+                Chunk.document_id,
+                Chunk.content,
+                Chunk.chunk_type,
+                Chunk.qualified_name,
+                Chunk.start_line,
+                Chunk.end_line,
+                Document.file_path,
+            )
+
+            .join(
+                Document,
+                Document.id == Chunk.document_id,
+            )
+
+            .where(
+                Chunk.repository_id == repository_id,
+            )
+
+            .where(
+                Chunk.qualified_name.in_(qualified_names),
+            )
+
+        )
+
+        return result.all()

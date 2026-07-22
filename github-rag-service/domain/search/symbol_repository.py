@@ -184,3 +184,65 @@ class SymbolSearchRepository:
         )
 
         return result.all()
+
+    async def search_symbols(
+        self,
+        repository_id: int,
+        names: list[str],
+    ):
+        """
+        Retrieve chunks containing the requested symbols.
+        """
+
+        if not names:
+            return []
+
+        result = await self.db.execute(
+
+            select(
+
+                Chunk.id.label("chunk_id"),
+
+                Chunk.repository_id,
+
+                Chunk.document_id,
+
+                Chunk.content,
+
+                Chunk.chunk_type,
+
+                Chunk.qualified_name,
+
+                Chunk.start_line,
+
+                Chunk.end_line,
+
+                Document.file_path,
+
+            )
+
+            .join(
+                Symbol,
+                Symbol.chunk_id == Chunk.id,
+            )
+
+            .join(
+                Document,
+                Document.id == Chunk.document_id,
+            )
+
+            .where(
+                Chunk.repository_id == repository_id,
+            )
+
+            .where(
+                Symbol.name.in_(names),
+            )
+
+            .distinct(
+                Chunk.id,
+            )
+
+        )
+
+        return result.all()
