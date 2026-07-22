@@ -8,6 +8,7 @@ from core.config import settings
 from utils.measure import measure_time
 logger = logging.getLogger(__name__)
 
+import json
 from typing import TypeVar
 from pydantic import BaseModel
 
@@ -61,7 +62,11 @@ class LLMService:
                     messages,
                 )
 
-                return "FAKE_LLM_RESPONSE"
+                return json.dumps(
+                    messages,
+                    indent=2,
+                    ensure_ascii=False,
+                )
 
         response = await state.cache.get_llm(
             messages,
