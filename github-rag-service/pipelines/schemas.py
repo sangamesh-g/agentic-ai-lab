@@ -20,26 +20,28 @@ class HybridRAGResponse(BaseModel):
 
     response_time: float | None = None
 
-from components.context.schemas import (
-    RetrievedContext,
-)
-from components.retrieval.schemas import (
-    SearchResult,
-)
+class AgenticRAGRequest(BaseModel):
 
+    repository_id: int
 
+    question: str
 
-class PipelineResult(BaseModel):
+    top_k: int = Field(
+        default=20,
+        ge=1,
+        le=50,
+    )
+
+    max_iterations: int = Field(
+        default=2,
+        ge=1,
+        le=10,
+    )
+
+def AgenticRAGResponse(BaseModel):
 
     answer: str
 
-    context: RetrievedContext
-
-    retrieval_results: list[SearchResult]
-    # this must need scores with results
-
     response_time: float | None = None
 
-    retrieval_time: float | None = None
-
-    llm_time: float | None = None
+    iteration: int | None = None
