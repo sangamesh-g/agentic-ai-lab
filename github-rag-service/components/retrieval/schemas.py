@@ -94,4 +94,4 @@ from components.context.schemas import RetrievedContext
 
 class RetrievalResponse(BaseModel):
     context: RetrievedContext
-    results: list[SearchResult]
+    results: list[SearchResult] | None = None

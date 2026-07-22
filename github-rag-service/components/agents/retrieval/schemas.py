@@ -2,16 +2,23 @@ from typing import Literal
 
 from pydantic import BaseModel, Field
 
-from components.context.schemas import RetrievedContext
+from components.retrieval.schemas import RetrievalResponse
 
 
-class RetrievalAttempt(BaseModel):
+class TargetedRetrievalRequest(BaseModel):
+    repository_id: int
 
-    iteration: int
+    chunks: list[str] = Field(default_factory=list)
 
-    query: str
+    symbols: list[str] = Field(default_factory=list)
 
-    context: RetrievedContext
+    top_k: int = 20
+
+
+class RetrievalDecision(BaseModel):
+    """
+    Returned by the LLM.
+    """
 
     decision: Literal[
         "retry",
@@ -20,14 +27,27 @@ class RetrievalAttempt(BaseModel):
 
     reason: str
 
+    retrieval_request: TargetedRetrievalRequest | None = None
+
     answer: str | None = None
 
 
+class RetrievalAttempt(BaseModel):
+    """
+    One complete iteration of the agent.
+    """
+
+    iteration: int
+
+    query: str
+
+    retrieval: RetrievalResponse
+
+    decision: RetrievalDecision
+
+
 class RetrievalAgentState(BaseModel):
-
     original_question: str
-
-    current_query: str
 
     repository_id: int
 
@@ -42,17 +62,3 @@ class RetrievalAgentState(BaseModel):
     )
 
     final_answer: str | None = None
-
-
-class RetrievalDecision(BaseModel):
-
-    decision: Literal[
-        "retry",
-        "complete",
-    ]
-
-    reason: str
-
-    query: str | None = None
-
-    answer: str | None = None
