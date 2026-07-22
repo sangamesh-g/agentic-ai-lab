@@ -2,7 +2,7 @@ from core.llm import LLMService
 from components.prompts.hybrid import HybridPromptBuilder
 from components.retrieval.schemas import RetrievalRequest
 from components.retrieval.service import RetrievalService
-from pipelines.schemas import PipelineResult
+from pipelines.hybrid.schemas import PipelineResult
 from sqlalchemy.ext.asyncio import AsyncSession
 from sentence_transformers import CrossEncoder,SentenceTransformer
 from qdrant_client import QdrantClient
