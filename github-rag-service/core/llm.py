@@ -8,6 +8,10 @@ from core.config import settings
 from utils.measure import measure_time
 logger = logging.getLogger(__name__)
 
+from typing import TypeVar
+from pydantic import BaseModel
+
+T = TypeVar("T", bound=BaseModel)
 
 class LLMService:
 
@@ -37,8 +41,9 @@ class LLMService:
         max_tokens: int = 2048,
         stream: bool = False,
         timeout: float | None = None,
+        response_model: type[T] | None = None,
         **kwargs,
-    ) -> str | AsyncIterator[str]:
+    ) -> str | AsyncIterator[str] | T:
 
         if settings.fake_llm:
 
@@ -78,13 +83,25 @@ class LLMService:
                     **kwargs,
                 )
 
-            response = await self._generate(
-                messages=messages,
-                temperature=temperature,
-                max_tokens=max_tokens,
-                timeout=timeout,
-                **kwargs,
-            )
+            if response_model is not None:
+
+                response= await self._generate_with_model(
+                    messages=messages,
+                    temperature=temperature,
+                    max_tokens=max_tokens,
+                    timeout=timeout,
+                    response_model=response_model,
+                    **kwargs,
+                )
+
+            else:
+                response = await self._generate(
+                    messages=messages,
+                    temperature=temperature,
+                    max_tokens=max_tokens,
+                    timeout=timeout,
+                    **kwargs,
+                )
 
             await state.cache.set_llm(
                 messages,
@@ -167,6 +184,44 @@ class LLMService:
         )
 
         return response.choices[0].message.content or ""
+
+    async def _generate_with_model(
+            self,
+            messages: list[dict[str, str]],
+            temperature: float,
+            max_tokens: int,
+            timeout: float | None = None,
+            response_model: type[T] | None = None,
+            **kwargs,
+    ) -> str | T:
+        response = await self.client.chat.completions.create(
+            model=self.model,
+            messages=messages,
+            temperature=temperature,
+            max_tokens=max_tokens,
+            timeout=timeout,
+            **kwargs,
+        )
+
+        content = response.choices[0].message.content or ""
+
+        if response_model is not None:
+
+            try:
+
+                return response_model.model_validate_json(content)
+
+            except Exception as exc:
+
+                logger.exception(
+                    "Failed to parse LLM response into model %s: %s",
+                    response_model.__name__,
+                    error_summary(exc),
+                )
+
+                raise
+
+        return content
 
     async def _stream(
         self,

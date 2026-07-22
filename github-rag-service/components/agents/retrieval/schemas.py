@@ -47,6 +47,7 @@ class RetrievalAttempt(BaseModel):
 
 
 class RetrievalAgentState(BaseModel):
+    
     original_question: str
 
     repository_id: int
