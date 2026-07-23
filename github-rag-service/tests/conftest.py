@@ -1,44 +1,14 @@
-import logging
-from unittest.mock import AsyncMock, MagicMock
-
 import pytest
+from asgi_lifespan import LifespanManager
+
+from main import app
+from core.state import state
+
+@pytest.fixture(scope="session")
+async def test_app():
+    async with LifespanManager(app):
+        yield app
 
 
-logging.basicConfig(level=logging.INFO)
-
-
-@pytest.fixture
-def mock_db():
-    return AsyncMock()
-
-
-@pytest.fixture
-def mock_llm():
-
-    llm = MagicMock()
-
-    llm.generate = AsyncMock(
-        return_value="MongoDB stores data as BSON documents."
-    )
-
-    return llm
-
-
-@pytest.fixture
-def mock_embedding_model():
-    return MagicMock()
-
-
-@pytest.fixture
-def mock_cross_encoder():
-    return MagicMock()
-
-
-@pytest.fixture
-def mock_qdrant():
-    return MagicMock()
-
-
-@pytest.fixture
-def logger():
-    return logging.getLogger("tests")
+# LifespanManager(app) does not start a web server. It simply executes your FastAPI application's lifespan context.
+# this is like running the lifespan in a process and from there access all the required objects etc...(even while startup,only lifespan is executed and those objects are used)

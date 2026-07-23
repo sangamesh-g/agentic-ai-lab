@@ -118,9 +118,14 @@ class RetrievalAgent(BaseAgent):
                     "LLM requested retry without retrieval_request."
                 )
 
+            logger.info("retrieval_request: %s", decision.retrieval_request)
+
             retrieval = await self._tool.execute(
                 decision.retrieval_request,
             )
+
+            logger.info("retrieval.context: %s", retrieval)
+            logger.info("accumulated_context: %s", agent_state.accumulated_context)
 
             agent_state.accumulated_context = merge_contexts(
                 agent_state.accumulated_context,
