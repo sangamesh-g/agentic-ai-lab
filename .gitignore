@@ -223,5 +223,5 @@ __marimo__/
 !**/migrations/__init__.py
 *.pem
 **/at.py
-github-rag-service/*.jsonl
+*.jsonl
 *.zip

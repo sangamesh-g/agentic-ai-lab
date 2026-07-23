@@ -4,10 +4,11 @@ import logging
 from contextlib import asynccontextmanager
 from typing import Any, Type, TypeVar
 from enum import Enum
-
+import asyncio
 from pydantic import BaseModel
 from redis.asyncio import Redis
 from redis.asyncio.lock import Lock
+from pathlib import Path
 
 from core.config import settings
 
@@ -74,6 +75,7 @@ class Cache:
 
     def __init__(self) -> None:
         self._redis: Redis | None = None
+        self._file_lock = asyncio.Lock()
 
     #
     # ------------------------------------------------------------------
@@ -401,6 +403,7 @@ class Cache:
     # ------------------------------------------------------------------
     #
 
+    # repo:{repository_id}:retrieval:{top_k}:{sha256(query)}
     async def get_retrieval(
         self,
         repository_id: int,
@@ -460,6 +463,7 @@ class Cache:
     # ------------------------------------------------------------------
     #
 
+    # llm:{model}:{sha256(messages_json)}
     async def get_llm(
         self,
         messages: list[dict],
@@ -488,6 +492,12 @@ class Cache:
             model=model_name,
         )
 
+        await self.append_llm_response(
+            messages=messages,
+            model_name=model_name,
+            response=response,
+        )
+
         return await self.set(
             key,
             response,
@@ -501,6 +511,7 @@ class Cache:
     # ------------------------------------------------------------------
     #
 
+    # fake_llm:llm:{model}:{sha256(messages_json)}
     async def get_fake_llm(
         self,
         messages: list[dict],
@@ -533,5 +544,99 @@ class Cache:
             key,
             response,
             ttl=settings.cache_fake_llm_ttl,
+        )
+
+    # in path,append records...
+    # Currently stores: llm:{model}:{sha256(messages_json)}
+    async def append_llm_response(
+        self,
+        *,
+        messages: list[dict],
+        model_name: str,
+        response: str,
+    ) -> None:
+
+        key = CacheKeys.llm_key(
+            messages=messages,
+            model=model_name,
+        )
+
+        record = {
+            "key": key,
+            "model": model_name,
+            "messages": messages,
+            "response": response,
+        }
+
+        path = Path(settings.fake_llm_responses_file)
+
+        path.parent.mkdir(
+            parents=True,
+            exist_ok=True,
+        )
+
+        async with self._file_lock:
+
+            with path.open(
+                "a",
+                encoding="utf-8",
+            ) as f:
+
+                f.write(
+                    json.dumps(
+                        record,
+                        ensure_ascii=False,
+                    )
+                )
+
+                f.write("\n")
+
+
+    # reads llm response and set in cache as fake llm response
+    async def load_fake_llm_responses(self) -> None:
+
+        path = Path(settings.fake_llm_responses_file)
+
+        if not path.exists():
+
+            logger.info(
+                "Fake LLM response file not found: %s",
+                path,
+            )
+
+            return
+
+        loaded = 0
+
+        with path.open(
+            "r",
+            encoding="utf-8",
+        ) as f:
+
+            for line in f:
+
+                line = line.strip()
+
+                if not line:
+                    continue
+
+                record = json.loads(line)
+
+                fake_key = (
+                    f"{CacheNamespace.FAKE_LLM.value}:"
+                    f"{record['key']}"
+                )
+
+                await self.set(
+                    fake_key,
+                    record["response"],
+                    ttl=settings.cache_fake_llm_ttl,
+                )
+
+                loaded += 1
+
+        logger.info(
+            "Loaded %d fake LLM responses.",
+            loaded,
         )
 

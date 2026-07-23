@@ -33,6 +33,13 @@ class LLMService:
             self.model,
         )
 
+    def return_response(self, response: str, response_model: type[T] | None = None):
+
+        if response is not None:
+            if response_model is not None:
+                return response_model.model_validate_json(response)
+            return response
+
     @measure_time("LLMService.generate")
     async def generate(
         self,
@@ -53,28 +60,26 @@ class LLMService:
                 self._model,
             )
 
-            if response is not None:
-                return response
+            self.return_response(response,response_model)
 
-            else:
-                logger.warning(
-                    "Fake LLM response not found in cache for messages: %s",
-                    messages,
-                )
+        else:
+            logger.warning(
+                "Fake LLM response not found in cache for messages: %s",
+                messages,
+            )
 
-                return json.dumps(
-                    messages,
-                    indent=2,
-                    ensure_ascii=False,
-                )
+            # raise RuntimeError(
+            #     "Fake LLM response not found in cache. "
+            #     "Please ensure that the cache is populated with "
+            #     "the expected responses for the given messages."
+            # )
 
         response = await state.cache.get_llm(
             messages,
             self._model,
         )
-
-        if response is not None:
-            return response
+        
+        self.return_response(response,response_model)
 
         try:
 
@@ -88,25 +93,13 @@ class LLMService:
                     **kwargs,
                 )
 
-            if response_model is not None:
-
-                response= await self._generate_with_model(
-                    messages=messages,
-                    temperature=temperature,
-                    max_tokens=max_tokens,
-                    timeout=timeout,
-                    response_model=response_model,
-                    **kwargs,
-                )
-
-            else:
-                response = await self._generate(
-                    messages=messages,
-                    temperature=temperature,
-                    max_tokens=max_tokens,
-                    timeout=timeout,
-                    **kwargs,
-                )
+            response = await self._generate(
+                messages=messages,
+                temperature=temperature,
+                max_tokens=max_tokens,
+                timeout=timeout,
+                **kwargs,
+            )
 
             await state.cache.set_llm(
                 messages,
@@ -114,7 +107,7 @@ class LLMService:
                 response,
             )
 
-            return response
+            self.return_response(response,response_model)
 
         except Exception as exc:
 
@@ -189,44 +182,6 @@ class LLMService:
         )
 
         return response.choices[0].message.content or ""
-
-    async def _generate_with_model(
-            self,
-            messages: list[dict[str, str]],
-            temperature: float,
-            max_tokens: int,
-            timeout: float | None = None,
-            response_model: type[T] | None = None,
-            **kwargs,
-    ) -> str | T:
-        response = await self.client.chat.completions.create(
-            model=self.model,
-            messages=messages,
-            temperature=temperature,
-            max_tokens=max_tokens,
-            timeout=timeout,
-            **kwargs,
-        )
-
-        content = response.choices[0].message.content or ""
-
-        if response_model is not None:
-
-            try:
-
-                return response_model.model_validate_json(content)
-
-            except Exception as exc:
-
-                logger.exception(
-                    "Failed to parse LLM response into model %s: %s",
-                    response_model.__name__,
-                    error_summary(exc),
-                )
-
-                raise
-
-        return content
 
     async def _stream(
         self,

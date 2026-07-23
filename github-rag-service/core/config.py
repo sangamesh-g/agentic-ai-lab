@@ -64,6 +64,7 @@ class Settings(BaseSettings):
     fake_llm: bool = Field(
         validation_alias="FAKE_LLM",
     )
+    fake_llm_responses_file: str = "logs/fake_llm_responses.jsonl"
 
     embedding_model: str = Field(
         validation_alias="EMBEDDING_MODEL"
