@@ -73,7 +73,7 @@ class RetrievalEvaluator:
             "noise_ratio":noise_ratio
         }
         
-        output_file = Path("metrics.jsonl")
+        output_file = Path("logs/metrics.jsonl")
 
         with output_file.open("a", encoding="utf-8") as f:
             json.dump(

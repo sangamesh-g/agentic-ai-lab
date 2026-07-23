@@ -35,6 +35,7 @@ async def lifespan(app: FastAPI):
 
         state.cache = Cache()
         await state.cache.initialize()
+        await state.cache.load_fake_llm_responses()
 
         Path(
             settings.repo_dir

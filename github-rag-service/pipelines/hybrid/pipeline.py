@@ -92,7 +92,7 @@ class HybridPipeline:
                     },
                 }
         
-        output_file = Path("logs.jsonl")
+        output_file = Path("logs/hybrid.jsonl")
 
         with output_file.open("a", encoding="utf-8") as f:
             json.dump(
