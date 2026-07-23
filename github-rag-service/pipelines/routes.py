@@ -15,7 +15,7 @@ from pipelines.agentic.pipeline import AgenticPipeline
 from pipelines.schemas import (
     HybridRAGRequest,
     HybridRAGResponse,
-    AgenticRagRequest,
+    AgenticRAGRequest,
     AgenticRAGResponse,
 )
 from domain.repositories.service import RepositoryService
@@ -89,7 +89,7 @@ async def hybrid_rag(
 
 @router.post("/agentic")
 async def agentic_rag(
-    request: AgenticRagRequest,
+    request: AgenticRAGRequest,
     db=Depends(get_db),
     current_user: UserContext = Depends(get_current_user),
 ):

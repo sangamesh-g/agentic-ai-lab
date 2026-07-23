@@ -22,3 +22,4 @@ sentence-transformers
 qdrant-client[fastembed]
 httpx
 ragas
+redis==4.6.0

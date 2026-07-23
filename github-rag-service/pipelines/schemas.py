@@ -38,7 +38,7 @@ class AgenticRAGRequest(BaseModel):
         le=10,
     )
 
-def AgenticRAGResponse(BaseModel):
+class AgenticRAGResponse(BaseModel):
 
     answer: str
 

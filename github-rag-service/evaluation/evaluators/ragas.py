@@ -4,7 +4,7 @@ import logging
 from evaluation.embeddings import EmbeddingService
 from evaluation.prompt_builder import EvaluationPromptBuilder
 from evaluation.evaluators.schemas import RagasMetrics
-from pipelines.schemas import PipelineResult
+from pipelines.hybrid.schemas import PipelineResult
 from core.llm import LLMService
 from sentence_transformers import SentenceTransformer
 from utils.measure import measure_time

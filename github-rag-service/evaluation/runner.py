@@ -2,7 +2,7 @@ from core.llm import LLMService
 from evaluation.evaluators.ragas import RagasEvaluator
 from evaluation.evaluators.retrieval import RetrievalEvaluator
 from evaluation.evaluators.schemas import EvaluationMetrics
-from pipelines.schemas import PipelineResult
+from pipelines.hybrid.schemas import PipelineResult
 from sentence_transformers import SentenceTransformer
 import asyncio
 from utils.measure import measure_time

@@ -18,7 +18,7 @@ from components.context.schemas import (
 )
 
 from pipelines.hybrid.pipeline import HybridPipeline
-from pipelines.schemas import PipelineResult
+from pipelines.hybrid.schemas import PipelineResult
 import logging
 
 logger = logging.getLogger(__name__)

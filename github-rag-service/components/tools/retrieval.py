@@ -6,7 +6,7 @@ from components.retrieval.schemas import (
     RetrievalScores,
     SearchResult,
 )
-from components.context.service import ContextBuilder
+from components.context.builder import ContextBuilder
 from domain.search.full_text_repository import FullTextSearchRepository
 from domain.search.symbol_repository import SymbolSearchRepository
 from sqlalchemy.ext.asyncio import AsyncSession

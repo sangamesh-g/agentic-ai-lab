@@ -1,6 +1,6 @@
 import json
 
-from pipelines.schemas import PipelineResult
+from pipelines.hybrid.schemas import PipelineResult
 from utils.measure import measure_time
 class EvaluationPromptBuilder:
 
