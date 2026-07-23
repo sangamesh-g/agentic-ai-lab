@@ -1,4 +1,4 @@
-from db.models.symbol import (
+from db.models import (
     Symbol,
     SymbolType,
 )

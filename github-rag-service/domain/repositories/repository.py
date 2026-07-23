@@ -1,8 +1,8 @@
 from sqlalchemy import select,func, delete
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from db.models.ingestion.repository import Repository
-from db.models.ingestion.document import Document
+from db.models import Repository
+from db.models import Document
 from domain.embeddings.repository import EmbeddingRepository
 from core.state import state
 class RepositoryRepository:

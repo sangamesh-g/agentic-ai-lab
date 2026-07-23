@@ -1,6 +1,6 @@
 from pathlib import Path
 
-from db.models.ingestion.document import Document
+from db.models import Document
 
 from domain.chunks.service import (
     ChunkService,

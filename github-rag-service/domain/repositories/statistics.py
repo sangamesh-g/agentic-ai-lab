@@ -3,10 +3,10 @@ from sqlalchemy import select
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from db.models.ingestion.repository import Repository
-from db.models.ingestion.document import Document
-from db.models.ingestion.chunk import Chunk
-from db.models.symbol import Symbol
+from db.models import Repository
+from db.models import Document
+from db.models import Chunk
+from db.models import Symbol
 
 
 class RepositoryStatisticsService:

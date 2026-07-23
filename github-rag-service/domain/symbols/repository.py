@@ -3,7 +3,7 @@ from sqlalchemy import select
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from db.models.symbol import Symbol
+from db.models import Symbol
 
 
 class SymbolRepository:
