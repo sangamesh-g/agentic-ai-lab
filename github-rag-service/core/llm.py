@@ -35,10 +35,9 @@ class LLMService:
 
     def return_response(self, response: str, response_model: type[T] | None = None):
 
-        if response is not None:
-            if response_model is not None:
-                return response_model.model_validate_json(response)
-            return response
+        if response_model is not None:
+            return response_model.model_validate_json(response)
+        return response
 
     @measure_time("LLMService.generate")
     async def generate(
@@ -57,10 +56,11 @@ class LLMService:
 
             response = await state.cache.get_fake_llm(
                 messages,
-                self._model,
+                self.model,
             )
 
-            self.return_response(response,response_model)
+            if response:
+                return self.return_response(response,response_model)
 
         else:
             logger.warning(
@@ -76,10 +76,11 @@ class LLMService:
 
         response = await state.cache.get_llm(
             messages,
-            self._model,
+            self.model,
         )
         
-        self.return_response(response,response_model)
+        if response:
+            return self.return_response(response,response_model)
 
         try:
 
@@ -103,11 +104,11 @@ class LLMService:
 
             await state.cache.set_llm(
                 messages,
-                self._model,
+                self.model,
                 response,
             )
 
-            self.return_response(response,response_model)
+            return self.return_response(response,response_model)
 
         except Exception as exc:
 

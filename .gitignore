@@ -225,3 +225,4 @@ __marimo__/
 **/at.py
 *.jsonl
 *.zip
+github-rag-service/models/*

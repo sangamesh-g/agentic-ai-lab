@@ -1,4 +1,4 @@
-from pydantic import BaseModel
+from pydantic import BaseModel,Field
 
 
 class ContextChunk(BaseModel):
@@ -24,4 +24,4 @@ class ContextChunk(BaseModel):
 
 class RetrievedContext(BaseModel):
 
-    chunks: list[ContextChunk]
+    chunks: list[ContextChunk]  = Field(default_factory=list)

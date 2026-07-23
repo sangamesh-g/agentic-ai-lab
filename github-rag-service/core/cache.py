@@ -38,7 +38,7 @@ class CacheKeys:
         top_k: int,
     ) -> str:
 
-        query_hash = Cache.hash(query)
+        query_hash = CacheKeys.hash(query)
 
         return f"repo:{repository_id}:retrieval:{top_k}:{query_hash}"
 
@@ -55,7 +55,7 @@ class CacheKeys:
         )
 
         return (
-            f"llm:{model}:{Cache.hash(payload)}"
+            f"llm:{model}:{CacheKeys.hash(payload)}"
         )
 
     @staticmethod

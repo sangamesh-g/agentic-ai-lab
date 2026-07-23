@@ -24,9 +24,8 @@ class AgenticPipeline:
         retrieval_service = RetrievalService(
             db=db,
             embedding_model=embedding_model,
-            cross_encoder_model=cross_encoder_model,
-            qdrant=qdrant,
-            cache=cache,
+            model=cross_encoder_model,
+            client=qdrant,
         )
 
         targeted_tool = TargetedRetrievalTool(
