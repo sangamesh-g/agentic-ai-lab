@@ -1,70 +1,61 @@
-from components.retrieval.retrievers.base import (
-    BaseRetriever,
+from sqlalchemy.ext.asyncio import (
+    AsyncSession,
+    async_sessionmaker,
 )
 
+from components.query.lexical import extract_search_terms
+from components.retrieval.retrievers.base import BaseRetriever
 from components.retrieval.schemas import (
     RetrievalRequest,
     RetrievalScores,
     SearchResult,
 )
-
-from domain.search.symbol_repository import (
-    SymbolSearchRepository,
-)
-from sqlalchemy.ext.asyncio import AsyncSession
+from domain.search.symbol_repository import SymbolSearchRepository
 from utils.measure import measure_time
-from components.query.lexical import extract_search_terms
+
 
 class SymbolRetriever(BaseRetriever):
 
     def __init__(
         self,
-        db: AsyncSession,
+        session_factory: async_sessionmaker[AsyncSession],
     ):
-        self.repository = SymbolSearchRepository(db)
+        self._session_factory = session_factory
 
     @measure_time("SymbolRetriever.retrieve")
     async def retrieve(
         self,
         request: RetrievalRequest,
     ) -> list[SearchResult]:
-        
-        terms = extract_search_terms(
-            request.query,
-        )
 
-        rows = await self.repository.search(
-            repository_id=request.repository_id,
-            terms=terms,
-            limit=request.top_k,
-        )
+        async with self._session_factory() as db:
 
-        return [
+            repository = SymbolSearchRepository(db)
 
-            SearchResult(
-
-                chunk_id=row.chunk_id,
-
-                repository_id=row.repository_id,
-
-                document_id=row.document_id,
-
-                scores=RetrievalScores(symbol=float(row.rank)),
-
-                content=row.content,
-
-                file_path=row.file_path,
-
-                qualified_name=row.qualified_name,
-
-                chunk_type=row.chunk_type,
-
-                start_line=row.start_line,
-
-                end_line=row.end_line,
-
+            terms = extract_search_terms(
+                request.query,
             )
 
-            for row in rows
+            rows = await repository.search(
+                repository_id=request.repository_id,
+                terms=terms,
+                limit=request.top_k,
+            )
 
-        ]
+            return [
+                SearchResult(
+                    chunk_id=row.chunk_id,
+                    repository_id=row.repository_id,
+                    document_id=row.document_id,
+                    scores=RetrievalScores(
+                        symbol=float(row.rank),
+                    ),
+                    content=row.content,
+                    file_path=row.file_path,
+                    qualified_name=row.qualified_name,
+                    chunk_type=row.chunk_type,
+                    start_line=row.start_line,
+                    end_line=row.end_line,
+                )
+                for row in rows
+            ]

@@ -1,16 +1,28 @@
-from components.context.builder import ContextBuilder
-from components.context.schemas import RetrievedContext
-
-from components.retrieval.rerankers.cross_encoder import CrossEncoderReranker
-from components.retrieval.retrievers.hybrid import HybridRetriever
-from components.retrieval.schemas import RetrievalRequest
-from sqlalchemy.ext.asyncio import AsyncSession
-from sentence_transformers import CrossEncoder,SentenceTransformer
 from qdrant_client import QdrantClient
-from utils.measure import measure_time
+from sentence_transformers import (
+    CrossEncoder,
+    SentenceTransformer,
+)
+from sqlalchemy.ext.asyncio import (
+    AsyncSession,
+    async_sessionmaker,
+)
+
+from components.context.builder import ContextBuilder
 from components.context.expander import ContextExpander
-from components.retrieval.schemas import RetrievalResponse
+from components.retrieval.rerankers.cross_encoder import (
+    CrossEncoderReranker,
+)
+from components.retrieval.retrievers.hybrid import (
+    HybridRetriever,
+)
+from components.retrieval.schemas import (
+    RetrievalRequest,
+    RetrievalResponse,
+)
 from core.state import state
+from utils.measure import measure_time
+from db.session import get_session_factory
 
 class RetrievalService:
 
@@ -22,7 +34,12 @@ class RetrievalService:
         model: CrossEncoder,
     ):
 
-        self.retriever = HybridRetriever(db,client,embedding_model)
+        self.retriever = HybridRetriever(
+            session_factory=get_session_factory(),
+            client=client,
+            embedding_model=embedding_model,
+        )
+
         self.reranker = CrossEncoderReranker(model)
         self.context_builder = ContextBuilder()
         self.context_expander = ContextExpander(db)
@@ -38,6 +55,8 @@ class RetrievalService:
         Hybrid Retrieval
                 ↓
         Cross Encoder
+                ↓
+        Context Expansion
                 ↓
         Context Builder
         """

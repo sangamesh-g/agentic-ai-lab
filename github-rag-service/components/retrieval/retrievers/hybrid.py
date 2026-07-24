@@ -1,61 +1,58 @@
 import asyncio
-from components.retrieval.fusion.reciprocal_rank import (
-    ReciprocalRankFusion,
+
+from qdrant_client import QdrantClient
+from sentence_transformers import SentenceTransformer
+from sqlalchemy.ext.asyncio import (
+    AsyncSession,
+    async_sessionmaker,
 )
 
-from components.retrieval.retrievers.base import (
-    BaseRetriever,
-)
-
-from components.retrieval.retrievers.dense import (
-    DenseRetriever,
-)
-
-from components.retrieval.retrievers.sparse import (
-    SparseRetriever,
-)
-
-from components.retrieval.retrievers.symbol import (
-    SymbolRetriever,
-)
-
+from components.retrieval.fusion.reciprocal_rank import ReciprocalRankFusion
+from components.retrieval.retrievers.base import BaseRetriever
+from components.retrieval.retrievers.dense import DenseRetriever
+from components.retrieval.retrievers.sparse import SparseRetriever
+from components.retrieval.retrievers.symbol import SymbolRetriever
 from components.retrieval.schemas import (
     RetrievalRequest,
     SearchResult,
 )
-from sqlalchemy.ext.asyncio import AsyncSession
-from qdrant_client import QdrantClient
-from sentence_transformers import SentenceTransformer
 from utils.measure import measure_time
+
 
 def print_results(
     name: str,
     results: list[SearchResult],
 ):
-
     print(f"\n{name}")
 
     for rank, result in enumerate(results, 1):
+        print(f"{rank:2d}. {result.debug_string()}")
 
-        print(
-            f"{rank:2d}. {result.debug_string()}"
-        )
 
 class HybridRetriever(BaseRetriever):
 
     def __init__(
         self,
-        db: AsyncSession,
+        session_factory: async_sessionmaker[AsyncSession],
         client: QdrantClient,
         embedding_model: SentenceTransformer,
     ):
 
-        self.dense_retriever = DenseRetriever(db,client,embedding_model)
-        self.sparse_retriever = SparseRetriever(db)
-        self.symbol_retriever = SymbolRetriever(db)
+        self.dense_retriever = DenseRetriever(
+            session_factory=session_factory,
+            client=client,
+            embedding_model=embedding_model,
+        )
+
+        self.sparse_retriever = SparseRetriever(
+            session_factory=session_factory,
+        )
+
+        self.symbol_retriever = SymbolRetriever(
+            session_factory=session_factory,
+        )
 
         self.fusion = ReciprocalRankFusion()
-
 
     @measure_time("HybridRetriever.retrieve")
     async def retrieve(
@@ -78,27 +75,13 @@ class HybridRetriever(BaseRetriever):
                 self.symbol_retriever.retrieve(request)
             )
 
+        print_results("Dense", dense_task.result())
+        print_results("Sparse", sparse_task.result())
+        print_results("Symbol", symbol_task.result())
 
-        print_results(
-            "Dense",
-            dense_task.result(),
-        )
-
-        print_results(
-            "Sparse",
-            sparse_task.result(),
-        )
-
-        print_results(
-            "Symbol",
-            symbol_task.result(),
-        )
-
-        results = self.fusion.fuse(
+        return self.fusion.fuse(
             dense_task.result(),
             sparse_task.result(),
             symbol_task.result(),
             top_k=request.top_k,
         )
-
-        return results
