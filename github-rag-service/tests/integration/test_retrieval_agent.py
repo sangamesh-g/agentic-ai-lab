@@ -7,7 +7,7 @@ from components.agents.retrieval.agent import RetrievalAgent
 from components.retrieval.service import RetrievalService
 from components.tools.retrieval import TargetedRetrievalTool
 from core.state import state
-from db.session import AsyncSessionLocal
+from db.session import get_db
 
 logger = logging.getLogger(__name__)
 
@@ -30,14 +30,13 @@ async def test_retrieval_agent_run(test_app):
     logger.info("Starting RetrievalAgent Integration Test")
     logger.info("=" * 100)
 
-    async with AsyncSessionLocal() as db:#get_db
+    async for db in get_db():#get_db
 
         retrieval_service = RetrievalService(
             db=db,
             embedding_model=state.embedding_model,
-            cross_encoder_model=state.cross_encoder_model,
-            qdrant=state.qdrant,
-            cache=state.cache,
+            model=state.cross_encoder_model,
+            client=state.qdrant,
         )
 
         targeted_tool = TargetedRetrievalTool(
