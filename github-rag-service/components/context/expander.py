@@ -20,6 +20,13 @@ class ContextExpander:
         results: list[SearchResult],
     ) -> list[SearchResult]:
 
+        unique = {}
+
+        for result in results:
+            unique.setdefault(result.chunk_id, result)
+
+        results = list(unique.values())
+
         class_results = [
             result
             for result in results
