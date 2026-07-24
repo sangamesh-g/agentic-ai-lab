@@ -20,7 +20,7 @@ celery
 flower
 sentence-transformers
 qdrant-client[fastembed]
-httpx
+httpx2
 ragas
 redis==4.6.0
 pytest

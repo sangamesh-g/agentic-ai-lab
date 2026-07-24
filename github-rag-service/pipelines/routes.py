@@ -108,7 +108,6 @@ async def agentic_rag(
         embedding_model=state.embedding_model,
         cross_encoder_model=state.cross_encoder_model,
         qdrant=state.qdrant,
-        cache=state.cache,
     )
 
     response = await pipeline.run(

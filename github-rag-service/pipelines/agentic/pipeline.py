@@ -19,7 +19,6 @@ class AgenticPipeline:
         embedding_model,
         cross_encoder_model,
         qdrant,
-        cache,
     ):
         retrieval_service = RetrievalService(
             db=db,
@@ -63,6 +62,4 @@ class AgenticPipeline:
             context=result.context,
             iteration=result.iteration,
             response_time=total,
-            retrieval_time=0.0,
-            llm_time=0.0,
         )
