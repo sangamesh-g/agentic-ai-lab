@@ -45,7 +45,7 @@ class LLMService:
         *,
         messages: list[dict[str, str]],
         temperature: float = 0.0,
-        max_tokens: int = 2048,
+        max_tokens: int = 8000,
         stream: bool = False,
         timeout: float | None = None,
         response_model: type[T] | None = None,
