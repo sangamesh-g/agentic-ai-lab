@@ -60,8 +60,6 @@ async def lifespan(app: FastAPI):
     yield
 
     await engine.dispose()
-    if state.llm:
-        await state.llm.close()
 
     if state.cache:
         await state.cache.close()

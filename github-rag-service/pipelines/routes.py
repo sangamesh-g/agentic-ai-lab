@@ -61,7 +61,7 @@ async def hybrid_rag(
 
         db=db,
 
-        model=state.cross_encoder_model,
+        encoder_model=state.cross_encoder_model,
 
         llm_service=state.llm,
 

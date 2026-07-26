@@ -25,48 +25,48 @@ REQUEST = {
 
 
 @pytest.mark.integration
-def test_agentic_rag():
+def test_agentic_rag(client):
 
     logger.info("=" * 100)
     logger.info("Starting Agentic RAG Integration Test(API)")
     logger.info("=" * 100)
 
-    with TestClient(app) as client:# synchronous client
+    # with TestClient(app) as client:# synchronous client
 
-        logger.info("Sending Request")
-        logger.info(json.dumps(REQUEST, indent=2))
+    logger.info("Sending Request")
+    logger.info(json.dumps(REQUEST, indent=2))
 
-        response = client.post(
-            "/rag/agentic",
-            json=REQUEST,
-            headers={
-            "Authorization": f"Bearer {ACCESS_TOKEN}"
-        },
-        )
+    response = client.post(
+        "/rag/agentic",
+        json=REQUEST,
+        headers={
+        "Authorization": f"Bearer {ACCESS_TOKEN}"
+    },
+    )
 
-        logger.info("-" * 100)
-        logger.info("Status Code : %s", response.status_code)
+    logger.info("-" * 100)
+    logger.info("Status Code : %s", response.status_code)
 
-        try:
-            body = response.json()
+    try:
+        body = response.json()
 
-            logger.info("Response JSON")
-            logger.info(json.dumps(body, indent=2))
+        logger.info("Response JSON")
+        logger.info(json.dumps(body, indent=2))
 
-        except Exception:
-            logger.exception("Unable to parse response")
-            body = None
+    except Exception:
+        logger.exception("Unable to parse response")
+        body = None
 
-        logger.info("=" * 100)
+    logger.info("=" * 100)
 
-        assert response.status_code == 200
+    assert response.status_code == 200
 
-        assert body is not None
+    assert body is not None
 
-        assert body["answer"]
+    assert body["answer"]
 
-        logger.info("Response Time: %s", body["response_time"])
+    logger.info("Response Time: %s", body["response_time"])
 
-        assert body["iteration"] <= REQUEST["max_iterations"]
+    assert body["iteration"] <= REQUEST["max_iterations"]
 
-        logger.info("Integration Test Passed")
+    logger.info("Integration Test Passed")
