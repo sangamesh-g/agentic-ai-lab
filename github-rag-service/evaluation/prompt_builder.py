@@ -1,5 +1,5 @@
 from pipelines.hybrid.schemas import PipelineResult
-from langchain_core.messages import BaseMessage
+from langchain_core.messages import BaseMessage, SystemMessage
 from langchain_core.prompts import ChatPromptTemplate
 from utils.measure import measure_time
 class EvaluationPromptBuilder:
@@ -97,7 +97,7 @@ Retrieved Context
 
     prompt = ChatPromptTemplate.from_messages(
                 [
-                    ("system", system_prompt),
+                    (SystemMessage(content=system_prompt)),
                     ("human", user_prompt),
                 ]
             )

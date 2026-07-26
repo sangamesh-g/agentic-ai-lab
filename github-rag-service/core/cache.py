@@ -15,7 +15,7 @@ from core.config import settings
 logger = logging.getLogger(__name__)
 
 T = TypeVar("T", bound=BaseModel)
-
+from langchain_core.messages import BaseMessage
     
 
 class CacheKeys:
@@ -44,19 +44,17 @@ class CacheKeys:
 
     @staticmethod
     def llm_key(
-        messages: list[dict],
+        messages: list[BaseMessage],
         model: str,
     ) -> str:
 
         payload = json.dumps(
-            messages,
+            CacheKeys.serialize_messages(messages),
             sort_keys=True,
             separators=(",", ":"),
         )
 
-        return (
-            f"llm:{model}:{CacheKeys.hash(payload)}"
-        )
+        return f"llm:{model}:{CacheKeys.hash(payload)}"
 
     @staticmethod
     def repository_pattern(
@@ -64,6 +62,16 @@ class CacheKeys:
     ) -> str:
 
         return f"repo:{repository_id}:*"
+
+    @staticmethod
+    def serialize_messages(
+        messages: list[BaseMessage],
+    ) -> list[dict]:
+
+        return [
+            message.model_dump(mode="json")
+            for message in messages
+        ]
 
 class CacheNamespace(str, Enum):
     RETRIEVAL = "retrieval"
@@ -466,7 +474,7 @@ class Cache:
     # llm:{model}:{sha256(messages_json)}
     async def get_llm(
         self,
-        messages: list[dict],
+        messages: list[BaseMessage],
         model_name: str,
     ) -> str | None:
 
@@ -482,7 +490,7 @@ class Cache:
 
     async def set_llm(
         self,
-        messages: list[dict],
+        messages: list[BaseMessage],
         model_name: str,
         response: str,
     ) -> bool:
@@ -514,7 +522,7 @@ class Cache:
     # fake_llm:llm:{model}:{sha256(messages_json)}
     async def get_fake_llm(
         self,
-        messages: list[dict],
+        messages: list[BaseMessage],
         model_name: str,
     ) -> str | None:
 
@@ -530,7 +538,7 @@ class Cache:
 
     async def set_fake_llm(
         self,
-        messages: list[dict],
+        messages: list[BaseMessage],
         model_name: str,
         response: str,
     ) -> bool:
@@ -551,7 +559,7 @@ class Cache:
     async def append_llm_response(
         self,
         *,
-        messages: list[dict],
+        messages: list[BaseMessage],
         model_name: str,
         response: str,
     ) -> None:
@@ -564,7 +572,7 @@ class Cache:
         record = {
             "key": key,
             "model": model_name,
-            "messages": messages,
+            "messages": CacheKeys.serialize_messages(messages),
             "response": response,
         }
 

@@ -56,7 +56,7 @@ Guidelines:
 
     prompt = ChatPromptTemplate.from_messages(
         [
-            ("system", SYSTEM_PROMPT),
+            (SystemMessage(content=SYSTEM_PROMPT)),
             ("human", USER_PROMPT),
         ]
     )

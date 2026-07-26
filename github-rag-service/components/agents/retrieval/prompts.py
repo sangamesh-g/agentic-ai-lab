@@ -1,7 +1,6 @@
 from components.retrieval.schemas import RetrievedContext
 
 from langchain_core.messages import (
-    HumanMessage,
     SystemMessage,
     BaseMessage,
 )
@@ -384,8 +383,8 @@ Remember:
 
 prompt = ChatPromptTemplate.from_messages(
     [
-        ("system", SYSTEM_PROMPT),
-        ("human", USER_PROMPT),
+        (SystemMessage(content=SYSTEM_PROMPT)),
+        ("human",USER_PROMPT),
     ]
 )
 
