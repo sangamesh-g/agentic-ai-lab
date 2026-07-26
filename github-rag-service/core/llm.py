@@ -1,16 +1,22 @@
 import logging
-from collections.abc import AsyncIterator
 from core.logging import error_summary
-from openai import AsyncOpenAI
+from langchain_openai import ChatOpenAI
 from core.state import state
 from core.config import settings
 
 from utils.measure import measure_time
 logger = logging.getLogger(__name__)
 
-import json
 from typing import TypeVar
 from pydantic import BaseModel
+
+from collections.abc import AsyncIterator
+from langchain_core.messages import (
+    AIMessage,
+    HumanMessage,
+    SystemMessage,
+    BaseMessage,
+)
 
 T = TypeVar("T", bound=BaseModel)
 
@@ -22,9 +28,11 @@ class LLMService:
 
         self.model = settings.llm_model
 
-        self.client = AsyncOpenAI(
+        self.client = ChatOpenAI(
+            model=settings.llm_model,
             api_key=settings.llm_api_key,
             base_url=settings.llm_base_url,
+            timeout=settings.llm_timeout,
         )
 
         logger.info(
@@ -33,17 +41,11 @@ class LLMService:
             self.model,
         )
 
-    def return_response(self, response: str, response_model: type[T] | None = None):
-
-        if response_model is not None:
-            return response_model.model_validate_json(response)
-        return response
-
     @measure_time("LLMService.generate")
     async def generate(
         self,
         *,
-        messages: list[dict[str, str]],
+        messages: list[BaseMessage],
         temperature: float = 0.0,
         max_tokens: int = 8000,
         stream: bool = False,
@@ -51,6 +53,11 @@ class LLMService:
         response_model: type[T] | None = None,
         **kwargs,
     ) -> str | AsyncIterator[str] | T:
+
+        if stream and response_model is not None:
+            raise ValueError(
+                "Streaming is not supported with structured output."
+            )
 
         if settings.fake_llm:
 
@@ -60,27 +67,27 @@ class LLMService:
             )
 
             if response:
-                return self.return_response(response,response_model)
 
-        else:
+                if response_model is not None:
+                    return response_model.model_validate_json(response)
+
+                return response
+
             logger.warning(
-                "Fake LLM response not found in cache for messages: %s",
-                messages,
+                "Fake LLM response not found in cache."
             )
-
-            # raise RuntimeError(
-            #     "Fake LLM response not found in cache. "
-            #     "Please ensure that the cache is populated with "
-            #     "the expected responses for the given messages."
-            # )
 
         response = await state.cache.get_llm(
             messages,
             self.model,
         )
-        
+
         if response:
-            return self.return_response(response,response_model)
+
+            if response_model is not None:
+                return response_model.model_validate_json(response)
+
+            return response
 
         try:
 
@@ -99,16 +106,33 @@ class LLMService:
                 temperature=temperature,
                 max_tokens=max_tokens,
                 timeout=timeout,
+                response_model=response_model,
                 **kwargs,
             )
 
+            #
+            # Structured output
+            #
+            if response_model is not None:
+
+                await state.cache.set_llm(
+                    messages,
+                    self.model,
+                    response.model_dump_json(),
+                )
+
+                return response
+
+            #
+            # Normal output
+            #
             await state.cache.set_llm(
                 messages,
                 self.model,
-                response,
+                response.content,
             )
 
-            return self.return_response(response,response_model)
+            return response.content
 
         except Exception as exc:
 
@@ -131,28 +155,26 @@ class LLMService:
         max_tokens: int = 2048,
         stream: bool = False,
         timeout: float | None = None,
+        response_model: type[T] | None = None,
         **kwargs,
-    ) -> str | AsyncIterator[str]:
+    ) -> str | AsyncIterator[str] | T:
         """
         Convenience wrapper for simple prompt-based usage.
         """
 
-        messages: list[dict[str, str]] = []
+        messages: list[BaseMessage] = []
 
         if system_prompt:
-
             messages.append(
-                {
-                    "role": "system",
-                    "content": system_prompt,
-                }
+                SystemMessage(
+                    content=system_prompt,
+                )
             )
 
         messages.append(
-            {
-                "role": "user",
-                "content": prompt,
-            }
+            HumanMessage(
+                content=prompt,
+            )
         )
 
         return await self.generate(
@@ -161,56 +183,53 @@ class LLMService:
             max_tokens=max_tokens,
             stream=stream,
             timeout=timeout,
+            response_model=response_model,
             **kwargs,
         )
 
     async def _generate(
         self,
-        messages: list[dict[str, str]],
+        messages: list[BaseMessage],
         temperature: float,
         max_tokens: int,
         timeout: float | None = None,
+        response_model: type[T] | None = None,
         **kwargs,
-    ) -> str:
+    )-> AIMessage | T:
 
-        response = await self.client.chat.completions.create(
-            model=self.model,
-            messages=messages,
+        llm = self.client.bind(
             temperature=temperature,
             max_tokens=max_tokens,
             timeout=timeout,
             **kwargs,
         )
 
-        return response.choices[0].message.content or ""
+        if response_model is not None:
+            llm = llm.with_structured_output(
+                response_model,
+            )
+
+        return await llm.ainvoke(
+            messages,
+        )
 
     async def _stream(
         self,
-        messages: list[dict[str, str]],
+        messages: list[BaseMessage],
         temperature: float,
         max_tokens: int,
         timeout: float | None = None,
         **kwargs,
     ) -> AsyncIterator[str]:
 
-        stream = await self.client.chat.completions.create(
-            model=self.model,
-            messages=messages,
+        llm = self.client.bind(
             temperature=temperature,
             max_tokens=max_tokens,
-            stream=True,
             timeout=timeout,
             **kwargs,
         )
 
-        async for chunk in stream:
+        async for chunk in llm.astream(messages):
 
-            delta = chunk.choices[0].delta.content
-
-            if delta:
-
-                yield delta
-
-    async def close(self):
-
-        await self.client.close()
+            if chunk.content:
+                yield str(chunk.content)
