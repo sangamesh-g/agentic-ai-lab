@@ -1,37 +1,11 @@
-import json
-
 from pipelines.hybrid.schemas import PipelineResult
+from langchain_core.messages import BaseMessage
+from langchain_core.prompts import ChatPromptTemplate
 from utils.measure import measure_time
 class EvaluationPromptBuilder:
 
-    @measure_time("prompt_builder.build")
-    def build(
-        self,
-        *,
-        question: str,
-        ground_truth: str,
-        pipeline_result: PipelineResult,
-    ) -> list[dict[str, str]]:
-
-        context = []
-
-        for chunk in pipeline_result.context.chunks:
-
-            context.append(
-                "\n".join(
-                    [
-                        "=" * 60,
-                        f"File: {chunk.file_path}",
-                        f"Symbol: {chunk.qualified_name}",
-                        f"Type: {chunk.chunk_type}",
-                        f"Lines: {chunk.start_line}-{chunk.end_line}",
-                        "",
-                        chunk.content,
-                    ]
-                )
-            )
-
-        system_prompt = """
+    
+    system_prompt = """
 You are an impartial evaluator for Retrieval-Augmented Generation (RAG) systems.
 
 Your task is to independently evaluate a generated answer using the provided question, ground truth, generated answer, and retrieved context.
@@ -103,7 +77,7 @@ Return exactly:
 }
 """
 
-        user_prompt = f"""
+    user_prompt = """
 Question
 
 {question}
@@ -114,20 +88,49 @@ Ground Truth
 
 Generated Answer
 
-{pipeline_result.answer}
+{generated_answer}
 
 Retrieved Context
 
-{chr(10).join(context)}
+{context}
 """
 
-        return [
-            {
-                "role": "system",
-                "content": system_prompt,
-            },
-            {
-                "role": "user",
-                "content": user_prompt,
-            },
-        ]
+    prompt = ChatPromptTemplate.from_messages(
+                [
+                    ("system", system_prompt),
+                    ("human", user_prompt),
+                ]
+            )
+
+    @measure_time("prompt_builder.build")
+    def build(
+        self,
+        *,
+        question: str,
+        ground_truth: str,
+        pipeline_result: PipelineResult,
+    ) -> list[BaseMessage]:
+
+        context = []
+
+        context = "\n".join(
+            "\n".join(
+                [
+                    "=" * 60,
+                    f"File: {chunk.file_path}",
+                    f"Symbol: {chunk.qualified_name}",
+                    f"Type: {chunk.chunk_type}",
+                    f"Lines: {chunk.start_line}-{chunk.end_line}",
+                    "",
+                    chunk.content,
+                ]
+            )
+            for chunk in pipeline_result.context.chunks
+        )
+        
+        return self.prompt.format_messages(
+            question=question,
+            ground_truth=ground_truth,
+            generated_answer=pipeline_result.answer,
+            context=context
+        )

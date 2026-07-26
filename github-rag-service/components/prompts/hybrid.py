@@ -1,6 +1,11 @@
 from components.context.schemas import RetrievedContext
 from components.prompts.base import BasePromptBuilder
-
+from langchain_core.messages import (
+    BaseMessage,
+    HumanMessage,
+    SystemMessage,
+)
+from langchain_core.prompts import ChatPromptTemplate
 
 class HybridPromptBuilder(BasePromptBuilder):
 
@@ -32,47 +37,48 @@ Guidelines:
 
 """.strip()
 
+    USER_PROMPT = """
+    Question:
+    
+    {question}
+    
+    
+    Repository Context:
+    
+    {repository_context}
+    
+    
+    Instructions:
+    
+    Answer the question using only the repository context above.
+    If the answer cannot be determined, explicitly state that.
+    """.strip()
+
+    prompt = ChatPromptTemplate.from_messages(
+        [
+            ("system", SYSTEM_PROMPT),
+            ("human", USER_PROMPT),
+        ]
+    )
+
+    
+
     def build(
         self,
         *,
         question: str,
         context: RetrievedContext,
-    ) -> list[dict[str, str]]:
+    ) -> list[BaseMessage]:
 
         repository_context = self._build_context(
             context,
         )
 
-        user_prompt = f"""
-Question:
-
-{question}
-
-
-Repository Context:
-
-{repository_context}
-
-
-Instructions:
-
-Answer the question using only the repository context above.
-If the answer cannot be determined, explicitly state that.
-""".strip()
-
-        return [
-
-            {
-                "role": "system",
-                "content": self.SYSTEM_PROMPT,
-            },
-
-            {
-                "role": "user",
-                "content": user_prompt,
-            },
-
-        ]
+        
+        return self.prompt.format_messages(
+            question=question,
+            repository_context=repository_context,
+        )
 
     def _build_context(
         self,

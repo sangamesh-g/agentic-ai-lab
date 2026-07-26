@@ -1,6 +1,11 @@
-import json
-
 from components.retrieval.schemas import RetrievedContext
+
+from langchain_core.messages import (
+    HumanMessage,
+    SystemMessage,
+    BaseMessage,
+)
+from langchain_core.prompts import ChatPromptTemplate
 
 SYSTEM_PROMPT = """
 You are a repository retrieval decision agent.
@@ -349,23 +354,7 @@ Reuse the repository naming style already present in the retrieved context.
 Do not invent new naming conventions, package prefixes, namespace prefixes, or class hierarchies.
 The retrieval system performs deterministic lookup using repository-qualified names. Requesting names that do not follow the repository's naming convention will cause retrieval to fail.
 """
-
-def build_prompt(
-    *,
-    question: str,
-    iteration: int,
-    max_iterations: int,
-    existing_context: RetrievedContext,
-) -> list[dict[str, str]]:
-
-    return [
-        {
-            "role": "system",
-            "content": SYSTEM_PROMPT,
-        },
-        {
-            "role": "user",
-            "content": f"""
+USER_PROMPT="""
 User Question
 
 {question}
@@ -376,7 +365,7 @@ Current Iteration
 
 Existing Retrieved Context
 
-{existing_context.model_dump_json(indent=2)}
+{existing_context}
 
 Analyze the retrieved context carefully.
 
@@ -391,6 +380,27 @@ Remember:
 - Do not request unnecessary code.
 - Use the remaining iterations wisely.
 - Return only valid JSON matching the RetrievalDecision schema.
-""",
-        },
+""".strip()
+
+prompt = ChatPromptTemplate.from_messages(
+    [
+        ("system", SYSTEM_PROMPT),
+        ("human", USER_PROMPT),
     ]
+)
+
+
+def build_prompt(
+    *,
+    question: str,
+    iteration: int,
+    max_iterations: int,
+    existing_context: RetrievedContext,
+) -> list[BaseMessage]:
+
+    return prompt.format_messages(
+        question=question,
+        iteration=iteration,
+        max_iterations=max_iterations,
+        existing_context=existing_context.model_dump_json(indent=2),
+    )
