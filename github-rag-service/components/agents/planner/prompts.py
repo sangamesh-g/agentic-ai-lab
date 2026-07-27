@@ -68,8 +68,7 @@ Every task MUST contain:
 - priority
 - status
 - files
-- symbols
-- depends_on
+- qualified_names
 
 Descriptions should explain:
 
@@ -83,33 +82,60 @@ Descriptions must NOT contain implementation details or code.
 FILES
 ────────────────────────────────────────
 
-List every existing file likely to require modification.
+Include the existing files that are most likely to require modification.
 
-Prefer modifying existing files.
+Only include files when they can be reasonably inferred from the retrieved context.
 
-Prefer modifying existing files.
-Create new files only if no suitable existing file exists in the retrieved context.
-Never invent project structure.
+Prefer existing files over creating new ones.
 
-Only reference files supported by retrieved context or existing tasks.
+Leave the list empty if the affected files cannot be determined confidently.
 
 ────────────────────────────────────────
-SYMBOLS
+QUALIFIED NAMES
 ────────────────────────────────────────
 
-List the primary functions, classes, methods, routers, schemas or services
-expected to change.
-Use fully-qualified names whenever available.
+Return ONLY qualified names exactly as they are stored in the code index.
+
+Qualified names uniquely identify implementation targets.
+
+Use the exact qualified_name values from the retrieved context.
+
+Formatting rules:
+
+• Top-level functions:
+    function_name
 
 Examples:
+    create_user_profile
+    send_zeptomail
 
-RepositoryService
-clone_repository()
-GitHubClient
-EmbeddingPipeline
-SearchRouter
+• Classes:
+    ClassName
 
-Leave empty only if no reasonable symbol can be inferred.
+Examples:
+    RepositoryService
+    GitHubClient
+
+• Methods:
+    ClassName.method_name
+
+Examples:
+    RepositoryService.clone
+    OTP.generate_otp
+    Profile.get_role
+
+• Modules:
+    __module__
+
+Only return qualified names that already exist in the retrieved context.
+
+Never invent qualified names.
+
+Never abbreviate qualified names.
+
+Never return human-readable descriptions instead of qualified names.
+
+If no qualified name can be confidently inferred, return an empty list.
 
 ────────────────────────────────────────
 STATUS MANAGEMENT
@@ -160,18 +186,6 @@ Do not reorder tasks unless dependencies require it.
 Do not split or merge tasks unless execution results require it.
 
 Small implementation changes should produce small Task List changes.
-
-────────────────────────────────────────
-FILES
-────────────────────────────────────────
-
-Include the existing files that are most likely to require modification.
-
-Only include files when they can be reasonably inferred from the retrieved context.
-
-Prefer existing files over creating new ones.
-
-Leave the list empty if the affected files cannot be determined confidently.
 
 ────────────────────────────────────────
 PRIORITIZATION
