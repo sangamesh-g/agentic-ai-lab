@@ -29,8 +29,8 @@ class RetrievalAgent(BaseAgent):
 
     def __init__(
         self,
-        retrieval_service: RetrievalService,
         db: AsyncSession,
+        retrieval_service: RetrievalService,
         llm: LLMService,
     ):
         self._retrieval = retrieval_service

@@ -5,7 +5,6 @@ import pytest
 
 from components.agents.retrieval.agent import RetrievalAgent
 from components.retrieval.service import RetrievalService
-from components.tools.retrieval import TargetedRetrievalTool
 from core.state import state
 from db.session import get_db
 
@@ -39,13 +38,9 @@ async def test_retrieval_agent_run(test_app):
             client=state.qdrant,
         )
 
-        targeted_tool = TargetedRetrievalTool(
-            db=db,
-        )
-
         agent = RetrievalAgent(
             retrieval_service=retrieval_service,
-            targeted_tool=targeted_tool,
+            db=db,
             llm=state.llm,
         )
 

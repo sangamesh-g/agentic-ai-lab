@@ -4,7 +4,6 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from components.agents.retrieval.agent import RetrievalAgent
 from components.retrieval.service import RetrievalService
-from components.tools.retrieval import TargetedRetrievalTool
 from core.llm import LLMService
 from pipelines.agentic.schemas import PipelineResult
 
@@ -27,13 +26,9 @@ class AgenticPipeline:
             client=qdrant,
         )
 
-        targeted_tool = TargetedRetrievalTool(
-            db=db,
-        )
-
         self._agent = RetrievalAgent(
+            db=db,
             retrieval_service=retrieval_service,
-            targeted_tool=targeted_tool,
             llm=llm,
         )
 
