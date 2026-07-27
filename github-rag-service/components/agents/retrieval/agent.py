@@ -1,3 +1,4 @@
+import asyncio
 import logging
 
 from components.agents.base import BaseAgent
@@ -10,13 +11,16 @@ from components.agents.retrieval.schemas import (
 )
 from components.retrieval.schemas import (
     RetrievalRequest,
-    RetrievalResponse,
     RetrievedContext,
 )
 from components.utils.context import merge_contexts
 from components.retrieval.service import RetrievalService
-from components.tools.retrieval import TargetedRetrievalTool
+from components.context.builder import ContextBuilder
+from components.context.expander import ContextExpander
+from components.tools.retrieval.chunk import create_chunk_retrieval_tool
+from components.tools.retrieval.symbol import create_symbol_retrieval_tool
 from core.llm import LLMService
+from sqlalchemy.ext.asyncio import AsyncSession
 
 logger = logging.getLogger(__name__)
 
@@ -26,11 +30,14 @@ class RetrievalAgent(BaseAgent):
     def __init__(
         self,
         retrieval_service: RetrievalService,
-        targeted_tool: TargetedRetrievalTool,
+        db: AsyncSession,
         llm: LLMService,
     ):
         self._retrieval = retrieval_service
-        self._tool = targeted_tool
+        self._chunk_tool = create_chunk_retrieval_tool(db)
+        self._symbol_tool = create_symbol_retrieval_tool(db)
+        self._context_expander = ContextExpander()
+        self._context_builder = ContextBuilder()
         self._llm = llm
 
     async def run(
@@ -120,14 +127,37 @@ class RetrievalAgent(BaseAgent):
 
             # logger.info("retrieval_request: %s", decision.retrieval_request)
 
-            retrieval = await self._tool.execute(
-                decision.retrieval_request,
+            request = decision.retrieval_request
+
+            chunk_results, symbol_results = await asyncio.gather(
+                self._chunk_tool.ainvoke(
+                    {
+                        "repository_id": request.repository_id,
+                        "chunks": request.chunks,
+                    }
+                ),
+                self._symbol_tool.ainvoke(
+                    {
+                        "repository_id": request.repository_id,
+                        "symbols": request.symbols,
+                    }
+                ),
+            )
+
+            results = chunk_results + symbol_results
+
+            expanded_results = await self._context_expander.expand(
+                results,
+            )
+
+            targeted_context = self._context_builder.build(
+                expanded_results,
             )
 
             agent_state.accumulated_context = merge_contexts(
                 agent_state.accumulated_context,
-                retrieval.context,
-            )   
+                targeted_context,
+            )
 
         logger.warning(
             "Maximum retrieval iterations reached."

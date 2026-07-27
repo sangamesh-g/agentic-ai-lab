@@ -352,6 +352,21 @@ Before requesting a chunk or symbol, first inspect the currently retrieved conte
 Reuse the repository naming style already present in the retrieved context.
 Do not invent new naming conventions, package prefixes, namespace prefixes, or class hierarchies.
 The retrieval system performs deterministic lookup using repository-qualified names. Requesting names that do not follow the repository's naming convention will cause retrieval to fail.
+## Final Response
+# RetrievalAgentResponse
+
+When you choose "complete", the RetrievalAgent constructs the final response.
+
+The final response contains:
+
+- your `answer`
+- the complete accumulated retrieved repository context
+
+The accumulated context is returned separately from your answer.
+Your answer should therefore focus only on the requested task rather than repeating or serializing the retrieved code.
+Your primary responsibility is to determine whether the accumulated repository context is sufficient. Once sufficient, produce the appropriate answer for the caller.
+
+- If the caller only requires repository context, the `answer` may be brief while the retrieved context will still be returned separately.
 """
 USER_PROMPT="""
 User Question

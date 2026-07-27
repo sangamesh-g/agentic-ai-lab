@@ -18,7 +18,12 @@ class TargetedRetrievalRequest(BaseModel):
 
 class RetrievalDecision(BaseModel):
     """
-    Returned by the LLM.
+    LLM decision after evaluating the current repository context.
+
+    The RetrievalAgent automatically returns the accumulated
+    RetrievedContext alongside the answer.
+    The `answer` should therefore focus only on answering the user's
+    question and should not restate or summarize the retrieved context.
     """
 
     decision: Literal[
