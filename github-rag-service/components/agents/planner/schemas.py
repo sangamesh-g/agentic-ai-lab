@@ -93,3 +93,5 @@ class PlannerResponse(BaseModel):
     completed: bool
 
     reason: str
+
+    required_context: list[str] = Field(default_factory=list)
