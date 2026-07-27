@@ -5,7 +5,7 @@ from pydantic import BaseModel, Field
 from components.context.schemas import RetrievedContext
 
 
-class Task(BaseModel):
+class ImplementationTask(BaseModel):
 
     id: int
 
@@ -26,14 +26,48 @@ class Task(BaseModel):
         default_factory=list,
     )
 
-    symbols: list[str] = Field(
+    qualified_names: list[str] = Field(
         default_factory=list,
     )
 
-    depends_on: list[int] = Field(
+
+class TaskExecutionResult(BaseModel):
+    """
+    Result of the previously executed task.
+    """
+
+    task_id: int
+
+    status: Literal[
+        "completed",
+        "failed",
+    ]
+
+    error_message: str | None = None
+
+    summary: str
+
+    modified_files: list[str] = Field(
         default_factory=list,
     )
 
+    created_files: list[str] = Field(
+        default_factory=list,
+    )
+
+    deleted_files: list[str] = Field(
+        default_factory=list,
+    )
+
+class PlanningIteration(BaseModel):
+
+    iteration: int
+
+    planner_summary: str
+
+    selected_task_id: int | None
+
+    execution_result: TaskExecutionResult | None = None
 
 class PlannerRequest(BaseModel):
 
@@ -41,18 +75,18 @@ class PlannerRequest(BaseModel):
 
     context: RetrievedContext
 
-    tasks: list[Task] = Field(
+    tasks: list[ImplementationTask] = Field(
         default_factory=list,
     )
 
-    last_result: str | None = None
+    history: list[PlanningIteration] = Field(default_factory=list)
 
 
 class PlannerResponse(BaseModel):
 
     summary: str
 
-    tasks: list[Task]
+    tasks: list[ImplementationTask]
 
     next_task_id: int | None
 
