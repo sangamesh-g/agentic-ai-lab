@@ -12,6 +12,7 @@ from core.cache import Cache
 from db.session import engine
 from pathlib import Path
 from core.llm import LLMService
+from core.fakellm import FakeLLM
 
 # The key is that app.state already exists inside FastAPI—you don't create or assign it yourself.
 
@@ -44,7 +45,10 @@ async def lifespan(app: FastAPI):
             exist_ok=True,
         )
 
-        state.llm = LLMService()
+        if settings.fake_llm:
+            state.llm = FakeLLM()
+        else:
+            state.llm = LLMService()
         state.embedding_model = await load_embedding_model()
         state.cross_encoder_model = await load_cross_encoder_model()
 

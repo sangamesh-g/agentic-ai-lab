@@ -58,24 +58,6 @@ class LLMService:
                 "Streaming is not supported with structured output."
             )
 
-        if settings.fake_llm:
-
-            response = await state.cache.get_fake_llm(
-                messages,
-                self.model,
-            )
-
-            if response:
-
-                if response_model is not None:
-                    return response_model.model_validate_json(response)
-
-                return response
-
-            logger.warning(
-                "Fake LLM response not found in cache."
-            )
-
         response = await state.cache.get_llm(
             messages,
             self.model,

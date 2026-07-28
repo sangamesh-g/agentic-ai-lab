@@ -36,7 +36,7 @@ class RetrievalAgent(BaseAgent):
         self._retrieval = retrieval_service
         self._chunk_tool = create_chunk_retrieval_tool(db)
         self._symbol_tool = create_symbol_retrieval_tool(db)
-        self._context_expander = ContextExpander()
+        self._context_expander = ContextExpander(db)
         self._context_builder = ContextBuilder()
         self._llm = llm
 
