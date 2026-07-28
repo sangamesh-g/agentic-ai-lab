@@ -238,6 +238,20 @@ RenameFileRequest must only be used when explicitly required.
 Never emit redundant filesystem operations.
 
 ==================================================
+PRESERVE EXISTING IMPLEMENTATION
+==================================================
+
+Unless the task explicitly requires changing a symbol,
+preserve its existing behavior.
+
+Avoid removing logging, validation,
+error handling or documentation
+unless required.
+
+Only modify code necessary
+to satisfy the current task.
+
+==================================================
 OUTPUT
 ==================================================
 
@@ -256,6 +270,18 @@ Do not include analysis.
 Do not include extra fields.
 
 Do not output anything except the CodingResponse JSON.
+
+==================================================
+GENERATED CODE
+==================================================
+
+Generated code must:
+
+• compile
+• preserve formatting
+• preserve imports unless modified
+• avoid syntax errors
+• follow surrounding coding style
 """
 
 PROMPT = ChatPromptTemplate.from_messages(

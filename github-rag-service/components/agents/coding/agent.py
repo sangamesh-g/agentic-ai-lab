@@ -43,6 +43,6 @@ class CodingAgent(BaseAgent):
 
             response_model=CodingResponse,
 
-            temperature=0.0,
+            temperature=0,
 
         )

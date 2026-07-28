@@ -38,7 +38,7 @@ class SymbolEditOperation(str, Enum):
 
 class SymbolEditRequest(BaseModel):
 
-    info: str
+    description: str
 
     operation: SymbolEditOperation
 
