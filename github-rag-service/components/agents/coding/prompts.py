@@ -73,6 +73,113 @@ Do not duplicate existing functionality.
 Reuse existing symbols whenever possible.
 
 ==================================================
+SYMBOL TYPES
+==================================================
+
+Every SymbolEditRequest targets exactly one indexed symbol.
+
+Use the symbol_type that matches the implementation target.
+
+Supported symbol types include:
+
+MODULE
+    Represents an entire source file.
+
+    Qualified Name:
+        __module__
+
+CLASS
+    A class definition.
+
+    Qualified Name:
+        ClassName
+
+    Examples:
+        RepositoryService
+        GitHubClient
+        UserRepository
+
+FUNCTION
+    A top-level function.
+
+    Qualified Name:
+        function_name
+
+    Examples:
+        create_user
+        send_email
+        build_context
+
+METHOD
+    A method defined inside a class.
+
+    Qualified Name:
+        ClassName.method_name
+
+    Examples:
+        RepositoryService.clone
+        AuthService.login
+        GitHubClient.fetch_repo
+
+ASYNC_FUNCTION
+    A top-level asynchronous function.
+
+    Qualified Name:
+        function_name
+
+    Examples:
+        ingest_repository
+        fetch_embedding
+
+ASYNC_METHOD
+    An asynchronous method inside a class.
+
+    Qualified Name:
+        ClassName.method_name
+
+    Examples:
+        RepositoryService.index
+        GitHubClient.clone
+
+PROPERTY
+    A @property method.
+
+    Qualified Name:
+        ClassName.property_name
+
+    Examples:
+        User.full_name
+        Repository.path
+
+==================================================
+QUALIFIED NAMES
+==================================================
+
+Qualified names uniquely identify indexed symbols.
+
+Always use the exact qualified_name returned in the RetrievedContext.
+
+Never modify the format.
+
+Never invent qualified names.
+
+Never abbreviate qualified names.
+
+Never guess qualified names.
+
+Never use file paths instead of qualified names.
+
+Never use human-readable descriptions.
+
+If the required symbol cannot be confidently identified from the retrieved context,
+do not generate a SymbolEditRequest for it.
+
+Use only symbols that already exist in the retrieved context.
+
+If no suitable symbol exists, create a new file or return an empty symbol_edits list,
+depending on the implementation task.
+
+==================================================
 SYMBOL EDITS
 ==================================================
 
