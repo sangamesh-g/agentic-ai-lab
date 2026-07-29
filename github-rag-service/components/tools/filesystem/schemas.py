@@ -1,13 +1,17 @@
 from pydantic import BaseModel
 
 
-class FileRequest(BaseModel):
+class ReadFileRequest(BaseModel):
     path: str
 
 
 class CreateFileRequest(BaseModel):
     path: str
     content: str
+
+
+class DeleteFileRequest(BaseModel):
+    path: str
 
 
 class RenameFileRequest(BaseModel):

@@ -2,7 +2,7 @@ from tree_sitter import Language
 from tree_sitter import Parser
 from tree_sitter_python import language as python_language
 
-from domain.parsing.parsers.python import PythonParser
+from domain.parsing.parsers.chunking.python import PythonParser
 
 
 class ParsingService:
