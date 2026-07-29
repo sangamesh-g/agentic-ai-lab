@@ -12,7 +12,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from db.models import Chunk
 from db.models import Document
 from db.models import Symbol
-from domain.search.schemas import SymbolLookupRequest
+from components.tools.retrieval.schemas import SymbolLookupRequest
 
 class SymbolSearchRepository:
 

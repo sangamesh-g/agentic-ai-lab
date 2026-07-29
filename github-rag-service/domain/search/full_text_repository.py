@@ -3,7 +3,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from db.models import Chunk
 from db.models import Document
-from domain.search.schemas import ChunkLookupRequest
+from components.tools.retrieval.schemas import ChunkLookupRequest
 
 class FullTextSearchRepository:
 

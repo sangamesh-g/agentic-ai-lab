@@ -4,7 +4,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from components.retrieval.schemas import SearchResult
 from components.utils.SearchResultMapper import to_search_results
 from domain.search.full_text_repository import FullTextSearchRepository
-from domain.search.schemas import ChunkLookupRequest
+from components.tools.retrieval.schemas import ChunkLookupRequest
 
 def create_chunk_retrieval_tool(
     db: AsyncSession,
@@ -19,7 +19,7 @@ def create_chunk_retrieval_tool(
     ) -> list[SearchResult]:
         """
         Retrieve implementation code chunks.(class,functions,class methods,module,global)
-    
+
         Use when additional code context is needed. Supports lookup by id,
         qualified name, file path, or qualified name within a file.
         """

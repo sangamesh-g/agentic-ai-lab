@@ -4,7 +4,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from components.retrieval.schemas import SearchResult
 from components.utils.SearchResultMapper import to_search_results
 from domain.search.symbol_repository import SymbolSearchRepository
-from domain.search.schemas import SymbolLookupRequest
+from components.tools.retrieval.schemas import SymbolLookupRequest
 
 def create_symbol_retrieval_tool(
     db: AsyncSession,
