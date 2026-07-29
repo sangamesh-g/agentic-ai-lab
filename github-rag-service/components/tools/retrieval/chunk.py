@@ -26,7 +26,7 @@ def create_chunk_retrieval_tool(
 
         rows = await repository.search_chunks(
             repository_id=repository_id,
-            qualified_names=[chunk.qualified_name for chunk in chunks],
+            requests=chunks,
         )
 
         return to_search_results(rows)

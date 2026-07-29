@@ -13,7 +13,7 @@ from components.context.builder import ContextBuilder
 from components.context.expander import ContextExpander
 from components.retrieval.schemas import RetrievalRequest, SearchResult
 from components.retrieval.service import RetrievalService
-from components.tools.context.manager import create_context_manager_tool
+from components.tools.context.context_manager import create_context_manager_tool
 from components.tools.retrieval.chunk import create_chunk_retrieval_tool
 from components.tools.retrieval.symbol import create_symbol_retrieval_tool
 from components.utils.context import merge_contexts

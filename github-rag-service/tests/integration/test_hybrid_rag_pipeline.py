@@ -3,22 +3,19 @@ import logging
 
 import pytest
 
-from pipelines.hybrid.pipeline import HybridPipeline
 from core.state import state
 from db.session import get_db
+from pipelines.hybrid.pipeline import HybridPipeline
+from tests.conftest import question_project_roles
 
 logger = logging.getLogger(__name__)
 
-QUESTION = (
-    "tell me all the roles in the project, "
-    "how universities are created, "
-    "who manages ambassadors"
-)
+QUESTION = question_project_roles()
 
 
 @pytest.mark.integration
 @pytest.mark.asyncio
-async def test_hybrid_pipeline(test_app):
+async def test_hybrid_pipeline():
 
     logger.info("=" * 100)
     logger.info("Starting Hybrid Pipeline Integration Test")
@@ -58,3 +55,5 @@ async def test_hybrid_pipeline(test_app):
         assert len(response.context.chunks) > 0
 
         logger.info("Hybrid Pipeline integration test passed.")
+
+        break

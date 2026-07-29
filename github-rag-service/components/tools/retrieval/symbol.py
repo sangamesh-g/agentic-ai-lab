@@ -28,7 +28,7 @@ def create_symbol_retrieval_tool(
 
         rows = await repository.search_symbols(
             repository_id=repository_id,
-            names=symbols,
+            requests=symbols,
         )
 
         return to_search_results(rows)
