@@ -3,6 +3,7 @@ from sqlalchemy import (
     desc,
     literal,
     or_,
+    and_,
     select,
 )
 
@@ -11,7 +12,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from db.models import Chunk
 from db.models import Document
 from db.models import Symbol
-
+from domain.search.schemas import SymbolLookupRequest
 
 class SymbolSearchRepository:
 
@@ -185,40 +186,57 @@ class SymbolSearchRepository:
 
         return result.all()
 
+
     async def search_symbols(
         self,
         repository_id: int,
-        names: list[str],
+        requests: list[SymbolLookupRequest],
     ):
         """
-        Retrieve chunks containing the requested symbols.
+        Retrieve chunks containing the requested symbols,
+        optionally constrained to a specific file.
         """
 
-        if not names:
+        if not requests:
             return []
+
+        request_condition = []
+        
+        for request in requests:
+            conditions = []
+
+            if request.id is not None:
+                conditions.append(
+                    Chunk.id == request.id
+                )
+
+            if request.qualified_name:
+                conditions.append(
+                    Chunk.qualified_name == request.qualified_name
+                )
+
+            if request.file_path:
+                conditions.append(
+                    Document.file_path == request.file_path
+                )
+
+            request_condition.append(
+                and_(*conditions)
+            )
+
 
         result = await self.db.execute(
 
             select(
-
                 Chunk.id.label("chunk_id"),
-
                 Chunk.repository_id,
-
                 Chunk.document_id,
-
                 Chunk.content,
-
                 Chunk.chunk_type,
-
                 Chunk.qualified_name,
-
                 Chunk.start_line,
-
                 Chunk.end_line,
-
                 Document.file_path,
-
             )
 
             .join(
@@ -236,7 +254,7 @@ class SymbolSearchRepository:
             )
 
             .where(
-                Symbol.name.in_(names),
+                or_(*conditions),
             )
 
             .distinct(

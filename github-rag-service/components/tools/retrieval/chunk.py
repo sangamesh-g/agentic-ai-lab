@@ -4,7 +4,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from components.retrieval.schemas import SearchResult
 from components.utils.SearchResultMapper import to_search_results
 from domain.search.full_text_repository import FullTextSearchRepository
-
+from domain.search.schemas import ChunkLookupRequest
 
 def create_chunk_retrieval_tool(
     db: AsyncSession,
@@ -15,15 +15,18 @@ def create_chunk_retrieval_tool(
     @tool
     async def chunk_retrieval(
         repository_id: int,
-        chunks: list[str],
+        chunks: list[ChunkLookupRequest],
     ) -> list[SearchResult]:
         """
-        Retrieve code chunks by qualified names.
+        Retrieve implementation code chunks.(class,functions,class methods,module,global)
+    
+        Use when additional code context is needed. Supports lookup by id,
+        qualified name, file path, or qualified name within a file.
         """
 
         rows = await repository.search_chunks(
             repository_id=repository_id,
-            qualified_names=chunks,
+            qualified_names=[chunk.qualified_name for chunk in chunks],
         )
 
         return to_search_results(rows)

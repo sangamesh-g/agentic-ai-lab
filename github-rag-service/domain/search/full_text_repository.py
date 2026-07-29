@@ -1,9 +1,9 @@
-from sqlalchemy import func, select
+from sqlalchemy import func, select , and_, or_
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from db.models import Chunk
 from db.models import Document
-
+from domain.search.schemas import ChunkLookupRequest
 
 class FullTextSearchRepository:
 
@@ -80,17 +80,42 @@ class FullTextSearchRepository:
 
         return result.all()
 
+
     async def search_chunks(
         self,
         repository_id: int,
-        qualified_names: list[str],
+        requests: list[ChunkLookupRequest],
     ):
         """
-        Retrieve chunks by qualified names returned by the agent.
+        Retrieve chunks by qualified names, optionally constrained to a file.
         """
 
-        if not qualified_names:
+        if not requests:
             return []
+
+        request_condition = []
+
+        for request in requests:
+            conditions = []
+
+            if request.id is not None:
+                conditions.append(
+                    Chunk.id == request.id
+                )
+
+            if request.qualified_name:
+                conditions.append(
+                    Chunk.qualified_name == request.qualified_name
+                )
+
+            if request.file_path:
+                conditions.append(
+                    Document.file_path == request.file_path
+                )
+
+            request_condition.append(
+                and_(*conditions)
+            )
 
         result = await self.db.execute(
 
@@ -116,7 +141,7 @@ class FullTextSearchRepository:
             )
 
             .where(
-                Chunk.qualified_name.in_(qualified_names),
+                or_(*request_condition),
             )
 
         )
