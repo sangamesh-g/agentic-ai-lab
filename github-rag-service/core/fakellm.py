@@ -23,6 +23,10 @@ class FakeLLM:
     ):
         self._real_llm = LLMService()
 
+        self.provider =self._real_llm.provider
+        self.model =self._real_llm.model
+        self.client =self._real_llm.client
+
         with open(response_file, "r", encoding="utf-8") as f:
             self._responses: dict[str, dict] = json.load(f)
 

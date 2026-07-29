@@ -25,7 +25,7 @@ REQUEST = {
 
 
 @pytest.mark.integration
-def test_agentic_rag(client):
+def test_agentic_rag():
 
     logger.info("=" * 100)
     logger.info("Starting Agentic RAG Integration Test(API)")
@@ -36,13 +36,14 @@ def test_agentic_rag(client):
     logger.info("Sending Request")
     logger.info(json.dumps(REQUEST, indent=2))
 
-    response = client.post(
-        "/rag/agentic",
-        json=REQUEST,
-        headers={
-        "Authorization": f"Bearer {ACCESS_TOKEN}"
-    },
-    )
+    with TestClient(app) as client:
+        response = client.post(
+            "/rag/agentic",
+            json=REQUEST,
+            headers={
+            "Authorization": f"Bearer {ACCESS_TOKEN}"
+        },
+        )
 
     logger.info("-" * 100)
     logger.info("Status Code : %s", response.status_code)

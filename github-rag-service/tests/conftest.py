@@ -4,7 +4,7 @@ from asgi_lifespan import LifespanManager
 from main import app
 from core.state import state
 
-@pytest_asyncio.fixture(scope="function")
+@pytest_asyncio.fixture(scope="session")
 async def test_app():
     async with LifespanManager(app):
         yield app
@@ -15,14 +15,13 @@ async def test_app():
 # this is like running the lifespan in a process and from there access all the required objects etc...(even while startup,only lifespan is executed and those objects are used)
 
 
-from fastapi.testclient import TestClient
 import pytest
 
-@pytest.fixture(scope="session")
-def client():
+# @pytest.fixture(scope="session")
+# def client():
 
-    with TestClient(app) as client:
-        yield client
+#     with TestClient(app) as client:
+#         yield client
 
 
 def question_project_roles() -> str:

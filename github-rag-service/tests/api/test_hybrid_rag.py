@@ -22,41 +22,41 @@ REQUEST = {
 
 
 @pytest.mark.integration
-def test_hybrid_rag_api(client):
+def test_hybrid_rag_api():
 
     logger.info("=" * 100)
     logger.info("Starting Hybrid RAG API Integration Test")
     logger.info("=" * 100)
 
-    # with TestClient(app) as client:
+    with TestClient(app) as client:
 
-    logger.info("Request")
-    logger.info(json.dumps(REQUEST, indent=2))
+        logger.info("Request")
+        logger.info(json.dumps(REQUEST, indent=2))
 
-    response = client.post(
-        "/rag/hybrid",
-        json=REQUEST,
-        headers={
-            "Authorization": f"Bearer {ACCESS_TOKEN}"
-        },
-    )
+        response = client.post(
+            "/rag/hybrid",
+            json=REQUEST,
+            headers={
+                "Authorization": f"Bearer {ACCESS_TOKEN}"
+            },
+        )
 
-    logger.info("-" * 100)
-    logger.info("Status Code: %s", response.status_code)
+        logger.info("-" * 100)
+        logger.info("Status Code: %s", response.status_code)
 
-    try:
-        body = response.json()
+        try:
+            body = response.json()
 
-        logger.info("Response")
-        logger.info(json.dumps(body, indent=2))
+            logger.info("Response")
+            logger.info(json.dumps(body, indent=2))
 
-    except Exception:
-        logger.exception("Unable to parse response")
-        body = None
+        except Exception:
+            logger.exception("Unable to parse response")
+            body = None
 
-    assert response.status_code == 200
-    assert body is not None
-    assert body["answer"]
-    assert body["response_time"] > 0
+        assert response.status_code == 200
+        assert body is not None
+        assert body["answer"]
+        assert body["response_time"] > 0
 
-    logger.info("Hybrid API integration test passed.")
+        logger.info("Hybrid API integration test passed.")
