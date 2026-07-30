@@ -23,19 +23,18 @@ def create_edit_symbols_tool(
         All edits are applied atomically.
         The file is written only if every edit succeeds.
 
-        Code must be provided exactly as it should appear in the file.(mainly Indentation)
+        Provide code exactly as it should appear in the final file.
 
+        Rules:
         - REPLACE: Provide the complete replacement symbol.
         - INSERT_BEFORE: Provide the complete declaration to insert.
-        - APPEND_CHILD: Provide the complete child declaration.even if appending a function in class,give me the code with indentation from line 1.
+        - APPEND_CHILD: Provide the complete child declaration exactly as it should appear inside the parent. Include any required indentation.
 
         Do not use placeholders or partial snippets.
-        Preserve the desired formatting, indentation, blank lines, decorators,
-        and comments. The editor writes the code exactly as provided and does not
-        reformat or auto-indent it.
-        ...
-        The editor writes the code exactly as provided and does not reformat,
-        auto-indent, or modify the generated code.
+        Do not omit decorators, comments, blank lines, or formatting.
+
+        The editor writes the code exactly as provided.
+        It does not reformat, auto-indent, or modify the generated code.mainly in appending methods to class(give indentation from starting)
         """
 
         path = Path(request.path)

@@ -41,13 +41,13 @@ async def test_hybrid_pipeline():
         logger.info("Pipeline Response")
         logger.info("=" * 100)
 
-        logger.info(
-            json.dumps(
-                response.model_dump(),
-                indent=2,
-                default=str,
-            )
-        )
+        # logger.info(
+        #     json.dumps(
+        #         response.model_dump(),
+        #         indent=2,
+        #         default=str,
+        #     )
+        # )
 
         assert response is not None
         assert response.answer
