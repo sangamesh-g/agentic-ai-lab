@@ -1,6 +1,6 @@
 from enum import Enum
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, model_validator
 
 class SymbolType(str, Enum):
     MODULE = "module"
@@ -44,6 +44,12 @@ class SymbolEdit(BaseModel):
     qualified_name: str | None = None
 
     code: str | None = None
+
+    @model_validator(mode="after")
+    def validate(self):
+        if self.operation != SymbolOperation.APPEND and not self.qualified_name:
+            raise ValueError("qualified_name is required.")
+        return self
 
 
 class EditSymbolsRequest(BaseModel):

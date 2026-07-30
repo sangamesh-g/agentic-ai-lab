@@ -18,7 +18,7 @@ def create_read_symbols_tool(
         request: ReadSymbolsRequest,
     ) -> list[SymbolInfo]:
         """
-Read one or more symbols from a source file.
+        Read one or more symbols from a source file.
 
         Symbols are identified by their qualified names.
         Returns the complete source for each requested symbol.
