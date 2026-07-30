@@ -84,57 +84,64 @@ class RetrievalAgent(BaseAgent):
 
         llm = self._llm.client.bind_tools(tools)
 
+        messages = build_prompt(
+            question=state.question,
+            existing_context=state.accumulated_context,
+            iteration=1,
+            max_iterations=state.max_iterations,
+        )
+
         while state.iteration < state.max_iterations:
 
             state.iteration += 1
 
-            messages = build_prompt(
-                question=state.question,
-                existing_context=state.accumulated_context,
-                iteration=state.iteration,
-                max_iterations=state.max_iterations,
+            ai: AIMessage = await llm.ainvoke(messages)
+
+            logger.info(
+                "Iteration %d | content=%r tool_calls=%s",
+                state.iteration,
+                ai.content,
+                bool(ai.tool_calls),
             )
 
-            ai: AIMessage = await llm.ainvoke(messages)
+            messages.append(ai)
 
             if not ai.tool_calls:
 
                 return RetrievalAgentResponse(
-                    answer=ai.content,
+                    answer=ai.content or "",
                     context=state.accumulated_context,
                     iteration=state.iteration,
                 )
-
-            messages.append(ai)
 
             for tool_call in ai.tool_calls:
 
                 tool = tool_map[tool_call["name"]]
 
-                result = await tool.ainvoke(tool_call["args"])
+                result = await tool.ainvoke(
+                    tool_call["args"],
+                )
 
-                if isinstance(result, list) and result:
+                if (
+                    isinstance(result, list)
+                    and result
+                    and isinstance(result[0], SearchResult)
+                ):
 
-                    if isinstance(result[0], SearchResult):
+                    expanded = await self._context_expander.expand(
+                        result,
+                    )
 
-                        expanded = await self._context_expander.expand(
-                            result,
-                        )
+                    targeted_context = self._context_builder.build(
+                        expanded,
+                    )
 
-                        targeted_context = self._context_builder.build(
-                            expanded,
-                        )
+                    state.accumulated_context = merge_contexts(
+                        state.accumulated_context,
+                        targeted_context,
+                    )
 
-                        state.accumulated_context = merge_contexts(
-                            state.accumulated_context,
-                            targeted_context,
-                        )
-
-                        tool_result = targeted_context.model_dump()
-
-                    else:
-
-                        tool_result = result
+                    tool_result = targeted_context.model_dump()
 
                 else:
 
