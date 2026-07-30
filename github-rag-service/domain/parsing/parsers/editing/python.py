@@ -8,7 +8,7 @@ from components.tools.code.schemas import (
     SymbolType,
 )
 from domain.parsing.parsers.editing.schemas import EditOperation
-from textwrap import indent
+from textwrap import indent,dedent
 
 
 class PythonCodeParser(BaseCodeParser):
@@ -28,7 +28,20 @@ class PythonCodeParser(BaseCodeParser):
             source.encode("utf-8"),
         )
 
-        results: list[SymbolInfo] = []
+        results = [
+            SymbolInfo(
+                qualified_name="__module__",
+                symbol_type=SymbolType.MODULE,
+                start_byte=0,
+                end_byte=len(source),
+                body_start_byte=0,
+                body_end_byte=len(source),
+                start_line=1,
+                end_line=len(source.splitlines()),
+                source=source,
+                indentation="",
+            )
+        ]
 
         self._walk(
             source=source,
@@ -202,14 +215,17 @@ class PythonCodeParser(BaseCodeParser):
             else name
         )
 
+        body = node.child_by_field_name("body")
+
         results.append(
             self._create_symbol(
-                source,
-                node,
-                qualified,
-                SymbolType.CLASS,
-            )
+            source,
+            node,
+            qualified,
+            SymbolType.CLASS,
+            body,
         )
+    )
 
         body = node.child_by_field_name("body")
 
@@ -301,6 +317,7 @@ class PythonCodeParser(BaseCodeParser):
         node: Node,
         qualified_name: str,
         symbol_type: SymbolType,
+        body: Node | None = None,
     ) -> SymbolInfo:
 
         return SymbolInfo(
@@ -308,11 +325,11 @@ class PythonCodeParser(BaseCodeParser):
             symbol_type=symbol_type,
             start_byte=node.start_byte,
             end_byte=node.end_byte,
+            body_start_byte=body.start_byte if body else None,
+            body_end_byte=body.end_byte if body else None,
             start_line=node.start_point[0] + 1,
             end_line=node.end_point[0] + 1,
-            source=source[
-                node.start_byte:node.end_byte
-            ],
+            source=source[node.start_byte:node.end_byte],
         )
 
     def _validate(
@@ -405,21 +422,17 @@ class PythonCodeParser(BaseCodeParser):
         symbol: SymbolInfo,
     ) -> int:
 
-        return symbol.end_byte - 1
+        if symbol.symbol_type == SymbolType.MODULE:
+            return symbol.body_end_byte
 
-    def _indent_child(
-        self,
-        source: str,
-        symbol: SymbolInfo,
-        code: str,
-    ) -> str:
+        if symbol.body_end_byte is None:
+            raise ValueError(
+                "Symbol has no body."
+            )
 
-        indentation = " " * 4
+        return symbol.body_end_byte
 
-        return indent(
-            code.strip(),
-            indentation,
-        )
+
 
     # APPEND_CHILD("__module__") appends a top-level class/function/constant.
     def _append_child_operation(
@@ -434,6 +447,14 @@ class PythonCodeParser(BaseCodeParser):
             edit.qualified_name,
         )
 
+        if symbol.symbol_type not in (
+            SymbolType.MODULE,
+            SymbolType.CLASS,
+        ):
+            raise ValueError(
+                "APPEND_CHILD only supports module or class symbols."
+            )
+
         code = edit.code or ""
 
         if not code:
@@ -446,21 +467,13 @@ class PythonCodeParser(BaseCodeParser):
             symbol,
         )
 
-        replacement = (
-            "\n\n"
-            + self._indent_child(
-                source,
-                symbol,
-                code,
-            )
-        )
-
         return EditOperation(
             start_byte=start,
             end_byte=start,
-            replacement=replacement,
+            replacement="\n\n" + code.strip(),
             qualified_name=symbol.qualified_name,
         )
+
 
     def _insert_before_operation(
         self,

@@ -25,11 +25,16 @@ class SymbolInfo(BaseModel):
     start_byte: int
     end_byte: int
 
+    body_start_byte: int | None = None
+    body_end_byte: int | None = None
+
     start_line: int
     end_line: int
 
     source: str
     children: list[str] = Field(default_factory=list)
+
+    indentation: str = ""
 
 
 class ReadSymbolsRequest(BaseModel):
