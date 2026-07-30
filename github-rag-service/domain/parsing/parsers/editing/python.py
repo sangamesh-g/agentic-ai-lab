@@ -8,6 +8,8 @@ from components.tools.code.schemas import (
     SymbolType,
 )
 from domain.parsing.parsers.editing.schemas import EditOperation
+from textwrap import indent
+
 
 class PythonCodeParser(BaseCodeParser):
 
@@ -80,6 +82,26 @@ class PythonCodeParser(BaseCodeParser):
 
                 operations.append(
                     self._delete_operation(
+                        lookup,
+                        edit,
+                    )
+                )
+
+            elif edit.operation == SymbolOperation.APPEND_CHILD:
+
+                operations.append(
+                    self._append_child_operation(
+                        source,
+                        lookup,
+                        edit,
+                    )
+                )
+
+            elif edit.operation == SymbolOperation.INSERT_BEFORE:
+
+                operations.append(
+                    self._insert_before_operation(
+                        source,
                         lookup,
                         edit,
                     )
@@ -317,19 +339,39 @@ class PythonCodeParser(BaseCodeParser):
             for symbol in self.list_symbols(source)
         }
 
+    def _get_symbol(
+        self,
+        lookup: dict[str, SymbolInfo],
+        qualified_name: str,
+    ) -> SymbolInfo:
+
+        symbol = lookup.get(
+            qualified_name,
+        )
+
+        if symbol is None:
+            raise ValueError(
+                f"Unknown symbol '{qualified_name}'."
+            )
+
+        return symbol
+
     def _replace_operation(
         self,
         lookup: dict[str, SymbolInfo],
         edit: SymbolEdit,
     ) -> EditOperation:
 
-        symbol = lookup.get(
+        symbol = self._get_symbol(
+            lookup,
             edit.qualified_name,
         )
 
-        if symbol is None:
+        code = edit.code or ""
+
+        if not code:
             raise ValueError(
-                f"Unknown symbol '{edit.qualified_name}'."
+                "REPLACE requires code."
             )
 
         return EditOperation(
@@ -345,14 +387,10 @@ class PythonCodeParser(BaseCodeParser):
         edit: SymbolEdit,
     ) -> EditOperation:
 
-        symbol = lookup.get(
+        symbol = self._get_symbol(
+            lookup,
             edit.qualified_name,
         )
-
-        if symbol is None:
-            raise ValueError(
-                f"Unknown symbol '{edit.qualified_name}'."
-            )
 
         return EditOperation(
             start_byte=symbol.start_byte,
@@ -360,3 +398,107 @@ class PythonCodeParser(BaseCodeParser):
             replacement="",
             qualified_name=symbol.qualified_name,
         )
+
+    def _child_append_offset(
+        self,
+        source: str,
+        symbol: SymbolInfo,
+    ) -> int:
+
+        return symbol.end_byte - 1
+
+    def _indent_child(
+        self,
+        source: str,
+        symbol: SymbolInfo,
+        code: str,
+    ) -> str:
+
+        indentation = " " * 4
+
+        return indent(
+            code.strip(),
+            indentation,
+        )
+
+    # APPEND_CHILD("__module__") appends a top-level class/function/constant.
+    def _append_child_operation(
+        self,
+        source: str,
+        lookup: dict[str, SymbolInfo],
+        edit: SymbolEdit,
+    ) -> EditOperation:
+
+        symbol = self._get_symbol(
+            lookup,
+            edit.qualified_name,
+        )
+
+        code = edit.code or ""
+
+        if not code:
+            raise ValueError(
+                "APPEND_CHILD requires code."
+            )
+
+        start = self._child_append_offset(
+            source,
+            symbol,
+        )
+
+        replacement = (
+            "\n\n"
+            + self._indent_child(
+                source,
+                symbol,
+                code,
+            )
+        )
+
+        return EditOperation(
+            start_byte=start,
+            end_byte=start,
+            replacement=replacement,
+            qualified_name=symbol.qualified_name,
+        )
+
+    def _insert_before_operation(
+        self,
+        source: str,
+        lookup: dict[str, SymbolInfo],
+        edit: SymbolEdit,
+    ) -> EditOperation:
+
+        symbol = self._get_symbol(
+            lookup,
+            edit.qualified_name,
+        )
+
+        code = edit.code or ""
+
+        if not code:
+            raise ValueError(
+                "INSERT_BEFORE requires code."
+            )
+
+        start = self._declaration_start(
+            source,
+            symbol,
+        )
+
+        return EditOperation(
+            start_byte=start,
+            end_byte=start,
+            replacement=code + "\n\n",
+            qualified_name=symbol.qualified_name,
+        )
+
+    def _declaration_start(
+        self,
+        source: str,
+        symbol: SymbolInfo,
+    ) -> int:
+
+        return symbol.start_byte
+
+    

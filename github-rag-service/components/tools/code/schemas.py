@@ -13,8 +13,7 @@ class SymbolOperation(str, Enum):
     REPLACE = "replace"
     DELETE = "delete"
     INSERT_BEFORE = "insert_before"
-    INSERT_AFTER = "insert_after"
-    APPEND = "append"
+    APPEND_CHILD = "append_child"
 
 
 class SymbolInfo(BaseModel):
