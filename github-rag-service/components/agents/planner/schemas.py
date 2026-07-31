@@ -59,15 +59,21 @@ class TaskExecutionResult(BaseModel):
         default_factory=list,
     )
 
+
 class PlanningIteration(BaseModel):
 
     iteration: int
 
     planner_summary: str
 
-    selected_task_id: int | None
+    selected_task_id: int |None
 
     execution_result: TaskExecutionResult | None = None
+
+    tasks: list[ImplementationTask] = Field(
+        default_factory=list,
+    )
+
 
 class PlannerRequest(BaseModel):
 
@@ -79,7 +85,9 @@ class PlannerRequest(BaseModel):
         default_factory=list,
     )
 
-    history: list[PlanningIteration] = Field(default_factory=list)
+    history: list[PlanningIteration] = Field(
+        default_factory=list,
+    )
 
 
 class PlannerResponse(BaseModel):
@@ -94,4 +102,6 @@ class PlannerResponse(BaseModel):
 
     reason: str
 
-    required_context: list[str] = Field(default_factory=list)
+    required_context: list[str] = Field(
+        default_factory=list,
+    )

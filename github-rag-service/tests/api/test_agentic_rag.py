@@ -35,7 +35,7 @@ async def test_agentic_rag(client, auth_headers):
     logger.info("Status Code: %s", response.status_code)
 
     body = response.json()
-    logger.info("Response Body:\n %s", body)
+    # logger.info("Response Body:\n %s", body)
 
     assert response.status_code == 200
     assert body is not None

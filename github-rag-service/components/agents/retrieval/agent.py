@@ -16,6 +16,7 @@ from components.retrieval.service import RetrievalService
 from components.tools.context.context_manager import create_context_manager_tool
 from components.tools.retrieval.chunk import create_chunk_retrieval_tool
 from components.tools.retrieval.symbol import create_symbol_retrieval_tool
+
 from components.utils.context import merge_contexts
 from core.llm import LLMService
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -91,7 +92,7 @@ class RetrievalAgent(BaseAgent):
             max_iterations=state.max_iterations,
         )
 
-        while state.iteration < state.max_iterations:
+        while state.iteration <= state.max_iterations:
 
             state.iteration += 1
 

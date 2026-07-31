@@ -151,6 +151,9 @@ When this is the final retrieval iteration:
 - Do not request additional retrieval.
 - Answer using the available repository context.
 - Clearly mention any information that could not be found.
+
+Note
+- Remember that Retrieval of chunks and symbols(from retrieval tools) return u the chunks which are not updated....they are indexed before.all the changes we wrote are in files,so read them through filesystem and code tools to get real data.they are pushed into different branch and unitl the owner merge them and update the repo through the endpoint,database chunks and symbols wont be updated.
 """.strip()
 
 USER_PROMPT = """

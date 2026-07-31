@@ -226,3 +226,4 @@ __marimo__/
 *.jsonl
 *.zip
 github-rag-service/models/*
+github-rag-service/tests/tools/*

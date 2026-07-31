@@ -43,7 +43,7 @@ def create_context_manager_tool(
                 context.chunks = [
                     chunk
                     for chunk in context.chunks
-                    if chunk.chunk_id not in edit.chunk_id
+                    if chunk.chunk_id not in edit.chunk_ids
                 ]
                 continue
 
@@ -52,7 +52,7 @@ def create_context_manager_tool(
                 context.chunks = [
                     chunk
                     for chunk in context.chunks
-                    if chunk.chunk_id not in edit.chunk_id
+                    if chunk.chunk_id not in edit.chunk_ids
                 ]
 
                 context.chunks.extend(edit.chunks.chunks)

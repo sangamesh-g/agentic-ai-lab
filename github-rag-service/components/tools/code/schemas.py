@@ -51,7 +51,7 @@ class SymbolEdit(BaseModel):
 
     @model_validator(mode="after")
     def validate(self):
-        if self.operation != SymbolOperation.APPEND and not self.qualified_name:
+        if self.operation != SymbolOperation.APPEND_CHILD and not self.qualified_name:
             raise ValueError("qualified_name is required.")
         return self
 
