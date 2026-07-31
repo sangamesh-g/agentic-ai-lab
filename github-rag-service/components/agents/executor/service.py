@@ -196,13 +196,13 @@ class ExecutorService:
 
         for file_path, edits in edits_by_file.items():
 
+            edit_request = EditSymbolsRequest(
+                path=file_path,
+                edits=edits,
+            )
+
             result = await self._edit_symbols.ainvoke(
-
-                EditSymbolsRequest(
-                    path=file_path,
-                    edits=edits,
-                )
-
+                edit_request
             )
 
             if result.success:
@@ -213,18 +213,14 @@ class ExecutorService:
 
             else:
 
-                for edit in request.symbol_edits:
+                failed_operations.symbol_edits.append(
 
-                    if edit.file_path == file_path:
+                    FailedOperation(
+                        request=edit_request,
+                        error=result.message,
+                    )
 
-                        failed_operations.symbol_edits.append(
-
-                            FailedOperation(
-                                request=edit,
-                                error="\n".join(result.errors),
-                            )
-
-                        )
+                )
 
         success = len(failed_operations) == 0
 
