@@ -282,6 +282,13 @@ Generated code must:
 • preserve imports unless modified
 • avoid syntax errors
 • follow surrounding coding style
+
+
+────────────────────────────────────────
+Note
+────────────────────────────────────────
+- Remember that Retrieval of chunks and symbols(from retrieval tools) return u the chunks which are not updated....they are indexed before.all the changes we wrote are in files,so read them through filesystem and code tools to get real data.they are pushed into different branch and unitl the owner merge them and update the repo through the endpoint,database chunks and symbols wont be updated.
+
 """
 
 PROMPT = ChatPromptTemplate.from_messages(
