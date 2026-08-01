@@ -6,8 +6,6 @@ from git import Repo
 from git.objects.blob import Blob
 from git.objects.commit import Commit
 from git.objects.tree import Tree
-from git.diff import Diff
-from git.exc import InvalidGitRepositoryError, NoSuchPathError
 
 import gc
 import shutil
@@ -534,6 +532,37 @@ class GitService:
                     ),
             }
 
+    def _build_source_file(
+        self,
+        relative_path: str,
+    ) -> dict:
+
+        return {
+
+            "relative_path":
+                relative_path,
+
+            "blob_sha":
+                self.blob_sha(
+                    relative_path,
+                ),
+
+            "content":
+                self.read_file(
+                    relative_path,
+                ),
+
+            "size_bytes":
+                self.file_size(
+                    relative_path,
+                ),
+
+            "absolute_path":
+                self.absolute_path(
+                    relative_path,
+                ),
+        }
+
     # ----------------------------------------------------
     # Delete Clone
     # ----------------------------------------------------
@@ -562,4 +591,178 @@ class GitService:
         shutil.rmtree(
             clone_path,
             ignore_errors=False,
+        )
+
+
+    # ----------------------------------------------------
+    # PR Methods
+    # ----------------------------------------------------
+        
+    def current_branch(
+        self,
+    ) -> str:
+
+        return self.repo.active_branch.name
+
+    def branch_exists(
+        self,
+        branch: str,
+    ) -> bool:
+
+        return any(
+            head.name == branch
+            for head in self.repo.heads
+        )
+
+    def checkout(
+        self,
+        branch: str,
+    ):
+
+        if not self.branch_exists(branch):
+
+            raise ValueError(
+                f"Unknown branch '{branch}'."
+            )
+
+        self.repo.git.checkout(branch)
+
+        self._refresh()
+
+
+    def create_branch(
+        self,
+        branch: str,
+    ):
+
+        #
+        # Already exists
+        #
+
+        if self.branch_exists(branch):
+
+            raise ValueError(
+                f"Branch '{branch}' already exists."
+            )
+
+        self.repo.git.checkout(
+            "-b",
+            branch,
+        )
+
+        self._refresh()
+
+    def has_changes(
+        self,
+    ) -> bool:
+
+        return self.repo.is_dirty(
+            untracked_files=True,
+        )
+
+    def status(
+        self,
+    ) -> str:
+
+        return self.repo.git.status(
+            "--short",
+        )
+
+    def add_all(
+        self,
+    ):
+
+        self.repo.git.add(
+            "--all",
+        )
+
+    def create_commit(
+        self,
+        message: str,
+    ):
+
+        self.repo.index.commit(
+            message,
+        )
+
+        self._refresh()
+
+    def commit_all(
+        self,
+        message: str,
+    ) -> bool:
+
+        self.add_all()
+
+        if not self.has_changes():
+
+            return False
+
+        self.create_commit(
+            message,
+        )
+
+        return True
+
+    def push(
+        self,
+        branch: str,
+    ):
+
+        if (
+            self.repo.active_branch.tracking_branch()
+            is None
+        ):
+
+            self.repo.git.push(
+                "--set-upstream",
+                "origin",
+                branch,
+            )
+
+        else:
+
+            self.repo.git.push(
+                "origin",
+                branch,
+            )
+
+    def latest_commit_message(
+        self,
+    ) -> str:
+
+        return self.commit.message.strip()
+
+    def working_tree_changes(
+        self,
+    ) -> list[str]:
+
+        return (
+            self.repo.git.status(
+                "--porcelain"
+            )
+            .splitlines()
+        )
+
+    def untracked_files(
+        self,
+    ) -> list[str]:
+
+        return list(
+            self.repo.untracked_files
+        )
+
+    def delete_branch(
+        self,
+        branch: str,
+    ):
+
+        if self.current_branch() == branch:
+            raise ValueError(
+                "Cannot delete checked out branch."
+            )
+
+        self.repo.git.branch(
+            "-D",
+            branch,
         )
