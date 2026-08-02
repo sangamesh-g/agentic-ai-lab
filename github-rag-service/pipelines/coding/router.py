@@ -25,7 +25,7 @@ def approval_router(
     state: CodingGraphState,
 ) -> str:
 
-    if state["approved"]:
+    if state["approval"]["approved"]:
         return "executor"
 
     return "coding"

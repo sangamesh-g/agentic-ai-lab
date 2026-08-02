@@ -13,6 +13,7 @@ from db.session import engine
 from pathlib import Path
 from core.llm import LLMService
 from core.fakellm import FakeLLM
+from langgraph.checkpoint.postgres.aio import AsyncPostgresSaver
 
 # The key is that app.state already exists inside FastAPI—you don't create or assign it yourself.
 
@@ -54,6 +55,14 @@ async def lifespan(app: FastAPI):
 
         state.qdrant = create_qdrant_client()
 
+        checkpointer = AsyncPostgresSaver.from_conn_string(
+            settings.database_url,
+        )
+
+        await checkpointer.setup()
+
+        state.checkpointer = checkpointer
+
     except Exception as exc:
 
         logger.error(f"Failed loading public key: {exc}")
@@ -62,6 +71,8 @@ async def lifespan(app: FastAPI):
     logger.info("🚀 Lifespan startup completed")
 
     yield
+
+    await checkpointer.close()
 
     await engine.dispose()
 

@@ -17,6 +17,8 @@ from components.github.schemas import GitExecutionRequest
 
 from pipelines.coding.state import CodingGraphState
 from components.utils.context import merge_contexts
+from langgraph.types import interrupt
+
 
 class CodingNodes:
 
@@ -147,14 +149,27 @@ class CodingNodes:
         state: CodingGraphState,
     ):
 
-        #
-        # Temporary.
-        #
-        # Later replace with
-        # langgraph interrupt().
-        #
+        decision = interrupt(
 
-        return state
+            {
+
+                "task": state["current_task"],
+
+                "summary": state[
+                    "coding_response"
+                ].summary,
+
+                "filesystem_request": state[
+                    "coding_response"
+                ].filesystem_request,
+
+            }
+
+        )
+
+        return {
+            "approval": decision,
+        }
 
     async def executor_node(
         self,

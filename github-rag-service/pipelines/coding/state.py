@@ -80,6 +80,11 @@ class CodingGraphState(TypedDict):
     #
     git_result: GitExecutionResult | None
 
+    # 
+    # approval
+    # 
+    approval: dict | None
+
     #
     # Every generated patch
     #
