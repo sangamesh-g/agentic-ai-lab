@@ -1,0 +1,82 @@
+from typing import TypedDict
+
+from components.agents.coding.schemas import (
+    CodingResponse,
+    FileSystemRequest,
+)
+
+from components.agents.planner.schemas import (
+    PlannerResponse,
+    PlanningIteration,
+    ImplementationTask,
+)
+
+from components.context.schemas import RetrievedContext
+
+from components.agents.executor.schemas import (
+    ExecutionResult,
+    FailedOperations,
+)
+
+from components.github.schemas import (
+    GitExecutionResult,
+)
+
+
+class CodingGraphState(TypedDict):
+
+    #
+    # User Goal
+    #
+    goal: str
+
+    repository_id: int
+
+    #
+    # Repository Context
+    #
+    context: RetrievedContext
+
+    #
+    # Planner Memory
+    #
+    tasks: list[ImplementationTask]
+
+    history: list[PlanningIteration]
+
+    #
+    # Current task
+    #
+    current_task: ImplementationTask | None
+
+    #
+    # Latest planner output
+    #
+    planner_response: PlannerResponse | None
+
+    #
+    # Latest coding output
+    #
+    coding_response: CodingResponse | None
+
+    #
+    # Latest executor output
+    #
+    execution_result: ExecutionResult | None
+
+    #
+    # Git
+    #
+    git_result: GitExecutionResult | None
+
+    #
+    # Every generated patch
+    #
+    filesystem_requests: list[FileSystemRequest]
+
+    file_errors: list[FailedOperations] | None
+
+    #
+    # Finished?
+    #
+    completed: bool

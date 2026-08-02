@@ -3,7 +3,7 @@ from typing import Literal
 from db.models import SymbolType
 from components.agents.planner.schemas import ImplementationTask
 from components.context.schemas import RetrievedContext
-
+from components.agents.planner.schemas import PlanningIteration
 
 class CodingRequest(BaseModel):
 
@@ -12,6 +12,8 @@ class CodingRequest(BaseModel):
     task: ImplementationTask
 
     context: RetrievedContext
+
+    history: list[PlanningIteration]
 
 from enum import Enum
 

@@ -1,5 +1,5 @@
 from components.agents.coding.schemas import (
-    CodingResponse,
+    FileSystemRequest,
 )
 from components.agents.executor.schemas import (
     ExecutionResult,
@@ -47,10 +47,8 @@ class ExecutorService:
 
     async def execute(
         self,
-        response: CodingResponse,
+        request: FileSystemRequest,
     ) -> ExecutionResult:
-
-        request = response.filesystem_request
 
         modified_symbols: set[str] = set()
 

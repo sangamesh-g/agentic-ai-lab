@@ -1,0 +1,190 @@
+from components.agents.coding.agent import CodingAgent
+from components.agents.coding.schemas import CodingRequest
+
+from components.agents.executor.service import ExecutorService
+
+from components.agents.planner.agent import PlannerAgent
+from components.agents.planner.schemas import (
+    PlannerRequest,
+    PlanningIteration,
+)
+
+from components.github.service import GitExecutionService
+from components.github.schemas import GitExecutionRequest
+
+from pipelines.coding.state import CodingGraphState
+
+
+class CodingNodes:
+
+    def __init__(
+        self,
+        planner: PlannerAgent,
+        coding: CodingAgent,
+        executor: ExecutorService,
+        git: GitExecutionService,
+    ):
+        self.planner = planner
+        self.coding = coding
+        self.executor = executor
+        self.git = git
+
+    async def planner_node(
+        self,
+        state: CodingGraphState,
+    ):
+
+        response = await self.planner.run(
+
+            PlannerRequest(
+
+                goal=state["goal"],
+
+                context=state["context"],
+
+                tasks=state["tasks"],
+
+                history=state["history"],
+
+            )
+
+        )
+
+        state["planner_response"] = response
+
+        state["tasks"] = response.tasks
+
+        state["completed"] = response.completed
+
+        if response.next_task_id is None:
+
+            state["current_task"] = None
+
+            return state
+
+        state["current_task"] = next(
+
+            task
+
+            for task in response.tasks
+
+            if task.id == response.next_task_id
+
+        )
+
+        return state
+
+    async def coding_node(
+        self,
+        state: CodingGraphState,
+    ):
+
+        response = await self.coding.run(
+
+            CodingRequest(
+
+                goal=state["goal"],
+
+                task=state["current_task"],
+
+                context=state["context"],
+
+                history=state["history"],
+
+            )
+
+        )
+
+        state["coding_response"] = response
+
+        state["filesystem_requests"].append(
+
+            response.filesystem_request
+
+        )
+
+        return state
+
+    async def approval_node(
+        self,
+        state: CodingGraphState,
+    ):
+
+        #
+        # Temporary.
+        #
+        # Later replace with
+        # langgraph interrupt().
+        #
+
+        return state
+
+    async def executor_node(
+        self,
+        state: CodingGraphState,
+    ):
+
+        result = await self.executor.execute(
+
+            state["coding_response"].filesystem_request
+
+        )
+
+        state["execution_result"] = result
+
+        state["file_errors"] = result.errors
+
+        return state
+
+    async def git_node(
+        self,
+        state: CodingGraphState,
+    ):
+
+        result = self.git.execute(
+
+            GitExecutionRequest(
+
+                branch="agent/" + str(
+
+                    state["current_task"].id
+
+                ),
+
+                commit_message=state["current_task"].title,
+
+            )
+
+        )
+
+        state["git_result"] = result
+
+        state["history"].append(
+
+            PlanningIteration(
+
+                iteration=len(
+
+                    state["history"]
+
+                ) + 1,
+
+                planner_summary=state[
+                    "planner_response"
+                ].summary,
+
+                selected_task_id=state[
+                    "current_task"
+                ].id,
+
+                execution_result=state[
+                    "execution_result"
+                ],
+
+                tasks=state["tasks"],
+
+            )
+
+        )
+
+        return state

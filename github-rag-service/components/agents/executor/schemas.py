@@ -55,6 +55,6 @@ class ExecutionResult(BaseModel):
         default_factory=list,
     )
 
-    errors: list[str] = Field(
+    errors: list[FailedOperations] = Field(
         default_factory=list,
     )
