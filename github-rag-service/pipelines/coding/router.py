@@ -2,6 +2,14 @@ from pipelines.coding.state import (
     CodingGraphState,
 )
 
+def retrival_router(
+    state: CodingGraphState,
+) -> str:
+
+    if state["context"] is not None:
+        return "planner"
+
+    return "retrival"
 
 def planner_router(
     state: CodingGraphState,

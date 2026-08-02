@@ -1,3 +1,6 @@
+from components.retrieval.service import RetrievalService
+from components.retrieval.schemas import RetrievalRequest
+
 from components.agents.coding.agent import CodingAgent
 from components.agents.coding.schemas import CodingRequest
 
@@ -13,21 +16,55 @@ from components.github.service import GitExecutionService
 from components.github.schemas import GitExecutionRequest
 
 from pipelines.coding.state import CodingGraphState
-
+from components.utils.context import merge_contexts
 
 class CodingNodes:
 
     def __init__(
         self,
+        retrieval: RetrievalService,
         planner: PlannerAgent,
         coding: CodingAgent,
         executor: ExecutorService,
         git: GitExecutionService,
     ):
+        self.retrieval = retrieval
         self.planner = planner
         self.coding = coding
         self.executor = executor
         self.git = git
+
+    async def retrieval_node(
+        self,
+        state: CodingGraphState,
+    ):
+
+        #
+        # Initial repository retrieval.
+        #
+        # Gives the planner enough context to
+        # decompose the user's goal.
+        #
+
+        retrieval = await self.retrieval.retrieve(
+
+            RetrievalRequest(
+
+                query=state["goal"],
+
+                repository_id=state["repository_id"],
+
+                top_k=10,
+
+            )
+
+        )
+
+        state["context"] = retrieval.context
+        state["retrival_response"] = retrieval
+
+        return state
+    
 
     async def planner_node(
         self,

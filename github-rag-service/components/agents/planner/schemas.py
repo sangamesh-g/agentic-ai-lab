@@ -102,6 +102,6 @@ class PlannerResponse(BaseModel):
 
     reason: str
 
-    required_context: list[str] = Field(
-        default_factory=list,
-    )
+    # required_context: list[str] = Field(
+    #     default_factory=list,
+    # )

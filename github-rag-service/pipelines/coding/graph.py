@@ -5,6 +5,7 @@ from langgraph.graph import (
 )
 
 from pipelines.coding.nodes import (
+    retrival_node,
     planner_node,
     coding_node,
     approval_node,
@@ -13,6 +14,7 @@ from pipelines.coding.nodes import (
 )
 
 from pipelines.coding.router import (
+    retrival_router,
     planner_router,
     approval_router,
     executor_router,
@@ -25,6 +27,11 @@ from pipelines.coding.state import (
 
 builder = StateGraph(
     CodingGraphState,
+)
+
+builder.add_node(
+    "retrival",
+    retrival_node,
 )
 
 builder.add_node(
@@ -54,7 +61,17 @@ builder.add_node(
 
 builder.add_edge(
     START,
-    "planner",
+    "retrival",
+)
+
+
+builder.add_conditional_edges(
+    "retrival",
+    retrival_router,
+    {
+        "planner": "planner",
+        "retrival": "retrival",
+    },
 )
 
 builder.add_conditional_edges(

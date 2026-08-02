@@ -33,21 +33,32 @@ class CodingGraphState(TypedDict):
     repository_id: int
 
     #
+    # Git
+    #
+    feature_branch: str
+
+
+    #
     # Repository Context
     #
-    context: RetrievedContext
+    context: RetrievedContext # add
 
     #
     # Planner Memory
     #
-    tasks: list[ImplementationTask]
+    tasks: list[ImplementationTask] #add
 
-    history: list[PlanningIteration]
+    history: list[PlanningIteration] #add
 
     #
     # Current task
     #
     current_task: ImplementationTask | None
+
+    # 
+    # Latest retrieval output
+    # 
+    retrival_response: RetrievedContext | None
 
     #
     # Latest planner output
@@ -72,9 +83,9 @@ class CodingGraphState(TypedDict):
     #
     # Every generated patch
     #
-    filesystem_requests: list[FileSystemRequest]
+    filesystem_requests: list[FileSystemRequest] #add
 
-    file_errors: list[FailedOperations] | None
+    file_errors: list[FailedOperations] | None #add
 
     #
     # Finished?
