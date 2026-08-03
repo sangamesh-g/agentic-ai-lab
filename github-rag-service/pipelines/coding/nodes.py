@@ -15,6 +15,7 @@ from components.agents.planner.schemas import (
 from components.github.service import GitExecutionService
 from components.github.schemas import GitExecutionRequest
 
+from pipelines.coding.schemas import ReviewDecision
 from pipelines.coding.state import CodingGraphState
 from components.utils.context import merge_contexts
 from langgraph.types import interrupt
@@ -136,12 +137,6 @@ class CodingNodes:
 
         state["coding_response"] = response
 
-        state["filesystem_requests"].append(
-
-            response.filesystem_request
-
-        )
-
         return state
 
     async def approval_node(
@@ -149,27 +144,65 @@ class CodingNodes:
         state: CodingGraphState,
     ):
 
-        decision = interrupt(
+        review =  ReviewDecision.model_validate(
 
-            {
+            interrupt(
 
-                "task": state["current_task"],
+                {
 
-                "summary": state[
-                    "coding_response"
-                ].summary,
+                    "task": state["current_task"],
 
-                "filesystem_request": state[
-                    "coding_response"
-                ].filesystem_request,
+                    "summary": state[
+                        "coding_response"
+                    ].summary,
 
-            }
+                    "filesystem_request": state[
+                        "coding_response"
+                    ].filesystem_request,
+
+                }
+
+            )
 
         )
 
-        return {
-            "approval": decision,
-        }
+        #
+        # Review object
+        #
+        state["approval"] = review
+
+        #
+        # Optional reviewer comment
+        #
+        state["comment"] = review.get(
+            "comment",
+        )
+
+        #
+        # Human may have edited the filesystem request.
+        #
+        reviewed_request = review.get(
+            "filesystem_request",
+            state["coding_response"].filesystem_request,
+        )
+
+        #
+        # Replace request used by executor.
+        #
+        state[
+            "coding_response"
+        ].filesystem_request = reviewed_request
+
+        #
+        # Keep history of every approved request.
+        #
+        state[
+            "filesystem_requests"
+        ].append(
+            reviewed_request,
+        )
+
+        return state
 
     async def executor_node(
         self,

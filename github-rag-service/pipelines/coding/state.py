@@ -21,6 +21,7 @@ from components.agents.executor.schemas import (
 from components.github.schemas import (
     GitExecutionResult,
 )
+from pipelines.coding.schemas import ReviewDecision
 
 
 class CodingGraphState(TypedDict):
@@ -83,7 +84,9 @@ class CodingGraphState(TypedDict):
     # 
     # approval
     # 
-    approval: dict | None
+    approval: ReviewDecision  | None
+
+    comment: str | None
 
     #
     # Every generated patch
