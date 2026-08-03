@@ -21,7 +21,7 @@ from components.agents.executor.schemas import (
 from components.github.schemas import (
     GitExecutionResult,
 )
-from pipelines.coding.schemas import ReviewDecision
+from pipelines.coding.schemas import ReviewDecision,pipelineStatus
 
 
 class CodingGraphState(TypedDict):
@@ -35,11 +35,18 @@ class CodingGraphState(TypedDict):
 
     repository_id: int
 
+
+    status: pipelineStatus
+
     #
     # Git
     #
     feature_branch: str
 
+    # 
+    # Latest retrieval output
+    # 
+    retrival_response: RetrievedContext | None
 
     #
     # Repository Context
@@ -58,10 +65,6 @@ class CodingGraphState(TypedDict):
     #
     current_task: ImplementationTask | None
 
-    # 
-    # Latest retrieval output
-    # 
-    retrival_response: RetrievedContext | None
 
     #
     # Latest planner output
@@ -86,9 +89,7 @@ class CodingGraphState(TypedDict):
     # 
     # approval
     # 
-    approval: ReviewDecision  | None
-
-    comment: str | None
+    review_decision: ReviewDecision  | None
 
     #
     # Every generated patch
@@ -96,8 +97,3 @@ class CodingGraphState(TypedDict):
     filesystem_requests: list[FileSystemRequest] #add
 
     file_errors: list[FailedOperations] | None #add
-
-    #
-    # Finished?
-    #
-    completed: bool

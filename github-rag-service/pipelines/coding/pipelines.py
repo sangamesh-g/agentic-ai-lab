@@ -1,12 +1,19 @@
 from uuid import uuid4
 
+from slugify import slugify
+
 from langgraph.types import Command
 
 from pipelines.coding.graph import build_graph
 from pipelines.coding.nodes import CodingNodes
 from pipelines.coding.state import CodingGraphState
 
-from slugify import slugify
+from pipelines.coding.schemas import (
+    PipelineStatus,
+    RunCodingResponse,
+    AgentStatusResponse,
+    ReviewDecision,
+)
 
 
 class CodingPipeline:
@@ -16,18 +23,27 @@ class CodingPipeline:
         nodes: CodingNodes,
         checkpointer,
     ):
-
         self.graph = build_graph(
             nodes,
             checkpointer,
         )
+
+    def _config(
+        self,
+        thread_id: str,
+    ):
+        return {
+            "configurable": {
+                "thread_id": thread_id,
+            }
+        }
 
     async def run(
         self,
         *,
         goal: str,
         repository_id: int,
-    ):
+    ) -> RunCodingResponse:
 
         thread_id = str(uuid4())
 
@@ -39,7 +55,12 @@ class CodingPipeline:
 
             "repository_id": repository_id,
 
-            "feature_branch": f"agent/{slugify(goal)}-{thread_id[:8]}",
+            "status": PipelineStatus.RUNNING,
+
+            "feature_branch":
+                f"agent/{slugify(goal)}-{thread_id[:8]}",
+
+            "retrival_response": None,
 
             "context": None,
 
@@ -49,8 +70,6 @@ class CodingPipeline:
 
             "current_task": None,
 
-            "retrival_response": None,
-
             "planner_response": None,
 
             "coding_response": None,
@@ -59,70 +78,174 @@ class CodingPipeline:
 
             "git_result": None,
 
-            "approval": None,
-
-            "comment": None,
+            "review_decision": None,
 
             "filesystem_requests": [],
 
             "file_errors": None,
-
-            "completed": False,
-
         }
 
         result = await self.graph.ainvoke(
-
             state,
+            config=self._config(thread_id),
+        )
 
-            config={
+        #
+        # Interrupted?
+        #
+        if "__interrupt__" in result:
 
-                "configurable": {
+            interrupt = result["__interrupt__"][0].value
 
-                    "thread_id": thread_id,
+            return RunCodingResponse(
 
-                }
+                thread_id=thread_id,
 
-            },
+                status=PipelineStatus.WAITING_FOR_REVIEW,
+
+                message="Waiting for human review.",
+
+                review=ReviewDecision.model_validate(
+                    interrupt
+                ),
+            )
+
+        return RunCodingResponse(
+
+            thread_id=thread_id,
+
+            status=PipelineStatus.COMPLETED,
+
+            message="Pipeline completed.",
 
         )
 
-        return {
-
-            "thread_id": thread_id,
-
-            "result": result,
-
-        }
-
     async def review(
-
         self,
-
         *,
-
         thread_id: str,
+        decision: ReviewDecision,
+    ) -> RunCodingResponse:
 
-        decision,
-
-    ):
-
-        return await self.graph.ainvoke(
+        result = await self.graph.ainvoke(
 
             Command(
-
                 resume=decision.model_dump(),
+            ),
+
+            config=self._config(
+                thread_id,
+            ),
+
+        )
+
+        if "__interrupt__" in result:
+
+            interrupt = result["__interrupt__"][0].value
+
+            return RunCodingResponse(
+
+                thread_id=thread_id,
+
+                status=PipelineStatus.WAITING_FOR_REVIEW,
+
+                message="Waiting for another review.",
+
+                review=ReviewDecision.model_validate(
+                    interrupt
+                ),
+            )
+
+        return RunCodingResponse(
+
+            thread_id=thread_id,
+
+            status=PipelineStatus.COMPLETED,
+
+            message="Pipeline completed.",
+
+        )
+
+    async def status(
+        self,
+        thread_id: str,
+    ) -> AgentStatusResponse:
+
+        snapshot = await self.graph.aget_state(
+            self._config(thread_id),
+        )
+
+        values = snapshot.values
+
+        current = values.get(
+            "current_task",
+        )
+
+        return AgentStatusResponse(
+
+            thread_id=thread_id,
+
+            status=values.get(
+                "status",
+                PipelineStatus.RUNNING,
+            ),
+
+            current_task_id=(
+                current.id
+                if current
+                else None
+            ),
+
+            current_task=(
+                current.title
+                if current
+                else None
+            ),
+
+            latest_summary=(
+
+                values["planner_response"].summary
+
+                if values.get(
+                    "planner_response"
+                )
+
+                else None
 
             ),
 
-            config={
+            review=values.get(
+                "review_decision",
+            ),
 
-                "configurable": {
+            execution=values.get(
+                "execution_result",
+            ),
 
-                    "thread_id": thread_id,
+            git=values.get(
+                "git_result",
+            ),
 
-                }
+        )
 
-            },
+    async def cancel(
+        self,
+        thread_id: str,
+    ) -> AgentStatusResponse:
 
+        snapshot = await self.graph.aget_state(
+            self._config(thread_id),
+        )
+
+        values = snapshot.values
+
+        values["status"] = PipelineStatus.CANCELLED
+
+        await self.graph.aupdate_state(
+            self._config(thread_id),
+            values,
+        )
+
+        return await self.status(
+            thread_id,
         )
