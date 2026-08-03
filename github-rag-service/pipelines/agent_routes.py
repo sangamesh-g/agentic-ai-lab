@@ -1,0 +1,225 @@
+from fastapi import (
+    APIRouter,
+    Depends,
+    HTTPException,
+)
+
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from api.deps import get_current_user
+from db.session import get_db
+
+from schemas.auth import UserContext
+
+from core.state import state
+
+from domain.repositories.service import RepositoryService
+
+from pipelines.coding.pipelines import CodingPipeline
+
+from pipelines.coding.schemas import (
+    RunCodingRequest,
+    RunCodingResponse,
+    ReviewDecision,
+    AgentStatusResponse,
+    PipelineStatus,
+)
+
+router = APIRouter(
+    prefix="/agent",
+    tags=["Coding Agent"],
+)
+
+
+def build_pipeline(
+    db: AsyncSession,
+) -> CodingPipeline:
+
+    #
+    # Later:
+    # return state.coding_pipeline
+    #
+
+    from components.retrieval.service import RetrievalService
+
+    from components.agents.planner.agent import PlannerAgent
+
+    from components.agents.coding.agent import CodingAgent
+
+    from components.agents.executor.service import ExecutorService
+
+    from components.github.service import GitExecutionService
+
+    from pipelines.coding.nodes import CodingNodes
+
+    retrieval = RetrievalService(
+        db=db,
+        client=state.qdrant,
+        embedding_model=state.embedding_model,
+        model=state.cross_encoder_model,
+    )
+
+    planner = PlannerAgent(
+        db=db,
+        llm=state.llm,
+    )
+
+    coding = CodingAgent(
+        db=db,
+        llm=state.llm,
+    )
+
+    executor = ExecutorService(
+        db=db,
+    )
+
+    git = GitExecutionService(
+        state.git,
+    )
+
+    nodes = CodingNodes(
+        retrieval,
+        planner,
+        coding,
+        executor,
+        git,
+    )
+
+    return CodingPipeline(
+        nodes,
+        state.checkpointer,
+    )
+
+
+@router.post(
+    "/run",
+    response_model=RunCodingResponse,
+)
+async def run_agent(
+
+    request: RunCodingRequest,
+
+    db: AsyncSession = Depends(get_db),
+
+    current_user: UserContext = Depends(
+        get_current_user,
+    ),
+
+):
+
+    await RepositoryService(
+        db=db,
+    ).validate_repository_access(
+        repository_id=request.repository_id,
+        user_id=current_user.user_id,
+    )
+
+    pipeline = build_pipeline(db)
+
+    return await pipeline.run(
+
+        goal=request.goal,
+
+        repository_id=request.repository_id,
+
+    )
+
+
+@router.post(
+    "/{thread_id}/review",
+    response_model=RunCodingResponse,
+)
+async def review(
+
+    thread_id: str,
+
+    decision: ReviewDecision,
+
+    db: AsyncSession = Depends(get_db),
+
+    current_user: UserContext = Depends(
+        get_current_user,
+    ),
+
+):
+
+    pipeline = build_pipeline(db)
+
+    status = await pipeline.status(
+        thread_id,
+    )
+
+    if status.status != PipelineStatus.WAITING_FOR_REVIEW:
+
+        raise HTTPException(
+            status_code=409,
+            detail="Pipeline is not waiting for review.",
+        )
+
+    return await pipeline.review(
+
+        thread_id=thread_id,
+
+        decision=decision,
+
+    )
+
+
+@router.get(
+    "/{thread_id}",
+    response_model=AgentStatusResponse,
+)
+async def get_status(
+
+    thread_id: str,
+
+    db: AsyncSession = Depends(get_db),
+
+    current_user: UserContext = Depends(
+        get_current_user,
+    ),
+
+):
+
+    pipeline = build_pipeline(db)
+
+    return await pipeline.status(
+        thread_id,
+    )
+
+
+@router.post(
+    "/{thread_id}/cancel",
+    response_model=AgentStatusResponse,
+)
+async def cancel(
+
+    thread_id: str,
+
+    db: AsyncSession = Depends(get_db),
+
+    current_user: UserContext = Depends(
+        get_current_user,
+    ),
+
+):
+
+    pipeline = build_pipeline(db)
+
+    status = await pipeline.status(
+        thread_id,
+    )
+
+    if status.status in (
+        PipelineStatus.COMPLETED,
+        PipelineStatus.CANCELLED,
+    ):
+
+        raise HTTPException(
+            status_code=409,
+            detail=f"Pipeline already {status.status.value}.",
+        )
+
+    return await pipeline.cancel(
+        thread_id,
+    )
