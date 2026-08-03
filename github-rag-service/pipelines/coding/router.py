@@ -6,7 +6,7 @@ def retrival_router(
     state: CodingGraphState,
 ) -> str:
 
-    if state["context"] is not None:
+    if state["retrival_response"]:
         return "planner"
 
     return "retrival"
@@ -15,7 +15,9 @@ def planner_router(
     state: CodingGraphState,
 ) -> str:
 
-    if state["completed"]:
+    planner = state["planner_response"]
+
+    if planner and planner.completed:
         return "end"
 
     return "coding"
@@ -25,7 +27,7 @@ def approval_router(
     state: CodingGraphState,
 ) -> str:
 
-    if state["approval"]["approved"]:
+    if state["approval"] and state["approval"].approved:
         return "executor"
 
     return "coding"
@@ -35,7 +37,9 @@ def executor_router(
     state: CodingGraphState,
 ) -> str:
 
-    if state["file_errors"]:
+    result = state["execution_result"]
+
+    if result and result.errors:
         return "coding"
 
     return "git"

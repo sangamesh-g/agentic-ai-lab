@@ -26,3 +26,4 @@ redis==4.6.0
 pytest
 asgi-lifespan
 pytest-asyncio
+python-slugify

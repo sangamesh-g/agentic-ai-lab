@@ -17,7 +17,6 @@ from components.github.schemas import GitExecutionRequest
 
 from pipelines.coding.schemas import ReviewDecision
 from pipelines.coding.state import CodingGraphState
-from components.utils.context import merge_contexts
 from langgraph.types import interrupt
 
 
@@ -104,11 +103,15 @@ class CodingNodes:
 
         state["current_task"] = next(
 
-            task
+            (
+                task
 
-            for task in response.tasks
+                for task in response.tasks
 
-            if task.id == response.next_task_id
+                if task.id == response.next_task_id
+            ),
+
+            None,
 
         )
 
@@ -174,16 +177,13 @@ class CodingNodes:
         #
         # Optional reviewer comment
         #
-        state["comment"] = review.get(
-            "comment",
-        )
-
+        state["comment"] = review.comment
         #
         # Human may have edited the filesystem request.
         #
-        reviewed_request = review.get(
-            "filesystem_request",
-            state["coding_response"].filesystem_request,
+        reviewed_request = (
+            review.filesystem_request
+            or state["coding_response"].filesystem_request
         )
 
         #
@@ -230,11 +230,7 @@ class CodingNodes:
 
             GitExecutionRequest(
 
-                branch="agent/" + str(
-
-                    state["current_task"].id
-
-                ),
+                branch=state["feature_branch"],
 
                 commit_message=state["current_task"].title,
 

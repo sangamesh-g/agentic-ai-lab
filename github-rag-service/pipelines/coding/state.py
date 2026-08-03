@@ -27,8 +27,10 @@ from pipelines.coding.schemas import ReviewDecision
 class CodingGraphState(TypedDict):
 
     #
-    # User Goal
+    # User Request
     #
+    thread_id: str
+
     goal: str
 
     repository_id: int
