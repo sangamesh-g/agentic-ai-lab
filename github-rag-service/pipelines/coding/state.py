@@ -21,7 +21,8 @@ from components.agents.executor.schemas import (
 from components.github.schemas import (
     GitExecutionResult,
 )
-from pipelines.coding.schemas import ReviewDecision,pipelineStatus
+from pipelines.coding.schemas import ReviewDecision,PipelineStatus
+from components.retrieval.schemas import RetrievalResponse
 
 
 class CodingGraphState(TypedDict):
@@ -36,7 +37,7 @@ class CodingGraphState(TypedDict):
     repository_id: int
 
 
-    status: pipelineStatus
+    status: PipelineStatus
 
     #
     # Git
@@ -46,7 +47,7 @@ class CodingGraphState(TypedDict):
     # 
     # Latest retrieval output
     # 
-    retrival_response: RetrievedContext | None
+    retrieval_response: RetrievalResponse | None
 
     #
     # Repository Context

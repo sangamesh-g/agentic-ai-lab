@@ -15,7 +15,7 @@ from components.agents.planner.schemas import (
 from components.github.service import GitExecutionService
 from components.github.schemas import GitExecutionRequest
 
-from pipelines.coding.schemas import ReviewDecision
+from pipelines.coding.schemas import ReviewDecision,PipelineStatus
 from pipelines.coding.state import CodingGraphState
 from langgraph.types import interrupt
 
@@ -62,8 +62,9 @@ class CodingNodes:
 
         )
 
+        state["status"] = PipelineStatus.RUNNING
         state["context"] = retrieval.context
-        state["retrival_response"] = retrieval
+        state["retrieval_response"] = retrieval
 
         return state
     
@@ -92,8 +93,6 @@ class CodingNodes:
         state["planner_response"] = response
 
         state["tasks"] = response.tasks
-
-        state["completed"] = response.completed
 
         if response.next_task_id is None:
 
@@ -147,6 +146,8 @@ class CodingNodes:
         state: CodingGraphState,
     ):
 
+        state["status"] = PipelineStatus.WAITING_FOR_REVIEW
+
         review =  ReviewDecision.model_validate(
 
             interrupt(
@@ -169,21 +170,24 @@ class CodingNodes:
 
         )
 
+        state["status"] = PipelineStatus.RUNNING
+
         #
         # Review object
         #
-        state["approval"] = review
+        state["review_decision"] = review
 
-        #
-        # Optional reviewer comment
-        #
-        state["comment"] = review.comment
         #
         # Human may have edited the filesystem request.
         #
         reviewed_request = (
+
             review.filesystem_request
-            or state["coding_response"].filesystem_request
+
+            if review.filesystem_request is not None
+
+            else state["coding_response"].filesystem_request
+
         )
 
         #

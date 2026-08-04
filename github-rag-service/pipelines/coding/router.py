@@ -2,14 +2,14 @@ from pipelines.coding.state import (
     CodingGraphState,
 )
 
-def retrival_router(
+def retrieval_router(
     state: CodingGraphState,
 ) -> str:
 
-    if state["retrival_response"]:
+    if state["retrieval_response"]:
         return "planner"
 
-    return "retrival"
+    return "retrieval"
 
 def planner_router(
     state: CodingGraphState,
@@ -27,7 +27,9 @@ def approval_router(
     state: CodingGraphState,
 ) -> str:
 
-    if state["approval"] and state["approval"].approved:
+    review = state.get("review_decision")
+
+    if review and review.approved:
         return "executor"
 
     return "coding"
@@ -37,19 +39,22 @@ def executor_router(
     state: CodingGraphState,
 ) -> str:
 
-    result = state["execution_result"]
+    review = state.get("review_decision")
 
-    if result and result.errors:
-        return "coding"
+    if review and review.approved:
+        return "executor"
 
-    return "git"
+    return "coding"
+
 
 def git_router(
     state: CodingGraphState,
 ) -> str:
 
-    # if state["file_errors"]:
-    #     return "coding"
+    planner = state.get("planner_response")
 
-    return "end"
+    if planner and planner.completed:
+        return "end"
+
+    return "planner"
 

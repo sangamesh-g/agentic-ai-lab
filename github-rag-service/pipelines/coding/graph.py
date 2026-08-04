@@ -4,13 +4,12 @@ from langgraph.graph import (
     StateGraph,
 )
 
-from core.state import state
-
 from pipelines.coding.router import (
-    retrival_router,
+    retrieval_router,
     planner_router,
     approval_router,
     executor_router,
+    git_router
 )
 
 from pipelines.coding.state import (
@@ -27,8 +26,8 @@ def build_graph(
     )
 
     builder.add_node(
-        "retrival",
-        nodes.retrival_node,
+        "retrieval",
+        nodes.retrieval_node,
     )
 
     builder.add_node(
@@ -58,16 +57,16 @@ def build_graph(
 
     builder.add_edge(
         START,
-        "retrival",
+        "retrieval",
     )
 
 
     builder.add_conditional_edges(
-        "retrival",
-        retrival_router,
+        "retrieval",
+        retrieval_router,
         {
             "planner": "planner",
-            "retrival": "retrival",
+            "retrieval": "retrieval",
         },
     )
 
@@ -103,9 +102,13 @@ def build_graph(
         },
     )
 
-    builder.add_edge(
+    builder.add_conditional_edges(
         "git",
-        "planner",
+        git_router,
+        {
+            "planner": "planner",
+            "end": END,
+        },
     )
 
     return builder.compile(

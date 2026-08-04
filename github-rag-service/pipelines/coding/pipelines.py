@@ -60,7 +60,7 @@ class CodingPipeline:
             "feature_branch":
                 f"agent/{slugify(goal)}-{thread_id[:8]}",
 
-            "retrival_response": None,
+            "retrieval_response": None,
 
             "context": None,
 
