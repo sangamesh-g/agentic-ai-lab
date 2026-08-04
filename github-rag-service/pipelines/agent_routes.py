@@ -20,7 +20,8 @@ from pipelines.coding.pipelines import CodingPipeline
 from pipelines.coding.schemas import (
     RunCodingRequest,
     RunCodingResponse,
-    ReviewDecision,
+    CodeInterruptResponse,
+    InterruptType,
     AgentStatusResponse,
     PipelineStatus,
 )
@@ -126,14 +127,14 @@ async def run_agent(
 
 
 @router.post(
-    "/{thread_id}/review",
+    "/{thread_id}/resume",
     response_model=RunCodingResponse,
 )
-async def review(
+async def resume_pipeline(
 
     thread_id: str,
 
-    decision: ReviewDecision,
+    response: CodeInterruptResponse,
 
     db: AsyncSession = Depends(get_db),
 
@@ -149,18 +150,18 @@ async def review(
         thread_id,
     )
 
-    if status.status != PipelineStatus.WAITING_FOR_REVIEW:
+    if status.status != PipelineStatus.WAITING_FOR_INTERRUPT:
 
         raise HTTPException(
             status_code=409,
-            detail="Pipeline is not waiting for review.",
+            detail="Pipeline is not waiting for an interrupt.",
         )
 
-    return await pipeline.review(
+    return await pipeline.resume(
 
         thread_id=thread_id,
 
-        decision=decision,
+        response=response,
 
     )
 
@@ -239,6 +240,21 @@ async def retry_pipeline(
 
     pipeline = build_pipeline(db)
 
-    return await pipeline.retry(
+    status = await pipeline.status(thread_id)
+
+    if (
+        status.status != PipelineStatus.WAITING_FOR_INTERRUPT
+        or status.interrupt is None
+        or status.interrupt.type != InterruptType.RETRY
+    ):
+        raise HTTPException(
+            status_code=409,
+            detail="Pipeline is not waiting for retry.",
+        )
+
+    return await pipeline.resume(
         thread_id=thread_id,
+        response=CodeInterruptResponse(
+            approved=True,
+        ),
     )

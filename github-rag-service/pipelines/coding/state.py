@@ -1,5 +1,4 @@
 from typing import TypedDict
-
 from components.agents.coding.schemas import (
     CodingResponse,
     FileSystemRequest,
@@ -21,7 +20,7 @@ from components.agents.executor.schemas import (
 from components.github.schemas import (
     GitExecutionResult,
 )
-from pipelines.coding.schemas import ReviewDecision,PipelineStatus
+from pipelines.coding.schemas import PipelineInterrupt,CodeInterruptResponse,PipelineStatus
 from components.retrieval.schemas import RetrievalResponse
 
 
@@ -88,9 +87,12 @@ class CodingGraphState(TypedDict):
     git_result: GitExecutionResult | None
 
     # 
-    # approval
+    # Interrupts
     # 
-    review_decision: ReviewDecision  | None
+
+    current_interrupt: PipelineInterrupt | None
+
+    interrupt_response: CodeInterruptResponse | None
 
     #
     # Every generated patch

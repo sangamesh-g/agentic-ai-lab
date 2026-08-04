@@ -1,7 +1,7 @@
 from enum import Enum
 
-from pydantic import BaseModel, Field
-
+from pydantic import BaseModel, TypeAdapter
+from typing import Literal
 from components.agents.coding.schemas import (
     FileSystemRequest,
 )
@@ -27,26 +27,13 @@ class PipelineStatus(str, Enum):
 
     RUNNING = "running"
 
-    WAITING_FOR_REVIEW = "waiting_for_review"
+    WAITING_FOR_INTERRUPT = "waiting_for_interrupt"
 
     COMPLETED = "completed"
 
     FAILED = "failed"
 
     CANCELLED = "cancelled"
-
-
-# ==========================================================
-# Human Review
-# ==========================================================
-
-class ReviewDecision(BaseModel):
-
-    approved: bool
-
-    comment: str | None = None
-
-    filesystem_request: FileSystemRequest | None = None
 
 
 # ==========================================================
@@ -60,7 +47,114 @@ class RunCodingRequest(BaseModel):
     goal: str
 
 
+# ==========================================================
+# Interrupts
+# ==========================================================
+
+class InterruptType(str, Enum):
+
+    REVIEW = "review"
+
+    RETRY = "retry"
+
+    TOOL_PERMISSION = "tool_permission"
+
+    ERROR = "error"
+
+
+class InterruptPayload(BaseModel):
+
+    type: InterruptType
+
+    title: str
+
+    message: str
+
+
+# for review coding response
+class ReviewInterrupt(InterruptPayload):
+
+    type: Literal[
+        InterruptType.REVIEW
+    ] = InterruptType.REVIEW
+
+    task: ImplementationTask
+
+    summary: str
+
+    filesystem_request: FileSystemRequest
+
+
+class RetryInterrupt(InterruptPayload):
+
+    type: Literal[
+        InterruptType.RETRY
+    ] = InterruptType.RETRY
+
+    node: str
+
+    error: str
+
+    retryable: bool
+
+    retry_count: int
+
+    max_retries: int
+
+class ToolPermissionInterrupt(
+    InterruptPayload,
+):
+
+    type: Literal[
+        InterruptType.TOOL_PERMISSION
+    ] = InterruptType.TOOL_PERMISSION
+
+    tool: str
+
+    arguments: dict
+
+
+class ErrorInterrupt(
+    InterruptPayload,
+):
+
+    type: Literal[
+        InterruptType.ERROR
+    ] = InterruptType.ERROR
+
+    node: str
+
+    traceback: str | None
+
+# A variable of this type can hold one of several different interrupt objects.
+PipelineInterrupt = (
+    ReviewInterrupt
+    | RetryInterrupt
+    | ToolPermissionInterrupt
+    | ErrorInterrupt
+)
+
+PipelineInterruptAdapter = TypeAdapter(
+    PipelineInterrupt
+)
+
+
+# Human Response
+class CodeInterruptResponse(BaseModel):
+
+    approved: bool
+
+    comment: str | None = None
+
+    filesystem_request: (
+        FileSystemRequest
+        | None
+    ) = None
+
+
 class ReviewRequest(BaseModel):
+
+    thread_id: str
 
     approved: bool
 
@@ -73,7 +167,11 @@ class ReviewRequest(BaseModel):
 # Responses
 # ==========================================================
 
-class RunCodingResponse(BaseModel):
+class RunCodingResponse(
+
+    BaseModel,
+
+):
 
     thread_id: str
 
@@ -81,8 +179,10 @@ class RunCodingResponse(BaseModel):
 
     message: str
 
-    review: ReviewDecision | None = None
-
+    interrupt: (
+        PipelineInterrupt
+        | None
+    ) = None
 
 
 class AgentStatusResponse(BaseModel):
@@ -97,7 +197,7 @@ class AgentStatusResponse(BaseModel):
 
     latest_summary: str | None = None
 
-    review: ReviewDecision | None = None
+    interrupt: PipelineInterrupt | None
 
     execution: ExecutionResult | None = None
 
