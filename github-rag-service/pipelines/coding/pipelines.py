@@ -83,6 +83,16 @@ class CodingPipeline:
             "filesystem_requests": [],
 
             "file_errors": None,
+
+            "retry_count": 0,
+
+            "max_retries": 3,
+
+            "last_failed_node": None,
+
+            "last_error": None,
+
+            "retryable_error": False,
         }
 
         result = await self.graph.ainvoke(

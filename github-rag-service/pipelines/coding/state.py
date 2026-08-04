@@ -98,3 +98,16 @@ class CodingGraphState(TypedDict):
     filesystem_requests: list[FileSystemRequest] #add
 
     file_errors: list[FailedOperations] | None #add
+
+    # 
+    # Retry
+    # 
+    retry_counts: dict[str, int]
+
+    max_retries: int
+
+    last_failed_node: str | None
+
+    last_error: str | None
+
+    retryable_error: bool

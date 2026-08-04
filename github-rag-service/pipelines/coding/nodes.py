@@ -19,6 +19,20 @@ from pipelines.coding.schemas import ReviewDecision,PipelineStatus
 from pipelines.coding.state import CodingGraphState
 from langgraph.types import interrupt
 
+from pipelines.coding.retry import (
+    is_retryable,
+)
+import logging
+
+logger = logging.getLogger(__name__)
+
+
+
+class RetryNode:
+    pass
+
+
+RETRY = RetryNode()
 
 class CodingNodes:
 
@@ -41,54 +55,73 @@ class CodingNodes:
         state: CodingGraphState,
     ):
 
-        #
-        # Initial repository retrieval.
-        #
-        # Gives the planner enough context to
-        # decompose the user's goal.
-        #
+        retrieval = await self._execute_node(
 
-        retrieval = await self.retrieval.retrieve(
+            state=state,
 
-            RetrievalRequest(
+            node_name="retrieval",
 
-                query=state["goal"],
+            operation=lambda: self.retrieval.retrieve(
 
-                repository_id=state["repository_id"],
+                RetrievalRequest(
 
-                top_k=10,
+                    query=state["goal"],
 
-            )
+                    repository_id=state["repository_id"],
+
+                    top_k=10,
+
+                )
+
+            ),
 
         )
 
+        if retrieval is RETRY:
+
+            return state
+
         state["status"] = PipelineStatus.RUNNING
+
         state["context"] = retrieval.context
+
         state["retrieval_response"] = retrieval
 
         return state
-    
+        
 
     async def planner_node(
         self,
         state: CodingGraphState,
     ):
 
-        response = await self.planner.run(
+        response = await self._execute_node(
 
-            PlannerRequest(
+            state=state,
 
-                goal=state["goal"],
+            node_name="planner",
 
-                context=state["context"],
+            operation=lambda: self.planner.run(
 
-                tasks=state["tasks"],
+                PlannerRequest(
 
-                history=state["history"],
+                    goal=state["goal"],
 
-            )
+                    context=state["context"],
+
+                    tasks=state["tasks"],
+
+                    history=state["history"],
+
+                )
+
+            ),
 
         )
+
+        if response is RETRY:
+
+            return state
 
         state["planner_response"] = response
 
@@ -103,11 +136,13 @@ class CodingNodes:
         state["current_task"] = next(
 
             (
+
                 task
 
                 for task in response.tasks
 
                 if task.id == response.next_task_id
+
             ),
 
             None,
@@ -121,21 +156,33 @@ class CodingNodes:
         state: CodingGraphState,
     ):
 
-        response = await self.coding.run(
+        response = await self._execute_node(
 
-            CodingRequest(
+            state=state,
 
-                goal=state["goal"],
+            node_name="coding",
 
-                task=state["current_task"],
+            operation=lambda: self.coding.run(
 
-                context=state["context"],
+                CodingRequest(
 
-                history=state["history"],
+                    goal=state["goal"],
 
-            )
+                    task=state["current_task"],
+
+                    context=state["context"],
+
+                    history=state["history"],
+
+                )
+
+            ),
 
         )
+
+        if response is RETRY:
+
+            return state
 
         state["coding_response"] = response
 
@@ -213,11 +260,23 @@ class CodingNodes:
         state: CodingGraphState,
     ):
 
-        result = await self.executor.execute(
+        result = await self._execute_node(
 
-            state["coding_response"].filesystem_request
+            state=state,
+
+            node_name="executor",
+
+            operation=lambda: self.executor.execute(
+
+                state["coding_response"].filesystem_request
+
+            ),
 
         )
+
+        if result is RETRY:
+
+            return state
 
         state["execution_result"] = result
 
@@ -225,22 +284,35 @@ class CodingNodes:
 
         return state
 
+
     async def git_node(
         self,
         state: CodingGraphState,
     ):
 
-        result = self.git.execute(
+        result = await self._execute_node(
 
-            GitExecutionRequest(
+            state=state,
 
-                branch=state["feature_branch"],
+            node_name="git",
 
-                commit_message=state["current_task"].title,
+            operation=lambda: self.git.execute(
 
-            )
+                GitExecutionRequest(
+
+                    branch=state["feature_branch"],
+
+                    commit_message=state["current_task"].title,
+
+                )
+
+            ),
 
         )
+
+        if result is RETRY:
+
+            return state
 
         state["git_result"] = result
 
@@ -249,9 +321,7 @@ class CodingNodes:
             PlanningIteration(
 
                 iteration=len(
-
                     state["history"]
-
                 ) + 1,
 
                 planner_summary=state[
@@ -273,3 +343,82 @@ class CodingNodes:
         )
 
         return state
+
+    async def _execute_node(
+        self,
+        *,
+        state: CodingGraphState,
+        node_name: str,
+        operation,
+    ):
+        try:
+
+            result = await operation()
+
+            state["retry_counts"][node_name] = 0
+
+            state["last_failed_node"] = None
+            state["last_error"] = None
+            state["retryable_error"] = False
+
+            return result
+
+        except Exception as exc:
+
+            logger.exception(
+                "%s node failed.",
+                node_name,
+            )
+
+            state["last_failed_node"] = node_name
+            state["last_error"] = str(exc)
+
+            retryable = is_retryable(exc)
+
+            state["retryable_error"] = retryable
+
+            retry_count = (
+                state["retry_counts"].get(
+                    node_name,
+                    0,
+                )
+                + 1
+            )
+
+            state["retry_counts"][node_name] = retry_count
+
+            if (
+                retryable
+                and retry_count <= state["max_retries"]
+            ):
+
+                logger.warning(
+                    "%s retry %d/%d",
+                    node_name,
+                    retry_count,
+                    state["max_retries"],
+                )
+
+                return RETRY
+
+            state["status"] = (
+                PipelineStatus.WAITING_FOR_REVIEW
+            )
+
+            interrupt(
+                {
+                    "type": "retry",
+
+                    "node": node_name,
+
+                    "retryable": retryable,
+
+                    "retry_count": retry_count,
+
+                    "max_retries": state["max_retries"],
+
+                    "error": str(exc),
+                }
+            )
+
+            return RETRY
