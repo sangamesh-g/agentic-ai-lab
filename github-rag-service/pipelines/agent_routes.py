@@ -223,3 +223,22 @@ async def cancel(
     return await pipeline.cancel(
         thread_id,
     )
+
+
+@router.post(
+    "/{thread_id}/retry",
+    response_model=RunCodingResponse,
+)
+async def retry_pipeline(
+    thread_id: str,
+    db: AsyncSession = Depends(get_db),
+    current_user: UserContext = Depends(
+        get_current_user,
+    ),
+):
+
+    pipeline = build_pipeline(db)
+
+    return await pipeline.retry(
+        thread_id=thread_id,
+    )

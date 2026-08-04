@@ -259,3 +259,46 @@ class CodingPipeline:
         return await self.status(
             thread_id,
         )
+
+    async def retry(
+        self,
+        *,
+        thread_id: str,
+    ) -> RunCodingResponse:
+
+        result = await self.graph.ainvoke(
+
+            Command(
+                resume={
+                    "retry": True,
+                }
+            ),
+
+            config=self._config(thread_id),
+        )
+
+        if "__interrupt__" in result:
+
+            payload = result["__interrupt__"][0].value
+
+            return RunCodingResponse(
+
+                thread_id=thread_id,
+
+                status=PipelineStatus.WAITING_FOR_REVIEW,
+
+                message="Pipeline paused.",
+
+                review=ReviewDecision.model_validate(
+                    payload
+                ),
+            )
+
+        return RunCodingResponse(
+
+            thread_id=thread_id,
+
+            status=PipelineStatus.COMPLETED,
+
+            message="Pipeline completed.",
+        )

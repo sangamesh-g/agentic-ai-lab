@@ -48,12 +48,7 @@ def executor_router(
     if state["last_failed_node"] == "executor":
         return "executor"
 
-    review = state["review_decision"]
-
-    if review and review.approved:
-        return "executor"
-
-    return "coding"
+    return "git"
 
 
 def git_router(
@@ -62,11 +57,6 @@ def git_router(
 
     if state["last_failed_node"] == "git":
         return "git"
-
-    planner = state.get("planner_response")
-
-    if planner and planner.completed:
-        return "end"
 
     return "planner"
 
