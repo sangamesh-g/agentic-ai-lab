@@ -69,6 +69,8 @@ class CodingPipeline:
 
             "history": [],
 
+            "planning_iteration": 1,
+
             "current_task": None,
 
             "planner_response": None,

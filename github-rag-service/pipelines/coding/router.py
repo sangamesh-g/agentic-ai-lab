@@ -21,6 +21,11 @@ def planner_router(
     if state["last_failed_node"] == "planner":
         return "planner"
 
+    if state["current_task"] is None:
+        raise RuntimeError(
+            "Planner returned invalid next_task_id."
+        )
+
     planner = state["planner_response"]
 
     if planner and planner.completed:
@@ -29,26 +34,32 @@ def planner_router(
     return "coding"
 
 
-def approval_router(
-    state: CodingGraphState,
-) -> str:
+def approval_router(state):
 
-    review = state.get("review_decision")
+    if state["last_failed_node"] == "approval":
+        return "approval"
 
-    if review and review.approved:
-        return "executor"
-
-    return "coding"
+    return "executor"
 
 
 def executor_router(
     state: CodingGraphState,
-) -> str:
+):
 
     if state["last_failed_node"] == "executor":
         return "executor"
 
-    return "git"
+    result = state.get(
+        "execution_result",
+    )
+
+    if (
+        result
+        and result.success
+    ):
+        return "git"
+
+    return "coding"
 
 
 def git_router(

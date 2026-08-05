@@ -291,7 +291,7 @@ class CodingNodes:
 
                     branch=state["feature_branch"],
 
-                    commit_message=state["current_task"].title,
+                    commit_message=f"{state['goal']}: {state['current_task'].title}",
 
                 )
 
@@ -305,9 +305,7 @@ class CodingNodes:
 
             PlanningIteration(
 
-                iteration=len(
-                    state["history"]
-                ) + 1,
+                iteration=state["planning_iteration"],
 
                 planner_summary=state[
                     "planner_response"
@@ -327,6 +325,8 @@ class CodingNodes:
 
         )
 
+        state["planning_iteration"] += 1
+
         return state
 
 
@@ -338,21 +338,26 @@ class CodingNodes:
         operation,
     ):
 
-        retries = state["retry_counts"].get(
-            node_name,
-            0,
-        )
-
         while True:
+
+            retries = state["retry_counts"].get(
+                node_name,
+                0,
+            )
 
             try:
 
                 result = operation()
 
-                if hasattr(result, "__await__"):
-
+                if hasattr(
+                    result,
+                    "__await__",
+                ):
                     result = await result
 
+                #
+                # Reset failure state.
+                #
                 state["retry_counts"][node_name] = 0
 
                 state["last_failed_node"] = None
@@ -369,14 +374,6 @@ class CodingNodes:
 
             except Exception as exc:
 
-                logger.exception(
-                    "%s node failed (attempt=%d).",
-                    node_name,
-                    retries + 1,
-                )
-
-                retryable = is_retryable(exc)
-
                 retries += 1
 
                 state["retry_counts"][node_name] = retries
@@ -385,10 +382,17 @@ class CodingNodes:
 
                 state["last_error"] = str(exc)
 
+                retryable = is_retryable(exc)
                 state["retryable_error"] = retryable
 
+                logger.exception(
+                    "%s node failed (attempt=%d).",
+                    node_name,
+                    retries,
+                )
+
                 #
-                # Automatic retry
+                # Automatic retry.
                 #
                 if (
                     retryable
@@ -405,7 +409,7 @@ class CodingNodes:
                     continue
 
                 #
-                # Human intervention required
+                # Human intervention.
                 #
                 state["status"] = (
                     PipelineStatus.WAITING_FOR_INTERRUPT
@@ -416,7 +420,8 @@ class CodingNodes:
                     title="Execution failed",
 
                     message=(
-                        f"{node_name} failed after {retries} attempts."
+                        f"{node_name} failed after "
+                        f"{retries} attempt(s)."
                     ),
 
                     node=node_name,
@@ -435,35 +440,44 @@ class CodingNodes:
                 response = CodeInterruptResponse.model_validate(
 
                     interrupt(
-                        payload.model_dump()
+                        payload.model_dump(),
                     )
 
-                )
-
-                logger.info(
-                    "%s retry approved by human.",
-                    node_name,
                 )
 
                 state["interrupt_response"] = response
 
                 if not response.approved:
 
-                    state["status"] = PipelineStatus.CANCELLED
+                    state["status"] = (
+                        PipelineStatus.CANCELLED
+                    )
 
                     state["current_interrupt"] = None
 
                     state["interrupt_response"] = None
 
                     raise InterruptedError(
+
                         response.comment
                         or "Retry rejected."
+
                     )
 
-                
-                logger.info("%s retry approved.", node_name)
+                logger.info(
+                    "%s retry approved by human.",
+                    node_name,
+                )
+
+                state["status"] = (
+                    PipelineStatus.RUNNING
+                )
 
                 state["current_interrupt"] = None
-                state["status"] = PipelineStatus.RUNNING
 
+                state["interrupt_response"] = None
+
+                #
+                # Loop retries the node again.
+                #
                 continue

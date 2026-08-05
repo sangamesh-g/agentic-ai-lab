@@ -60,6 +60,8 @@ class CodingGraphState(TypedDict):
 
     history: list[PlanningIteration] #add
 
+    planning_iteration: int
+
     #
     # Current task
     #
