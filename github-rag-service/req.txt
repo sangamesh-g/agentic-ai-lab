@@ -27,3 +27,7 @@ pytest
 asgi-lifespan
 pytest-asyncio
 python-slugify
+opik
+langgraph
+langchain
+langgraph-checkpoint-postgres

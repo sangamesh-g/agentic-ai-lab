@@ -21,6 +21,9 @@ from components.utils.context import merge_contexts
 from core.llm import LLMService
 from sqlalchemy.ext.asyncio import AsyncSession
 
+
+from core.opik import opik
+
 logger = logging.getLogger(__name__)
 
 
@@ -51,119 +54,314 @@ class RetrievalAgent(BaseAgent):
         max_iterations: int = 2,
     ) -> RetrievalAgentResponse:
 
-        state = RetrievalAgentState(
-            question=question,
-            repository_id=repository_id,
-            top_k=top_k,
-            max_iterations=max_iterations,
+        trace = opik.trace(
+            name="RetrievalAgent",
+            input={
+                "question": question,
+                "repository_id": repository_id,
+                "top_k": top_k,
+                "max_iterations": max_iterations,
+            },
         )
 
-        retrieval = await self._retrieval.retrieve(
-            RetrievalRequest(
+        try:
+
+            state = RetrievalAgentState(
+                question=question,
+                repository_id=repository_id,
+                top_k=top_k,
+                max_iterations=max_iterations,
+            )
+
+            retrieval_request = RetrievalRequest(
                 query=question,
                 repository_id=repository_id,
                 top_k=top_k,
             )
-        )
 
-        state.accumulated_context = retrieval.context
+            #
+            # Initial retrieval
+            #
+            retrieval_span = trace.span(
+                name="Initial Retrieval",
+                input=retrieval_request.model_dump(),
+            )
+            try:
 
-        context_tool = create_context_manager_tool(
-            state.accumulated_context,
-        )
+                retrieval = await self._retrieval.retrieve(
+                    retrieval_request
+                )
 
-        tools = [
-            self._chunk_tool,
-            self._symbol_tool,
-            context_tool,
-        ]
+                retrieval_span.update(
+                    output={
+                        "chunks": len(retrieval.context.chunks),
+                    },
+                    metadata={
+                        "status": "success",
+                    },
+                )
 
-        tool_map = {
-            tool.name: tool
-            for tool in tools
-        }
+            except Exception as exc:
 
-        llm = self._llm.client.bind_tools(tools)
+                retrieval_span.update(
+                    metadata={
+                        "status": "error",
+                        "error": str(exc),
+                        "type": type(exc).__name__,
+                    },
+                )
+                raise
 
-        messages = build_prompt(
-            question=state.question,
-            existing_context=state.accumulated_context,
-            iteration=1,
-            max_iterations=state.max_iterations,
-        )
+            finally:
+                retrieval_span.end()
 
-        while state.iteration <= state.max_iterations:
+            state.accumulated_context = retrieval.context
 
-            state.iteration += 1
-
-            ai: AIMessage = await llm.ainvoke(messages)
-
-            logger.info(
-                "Iteration %d | content=%r tool_calls=%s",
-                state.iteration,
-                ai.content,
-                bool(ai.tool_calls),
+            context_tool = create_context_manager_tool(
+                state.accumulated_context,
             )
 
-            messages.append(ai)
+            tools = [
+                self._chunk_tool,
+                self._symbol_tool,
+                context_tool,
+            ]
 
-            if not ai.tool_calls:
+            tool_map = {
+                tool.name: tool
+                for tool in tools
+            }
 
-                return RetrievalAgentResponse(
-                    answer=ai.content or "",
+            llm = self._llm.client.bind_tools(
+                tools,
+            )
+
+            messages = build_prompt(
+                question=state.question,
+                existing_context=state.accumulated_context,
+                iteration=1,
+                max_iterations=state.max_iterations,
+            )
+
+            response: RetrievalAgentResponse | None = None
+
+            while state.iteration < state.max_iterations:
+
+                state.iteration += 1
+
+                llm_span = trace.span(
+                    name=f"LLM Iteration {state.iteration}",
+                    input={
+                        "messages": [
+                            m.model_dump()
+                            for m in messages
+                        ],
+                    },
+                )
+
+                try:
+
+                    ai: AIMessage = await llm.ainvoke(
+                        messages,
+                    )
+
+                    llm_span.update(
+                        output=ai.model_dump(),
+                        metadata={
+                            "tool_calls": len(ai.tool_calls),
+                            "finish_reason": ai.response_metadata.get(
+                                "finish_reason",
+                            ),
+                            "usage": ai.usage_metadata,
+                            "status": "success",
+                        },
+                    )
+
+                except Exception as exc:
+
+                    llm_span.update(
+                        metadata={
+                            "status": "error",
+                            "error": str(exc),
+                            "type": type(exc).__name__,
+                        },
+                    )
+                    raise
+
+
+                finally:
+                    llm_span.end()
+
+                logger.info(
+                    "Iteration %d | tool_calls=%s",
+                    state.iteration,
+                    bool(ai.tool_calls),
+                )
+
+                messages.append(ai)
+
+                #
+                # Finished
+                #
+                if not ai.tool_calls:
+
+                    response = RetrievalAgentResponse(
+                        answer=ai.content or "",
+                        context=state.accumulated_context,
+                        iteration=state.iteration,
+                    )
+
+                    break
+
+                #
+                # Execute tools
+                #
+                for tool_call in ai.tool_calls:
+
+                    tool = tool_map[
+                        tool_call["name"]
+                    ]
+
+                    tool_span = trace.span(
+                        name=f"Tool:{tool.name}",
+                        input=tool_call["args"],
+                    )
+
+                    try:
+
+                        result = await tool.ainvoke(
+                            tool_call["args"],
+                        )
+
+                        tool_span.update(
+                            output=result,
+                            metadata={
+                                "status": "success",
+                            },
+                        )
+
+                    except Exception as exc:
+
+                        tool_span.update(
+                            metadata={
+                                "status": "error",
+                                "error": str(exc),
+                                "type": type(exc).__name__,
+                            },
+                        )
+                        raise
+
+                    finally:
+                        tool_span.end()
+
+                    if (
+                        isinstance(result, list)
+                        and result
+                        and isinstance(result[0], SearchResult)
+                    ):
+
+                        expand_span = trace.span(
+                            name="Context Expansion",
+                            input={
+                                "search_results": len(result),
+                            },
+                        )
+
+                        try:
+
+                            expanded = await self._context_expander.expand(result)
+
+                            targeted_context = self._context_builder.build(expanded)
+
+                            expand_span.update(
+                                output={
+                                    "chunks": len(targeted_context.chunks),
+                                },
+                                metadata={
+                                    "status": "success",
+                                },
+                            )
+
+                        except Exception as exc:
+
+                            expand_span.update(
+                                metadata={
+                                    "status": "error",
+                                    "error": str(exc),
+                                    "type": type(exc).__name__,
+                                },
+                            )
+                            raise
+
+                        finally:
+                            expand_span.end()
+
+                        state.accumulated_context = merge_contexts(
+                            state.accumulated_context,
+                            targeted_context,
+                        )
+
+                        tool_result = targeted_context.model_dump()
+
+                    else:
+
+                        tool_result = result
+
+                    messages.append(
+                        ToolMessage(
+                            tool_call_id=tool_call["id"],
+                            content=json.dumps(
+                                tool_result,
+                                default=str,
+                            ),
+                        )
+                    )
+
+            if response is None:
+
+                logger.warning(
+                    "Maximum retrieval iterations reached."
+                )
+
+                response = RetrievalAgentResponse(
+                    answer="Unable to answer within the maximum retrieval iterations.",
                     context=state.accumulated_context,
                     iteration=state.iteration,
                 )
 
-            for tool_call in ai.tool_calls:
+            trace.update(
+                output={
+                    "answer": response.answer,
+                    "iterations": response.iteration,
+                    "context_chunks": len(
+                        response.context.chunks,
+                    ),
+                }
+            )
 
-                tool = tool_map[tool_call["name"]]
+            trace.update(
+                output=response.model_dump(),
+                metadata={
+                    "status": "success",
+                    "iterations": state.iteration,
+                    "context_chunks": len(response.context.chunks),
+                },
+            )
 
-                result = await tool.ainvoke(
-                    tool_call["args"],
-                )
+            trace.end()
 
-                if (
-                    isinstance(result, list)
-                    and result
-                    and isinstance(result[0], SearchResult)
-                ):
+            return response
 
-                    expanded = await self._context_expander.expand(
-                        result,
-                    )
+        except Exception as exc:
 
-                    targeted_context = self._context_builder.build(
-                        expanded,
-                    )
+            trace.update(
+                metadata={
+                    "status": "error",
+                    "error": str(exc),
+                    "type": type(exc).__name__,
+                    "iteration": state.iteration,
+                },
+            )
+            trace.end()
 
-                    state.accumulated_context = merge_contexts(
-                        state.accumulated_context,
-                        targeted_context,
-                    )
-
-                    tool_result = targeted_context.model_dump()
-
-                else:
-
-                    tool_result = result
-
-                messages.append(
-                    ToolMessage(
-                        tool_call_id=tool_call["id"],
-                        content=json.dumps(
-                            tool_result,
-                            default=str,
-                        ),
-                    )
-                )
-
-        logger.warning(
-            "Maximum retrieval iterations reached."
-        )
-
-        return RetrievalAgentResponse(
-            answer="Unable to answer within the maximum retrieval iterations.",
-            context=state.accumulated_context,
-            iteration=state.iteration,
-        )
+            raise

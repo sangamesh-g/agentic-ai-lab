@@ -39,7 +39,7 @@ class CodingGraphState(TypedDict):
     status: PipelineStatus
 
     #
-    # Git
+    # Git Branch
     #
     feature_branch: str
 

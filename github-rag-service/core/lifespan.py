@@ -15,6 +15,9 @@ from core.llm import LLMService
 from core.fakellm import FakeLLM
 from langgraph.checkpoint.postgres.aio import AsyncPostgresSaver
 
+from core.opik import opik
+
+
 # The key is that app.state already exists inside FastAPI—you don't create or assign it yourself.
 
 
@@ -55,13 +58,25 @@ async def lifespan(app: FastAPI):
 
         state.qdrant = create_qdrant_client()
 
-        checkpointer = AsyncPostgresSaver.from_conn_string(
-            settings.database_url,
-        )
+        logger.info("checkpointer_url: %s", settings.checkpointer_url)
 
-        await checkpointer.setup()
+        # async with AsyncPostgresSaver.from_conn_string(
+        #     settings.checkpointer_url,
+        # ) as checkpointer:
+            
+        #     import asyncio
+           
+        #     loop = asyncio.get_running_loop()
 
-        state.checkpointer = checkpointer
+        #     logger.info(
+        #         "Loop type: %s",
+        #         type(loop).__name__,
+        #     )
+
+        #     await checkpointer.setup()
+
+        #     state.checkpointer = checkpointer
+        state.checkpointer = None
 
     except Exception as exc:
 
@@ -72,7 +87,8 @@ async def lifespan(app: FastAPI):
 
     yield
 
-    await checkpointer.close()
+    if state.checkpointer is not None:
+        await state.checkpointer.close()
 
     await engine.dispose()
 
