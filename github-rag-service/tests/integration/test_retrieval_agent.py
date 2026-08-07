@@ -51,13 +51,11 @@ async def test_retrieval_agent_run():
         logger.info("Final Response")
         logger.info("=" * 100)
 
-        # logger.info(
-        #     json.dumps(
-        #         response.model_dump(),
-        #         indent=2,
-        #         default=str,
-        #     )
-        # )
+        logger.info(
+            response.answer
+        )
+        logger.info("=" * 100)
+        logger.info("iteration", response.iteration)
 
         assert response is not None
         assert response.answer is not None

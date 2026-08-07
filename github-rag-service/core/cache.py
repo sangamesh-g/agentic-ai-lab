@@ -527,7 +527,6 @@ class Cache:
     ) -> str | None:
 
         key = (
-            f"{CacheNamespace.FAKE_LLM.value}:"
             f"{CacheKeys.llm_key(messages, model_name)}"
         )
 
