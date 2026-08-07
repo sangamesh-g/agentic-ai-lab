@@ -41,14 +41,6 @@ class Settings(BaseSettings):
         validation_alias="CACHE_LLM_TTL",
     )
 
-    cache_embedding_ttl: int = Field(
-        validation_alias="CACHE_EMBEDDING_TTL",
-    )
-
-    cache_prompt_ttl: int = Field(
-        validation_alias="CACHE_PROMPT_TTL",
-    )
-
     cache_fake_llm_ttl: int = Field(
         validation_alias="CACHE_FAKE_LLM_TTL",
     )
@@ -88,6 +80,7 @@ class Settings(BaseSettings):
     opik_api_key: str | None
     opik_workspace: str | None
     opik_project: str | None
+    enable_tracing: bool = False
 
     model_config = SettingsConfigDict(
         env_file=".env",
