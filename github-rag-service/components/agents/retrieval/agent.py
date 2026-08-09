@@ -129,8 +129,10 @@ class RetrievalAgent(BaseAgent):
             # Tools
             # ============================================================
 
-            context_tool = create_context_manager_tool(
-                retriever_state.accumulated_context,
+            context_tool = (
+                create_context_manager_tool(
+                    retriever_state.accumulated_context,
+                )
             )
 
             tools = [
@@ -144,7 +146,15 @@ class RetrievalAgent(BaseAgent):
                 for tool in tools
             }
 
-            llm = self._llm.client.bind_tools(
+            # IMPORTANT:
+            #
+            # The agent does not access:
+            #
+            #     self._llm.client
+            #
+            # LLMService owns provider-specific model handling.
+
+            llm = self._llm.bind_tools(
                 tools,
             )
 
@@ -154,9 +164,13 @@ class RetrievalAgent(BaseAgent):
 
             messages = build_prompt(
                 question=retriever_state.question,
-                existing_context=retriever_state.accumulated_context,
+                existing_context=(
+                    retriever_state.accumulated_context
+                ),
                 iteration=1,
-                max_iterations=retriever_state.max_iterations,
+                max_iterations=(
+                    retriever_state.max_iterations
+                ),
             )
 
             response: RetrievalAgentResponse | None = None
@@ -193,16 +207,27 @@ class RetrievalAgent(BaseAgent):
 
                 try:
 
-                    ai: AIMessage = await llm.ainvoke(
-                        messages,
+                    ai: AIMessage = (
+                        await llm.ainvoke(
+                            messages,
+                        )
+                    )
+
+                    # Provider-independent textual output.
+                    extracted_text = (
+                        self._llm.extract_text(ai)
                     )
 
                     state.tracing.end_span(
                         llm_span,
                         output={
-                            "content": ai.content,
-                            "tool_calls": ai.tool_calls,
-                            "response": ai.model_dump(),
+                            "content": extracted_text,
+                            "tool_calls": (
+                                ai.tool_calls
+                            ),
+                            "response": (
+                                ai.model_dump()
+                            ),
                         },
                         metadata={
                             "status": "success",
@@ -241,6 +266,20 @@ class RetrievalAgent(BaseAgent):
                     bool(ai.tool_calls),
                 )
 
+                # --------------------------------------------------------
+                # VERY IMPORTANT:
+                #
+                # Always append the AIMessage before ToolMessages.
+                #
+                # Provider-independent LangChain tool-call protocol:
+                #
+                # AIMessage
+                #      ↓
+                # ToolMessage
+                #      ↓
+                # AIMessage
+                # --------------------------------------------------------
+
                 messages.append(ai)
 
                 # --------------------------------------------------------
@@ -250,7 +289,7 @@ class RetrievalAgent(BaseAgent):
                 if not ai.tool_calls:
 
                     response = RetrievalAgentResponse(
-                        answer=ai.content or "",
+                        answer=extracted_text,
                         context=(
                             retriever_state.accumulated_context
                         ),

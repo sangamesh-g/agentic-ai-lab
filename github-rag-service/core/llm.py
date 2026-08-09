@@ -18,6 +18,8 @@ from langchain_core.messages import (
     SystemMessage,
     BaseMessage,
 )
+from collections.abc import Sequence
+from langchain_core.tools import BaseTool
 
 T = TypeVar("T", bound=BaseModel)
 
@@ -222,3 +224,64 @@ class LLMService:
 
             if chunk.content:
                 yield str(chunk.content)
+
+    def bind_tools(
+        self,
+        tools: Sequence[BaseTool],
+    ):
+        """
+        Bind tools to the underlying provider model.
+
+        The provider-specific implementation remains inside LLMService.
+        Agents do not need to know whether the model is Gemini, Ollama,
+        OpenAI, etc.
+        """
+
+        return self.client.bind_tools(tools)
+
+
+    @staticmethod
+    def extract_text(
+        message: AIMessage,
+    ) -> str:
+        """
+        Extract textual content from a provider-normalized AIMessage.
+
+        Different providers may represent AIMessage.content differently:
+
+            str
+            list[str]
+            list[dict[str, Any]]
+
+        Tool calls must be read from message.tool_calls and are handled
+        separately by the agent.
+        """
+
+        content = message.content
+
+        if isinstance(content, str):
+            return content.strip()
+
+        if not isinstance(content, list):
+            return ""
+
+        parts: list[str] = []
+
+        for block in content:
+
+            if isinstance(block, str):
+                parts.append(block)
+                continue
+
+            if not isinstance(block, dict):
+                continue
+
+            if block.get("type") != "text":
+                continue
+
+            text = block.get("text")
+
+            if isinstance(text, str):
+                parts.append(text)
+
+        return "\n".join(parts).strip()
