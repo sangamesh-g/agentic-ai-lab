@@ -1,6 +1,7 @@
 import logging
 from core.logging import error_summary
 from langchain_openai import ChatOpenAI
+from langchain_google_genai import ChatGoogleGenerativeAI
 from core.state import state
 from core.config import settings
 
@@ -28,11 +29,18 @@ class LLMService:
 
         self.model = settings.llm_model
 
-        self.client = ChatOpenAI(
-            model=settings.llm_model,
-            api_key=settings.llm_api_key,
-            base_url=settings.llm_base_url,
-        )
+        if self.provider == "google":
+            self.client = ChatGoogleGenerativeAI(
+                model=self.model,
+                google_api_key=settings.llm_api_key,
+            )
+
+        else:
+            self.client = ChatOpenAI(
+                model=self.model,
+                api_key=settings.llm_api_key,
+                base_url=settings.llm_base_url,
+            )
 
         logger.info(
             "Initialized LLM provider=%s model=%s",

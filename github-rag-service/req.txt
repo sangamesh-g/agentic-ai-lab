@@ -31,3 +31,4 @@ opik
 langgraph
 langchain
 langgraph-checkpoint-postgres
+langchain-google-genai
