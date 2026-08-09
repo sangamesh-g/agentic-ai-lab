@@ -44,7 +44,6 @@ async def test_retrieval_agent_run():
             question=QUESTION,
             repository_id=1,
             top_k=20,
-            max_iterations=2,
         )
 
         logger.info("=" * 100)
@@ -55,7 +54,7 @@ async def test_retrieval_agent_run():
             response.answer
         )
         logger.info("=" * 100)
-        logger.info("iteration", response.iteration)
+        logger.info(f"Iteration: {response.iteration}")
 
         assert response is not None
         assert response.answer is not None

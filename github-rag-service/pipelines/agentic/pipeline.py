@@ -38,7 +38,7 @@ class AgenticPipeline:
         question: str,
         repository_id: int,
         top_k: int = 10,
-        max_iterations: int = 2,
+        max_iterations: int = 5,
     ) -> PipelineResult:
 
         start = time.perf_counter()

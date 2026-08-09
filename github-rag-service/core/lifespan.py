@@ -15,8 +15,7 @@ from core.llm import LLMService
 from core.fakellm import FakeLLM
 from langgraph.checkpoint.postgres.aio import AsyncPostgresSaver
 
-from core.opik import opik
-
+from core.tracing import create_tracing
 
 # The key is that app.state already exists inside FastAPI—you don't create or assign it yourself.
 
@@ -57,6 +56,8 @@ async def lifespan(app: FastAPI):
         state.cross_encoder_model = await load_cross_encoder_model()
 
         state.qdrant = create_qdrant_client()
+
+        state.tracing = create_tracing()
 
         logger.info("checkpointer_url: %s", settings.checkpointer_url)
 

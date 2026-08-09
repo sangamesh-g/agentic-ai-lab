@@ -4,6 +4,7 @@ class AppState:
     cross_encoder_model = None
     llm = None
     cache = None
+    tracing = None
 
 
 

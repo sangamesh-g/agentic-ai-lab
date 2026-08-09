@@ -227,3 +227,4 @@ __marimo__/
 *.zip
 github-rag-service/models/*
 github-rag-service/tests/tools/*
+github-rag-service/test_opik.py
