@@ -228,3 +228,4 @@ __marimo__/
 github-rag-service/models/*
 github-rag-service/tests/tools/*
 github-rag-service/test_opik.py
+github-rag-service/dev.py
