@@ -349,7 +349,7 @@ Existing Task List
 
 Previous Task Result
 --------------------
-{last_result}
+{history}
 
 Update the Task List according to the planning rules.
 

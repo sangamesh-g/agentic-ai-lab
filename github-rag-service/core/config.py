@@ -1,5 +1,5 @@
 from pydantic_settings import BaseSettings, SettingsConfigDict
-from pydantic import Field
+from pydantic import computed_field,Field
 
 
 class Settings(BaseSettings):
@@ -87,6 +87,41 @@ class Settings(BaseSettings):
         extra="ignore"
     )
 
+    
+    @computed_field
+    @property
+    def redis_url(self) -> str:
+
+        if self.redis_username:
+
+            return (
+                f"redis://"
+                f"{self.redis_username}:"
+                f"{self.redis_password or ''}"
+                f"@"
+                f"{self.redis_host}:"
+                f"{self.redis_port}/"
+                f"{self.redis_db}"
+            )
+
+        if self.redis_password:
+
+            return (
+                f"redis://:"
+                f"{self.redis_password}"
+                f"@"
+                f"{self.redis_host}:"
+                f"{self.redis_port}/"
+                f"{self.redis_db}"
+            )
+
+        return (
+            f"redis://"
+            f"{self.redis_host}:"
+            f"{self.redis_port}/"
+            f"{self.redis_db}"
+        )
+
 '''
 Pydantic Settings automatically reads values from:
 
@@ -94,5 +129,7 @@ Pydantic Settings automatically reads values from:
 2. .env file
 3. Default values in class
 '''
+
+
 
 settings = Settings()
