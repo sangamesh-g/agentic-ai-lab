@@ -1,13 +1,16 @@
+import logging
 from pathlib import Path
 
 from tree_sitter import Parser
 import tree_sitter_python
 
-from domain.parsing.parsers.python import (
-    PythonParser,
-)
+from domain.parsing.parsers.base import BaseParser
+from domain.parsing.models import ParsedChunk, ParsedSymbol
+from domain.parsing.parsers.python import PythonParser
+from components.tools.code.schemas import SymbolInfo, SymbolEdit
 
-from domain.parsing.base import BaseParser
+
+logger = logging.getLogger(__name__)
 
 
 class CodeParserManager:
@@ -30,11 +33,9 @@ class CodeParserManager:
             str,
             BaseParser,
         ] = {
-
             ".py": PythonParser(
                 python_parser,
             ),
-
         }
 
     # ==============================================================
@@ -45,35 +46,123 @@ class CodeParserManager:
         self,
         file_path: str | None = None,
         extension: str | None = None,
-    ) -> BaseParser:
+    ) -> BaseParser | None:
 
         if (
             file_path is None
             and extension is None
         ):
             raise ValueError(
-                "Either file_path or extension "
-                "must be provided"
+                "Either file_path or extension must be provided"
             )
 
         if extension is None:
+            extension = self._extension(file_path)
 
-            extension = self._extension(
-                file_path,
+        parser = self._parsers.get(extension)
+
+        if parser is None:
+            logger.warning(
+                "No parser available for extension '%s'"
+                "%s",
+                extension,
+                f" (file: {file_path})" if file_path else "",
             )
 
-        parser = self._parsers.get(
-            extension,
+            return None
+
+        return parser
+
+    # ==============================================================
+    # Parse
+    # ==============================================================
+
+    def parse(
+        self,
+        code: str,
+        file_path: str | None = None,
+        extension: str | None = None,
+    ) -> tuple[
+        list[ParsedChunk],
+        list[ParsedSymbol],
+    ]:
+
+        parser = self.parser(
+            file_path=file_path,
+            extension=extension,
         )
 
         if parser is None:
+            return [], []
 
-            raise ValueError(
-                f"Unsupported language "
-                f"for file: {file_path}"
-            )
+        return parser.parse(code)
 
-        return parser
+    # ==============================================================
+    # Symbol reading
+    # ==============================================================
+
+    def list_symbols(
+        self,
+        source: str,
+        file_path: str | None = None,
+        extension: str | None = None,
+    ) -> list[SymbolInfo]:
+
+        parser = self.parser(
+            file_path=file_path,
+            extension=extension,
+        )
+
+        if parser is None:
+            return []
+
+        return parser.list_symbols(source)
+
+    def read_symbols(
+        self,
+        source: str,
+        qualified_names: list[str],
+        file_path: str | None = None,
+        extension: str | None = None,
+    ) -> list[SymbolInfo]:
+
+        parser = self.parser(
+            file_path=file_path,
+            extension=extension,
+        )
+
+        if parser is None:
+            return []
+
+        return parser.read_symbols(
+            source,
+            qualified_names,
+        )
+
+    # ==============================================================
+    # Symbol editing
+    # ==============================================================
+
+    def edit_symbols(
+        self,
+        source: str,
+        edits: list[SymbolEdit],
+        file_path: str | None = None,
+        extension: str | None = None,
+    ) -> tuple[str, list[str]]:
+
+        parser = self.parser(
+            file_path=file_path,
+            extension=extension,
+        )
+
+        if parser is None:
+            return source, []
+
+        return parser.edit_symbols(
+            source,
+            edits,
+        )
 
     # ==============================================================
     # Extension
@@ -84,6 +173,4 @@ class CodeParserManager:
         file_path: str,
     ) -> str:
 
-        return Path(
-            file_path,
-        ).suffix.lower()
+        return Path(file_path).suffix.lower()
