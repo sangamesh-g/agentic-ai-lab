@@ -35,6 +35,8 @@ class CodingGraphState(TypedDict):
 
     repository_id: int
 
+    repository_url: str
+
 
     status: PipelineStatus
 

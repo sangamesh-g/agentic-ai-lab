@@ -3,6 +3,8 @@ from pydantic import BaseModel
 
 class GitExecutionRequest(BaseModel):
 
+    repository_url: str
+
     branch: str
 
     commit_message: str

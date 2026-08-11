@@ -274,14 +274,16 @@ class RepositoryService:
         user_id: str,
     ) -> None:
 
-        exists = await self.repository_repository.exists_for_user(
+        repo = await self.repository_repository.exists_for_user(
             repository_id=repository_id,
             user_id=user_id,
         )
 
-        if not exists:
+        if not repo:
 
             raise HTTPException(
                 status_code=404,
                 detail="Repository not found.",
             )
+
+        return repo

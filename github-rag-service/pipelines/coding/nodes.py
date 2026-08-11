@@ -289,6 +289,8 @@ class CodingNodes:
 
                 GitExecutionRequest(
 
+                    repository_url=state["repostory_url"],
+
                     branch=state["feature_branch"],
 
                     commit_message=f"{state['goal']}: {state['current_task'].title}",

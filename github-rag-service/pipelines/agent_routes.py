@@ -67,16 +67,15 @@ def build_pipeline(
 
     coding = CodingAgent(
         db=db,
+        parser=state.code_parser,
         llm=state.llm,
     )
 
     executor = ExecutorService(
-        db=db,
+        parser=state.code_parser,
     )
 
-    git = GitExecutionService(
-        state.git,
-    )
+    git = GitExecutionService()
 
     nodes = CodingNodes(
         retrieval,
@@ -108,7 +107,7 @@ async def run_agent(
 
 ):
 
-    await RepositoryService(
+    repo = await RepositoryService(
         db=db,
         qdrant=state.qdrant,
         embedding_model=state.embedding_model,
@@ -124,6 +123,8 @@ async def run_agent(
         goal=request.goal,
 
         repository_id=request.repository_id,
+
+        repo_url=repo.repo_url,
 
     )
 

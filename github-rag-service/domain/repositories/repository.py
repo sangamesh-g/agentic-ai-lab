@@ -97,11 +97,11 @@ class RepositoryRepository:
         *,
         repository_id: int,
         user_id: str,
-    ) -> bool:
+    ):
 
         result = await self.db.execute(
 
-            select(Repository.id)
+            select(Repository)
 
             .where(
                 Repository.id == repository_id,
@@ -112,7 +112,7 @@ class RepositoryRepository:
 
         )
 
-        return result.scalar_one_or_none() is not None
+        return result.scalar_one_or_none() 
 
     async def delete_documents(
         self,

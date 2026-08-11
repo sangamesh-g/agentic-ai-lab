@@ -44,6 +44,7 @@ class CodingPipeline:
         *,
         goal: str,
         repository_id: int,
+        repo_url: str,
     ) -> RunCodingResponse:
 
         thread_id = str(uuid4())
@@ -55,6 +56,8 @@ class CodingPipeline:
             "goal": goal,
 
             "repository_id": repository_id,
+
+            "repostory_url": repo_url,
 
             "status": PipelineStatus.RUNNING,
 

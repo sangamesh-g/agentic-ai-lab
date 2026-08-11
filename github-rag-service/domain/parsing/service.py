@@ -1,7 +1,7 @@
 import logging
 from pathlib import Path
 
-from tree_sitter import Parser
+from tree_sitter import Language, Parser
 import tree_sitter_python
 
 from domain.parsing.parsers.base import BaseParser
@@ -21,9 +21,8 @@ class CodeParserService:
         # Tree-sitter parsers
         # ==========================================================
 
-        python_parser = Parser(
-            tree_sitter_python.language(),
-        )
+        python_language = Language(tree_sitter_python.language())
+        python_parser = Parser(python_language)
 
         # ==========================================================
         # Language parsers

@@ -10,14 +10,15 @@ class GitExecutionService:
 
     def __init__(
         self,
-        git: GitService,
     ):
-        self.git = git
+        self.git = GitService()
 
     def execute(
         self,
         request: GitExecutionRequest,
     ) -> GitExecutionResult:
+
+        self.git.open(repository_path=request.repository_url)
 
         #
         # Checkout existing branch
