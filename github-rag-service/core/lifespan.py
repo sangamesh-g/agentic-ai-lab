@@ -19,7 +19,7 @@ from core.qdrant import create_qdrant_client
 from core.state import state
 from core.tracing import create_tracing
 from db.session import engine
-
+from domain.parsing.manager import CodeParserManager
 
 logger = logging.getLogger(__name__)
 
@@ -103,6 +103,12 @@ async def lifespan(app: FastAPI):
         # --------------------------------------------------------------
 
         state.tracing = create_tracing()
+
+        # --------------------------------------------------------------
+        #  Code parser
+        # --------------------------------------------------------------
+
+        state.code_parser = CodeParserManager()
 
         # --------------------------------------------------------------
         # LangGraph checkpointer

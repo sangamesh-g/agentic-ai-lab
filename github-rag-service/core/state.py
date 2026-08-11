@@ -5,6 +5,7 @@ class AppState:
     llm = None
     cache = None
     tracing = None
+    code_parser = None
 
 
 
