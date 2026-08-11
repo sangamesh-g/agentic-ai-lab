@@ -51,7 +51,7 @@ class RetrievalAgent(BaseAgent):
         question: str,
         repository_id: int,
         top_k: int = 10,
-        max_iterations: int = 5,
+        max_iterations: int = 3,
     ) -> RetrievalAgentResponse:
 
         trace = state.tracing.start_trace(
