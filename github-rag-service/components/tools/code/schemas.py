@@ -1,13 +1,8 @@
 from enum import Enum
 
 from pydantic import BaseModel, Field, model_validator
+from domain.parsing.models import SymbolType
 
-class SymbolType(str, Enum):
-    MODULE = "module"
-    CLASS = "class"
-    FUNCTION = "function"
-    METHOD = "method"
-    GLOBAL = "global"
 
 class SymbolOperation(str, Enum):
     REPLACE = "replace"
