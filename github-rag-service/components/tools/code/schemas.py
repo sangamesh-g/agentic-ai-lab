@@ -34,6 +34,7 @@ class SymbolInfo(BaseModel):
 
 class ReadSymbolsRequest(BaseModel):
     path: str
+    extension: str | None = None
     qualified_names: list[str]
 
 
@@ -53,6 +54,7 @@ class SymbolEdit(BaseModel):
 
 class EditSymbolsRequest(BaseModel):
     path: str
+    extension: str | None = None
 
     edits: list[SymbolEdit] = Field(default_factory=list)
 

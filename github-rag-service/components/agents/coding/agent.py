@@ -15,7 +15,7 @@ from components.tools.retrieval.chunk import create_chunk_retrieval_tool
 from components.tools.retrieval.symbol import create_symbol_retrieval_tool
 from core.llm import LLMService
 from sqlalchemy.ext.asyncio import AsyncSession
-from domain.parsing.parsers.editing.base import BaseCodeParser
+from domain.parsing.service import CodeParserService
 
 
 class CodingAgent(BaseAgent):
@@ -23,7 +23,7 @@ class CodingAgent(BaseAgent):
     def __init__(
         self,
         db: AsyncSession,
-        parser: BaseCodeParser,
+        parser: CodeParserService,
         llm: LLMService,
     ):
         self._llm = llm

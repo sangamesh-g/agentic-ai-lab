@@ -21,16 +21,14 @@ from components.tools.filesystem.schemas import (
 from components.tools.filesystem.tool import (
     FilesystemTool,
 )
-from domain.parsing.parsers.editing.base import (
-    BaseCodeParser,
-)
+from domain.parsing.service import CodeParserService
 
 
 class ExecutorService:
 
     def __init__(
         self,
-        parser: BaseCodeParser,
+        parser: CodeParserService,
     ):
 
         filesystem = FilesystemTool()

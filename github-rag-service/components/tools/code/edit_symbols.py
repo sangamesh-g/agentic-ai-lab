@@ -2,7 +2,7 @@ from pathlib import Path
 
 from langchain_core.tools import tool
 
-from domain.parsing.parsers.editing.base import BaseCodeParser
+from domain.parsing.service import CodeParserService
 from components.tools.code.schemas import (
     CodeEditResponse,
     EditSymbolsRequest,
@@ -10,7 +10,7 @@ from components.tools.code.schemas import (
 
 
 def create_edit_symbols_tool(
-    parser: BaseCodeParser,
+    parser: CodeParserService,
 ):
 
     @tool
@@ -56,6 +56,7 @@ def create_edit_symbols_tool(
             updated_source, modified = parser.edit_symbols(
                 source=source,
                 edits=request.edits,
+                extension=request.extension,
             )
 
             path.write_text(

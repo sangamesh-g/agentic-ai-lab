@@ -2,7 +2,7 @@ from pathlib import Path
 
 from langchain_core.tools import tool
 
-from domain.parsing.parsers.editing.base import BaseCodeParser
+from domain.parsing.service import CodeParserService
 from components.tools.code.schemas import (
     ReadSymbolsRequest,
     SymbolInfo,
@@ -10,7 +10,7 @@ from components.tools.code.schemas import (
 
 
 def create_read_symbols_tool(
-    parser: BaseCodeParser,
+    parser: CodeParserService,
 ):
 
     @tool
@@ -41,6 +41,7 @@ def create_read_symbols_tool(
         return parser.read_symbols(
             source=source,
             qualified_names=request.qualified_names,
+            extension=request.extension,
         )
 
     return read_symbols

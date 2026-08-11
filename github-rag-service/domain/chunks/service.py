@@ -1,8 +1,5 @@
 from db.models.ingestion.chunk import Chunk
-
-from domain.parsing.service import (
-    ParsingService,
-)
+from core.state import state
 
 from domain.chunks.repository import (
     ChunkRepository,
@@ -26,13 +23,12 @@ class ChunkService:
         code: str,
         language: str,
     ):
-
-        parser = ParsingService()
-
         parsed_chunks, parsed_symbols = (
-            parser.parse(
-                language,
-                code
+            state.code_parser.parse(
+                code=code,
+                extension=self._language_extension(
+                    language,
+                ),
             )
         )
 
@@ -80,3 +76,17 @@ class ChunkService:
             parsed_symbols,
             chunk_map,
         )
+
+    @staticmethod
+    def _language_extension(
+        language: str,
+    ) -> str:
+        normalized = language.lower()
+
+        if normalized in (
+            "python",
+            "py",
+        ):
+            return "py"
+
+        return f"{normalized}"

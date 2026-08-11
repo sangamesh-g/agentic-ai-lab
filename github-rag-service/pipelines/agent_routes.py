@@ -16,7 +16,6 @@ from core.state import state
 from domain.repositories.service import RepositoryService
 
 from pipelines.coding.pipelines import CodingPipeline
-
 from pipelines.coding.schemas import (
     RunCodingRequest,
     RunCodingResponse,
@@ -62,6 +61,7 @@ def build_pipeline(
 
     planner = PlannerAgent(
         db=db,
+        parser=state.code_parser,
         llm=state.llm,
     )
 
@@ -110,6 +110,8 @@ async def run_agent(
 
     await RepositoryService(
         db=db,
+        qdrant=state.qdrant,
+        embedding_model=state.embedding_model,
     ).validate_repository_access(
         repository_id=request.repository_id,
         user_id=current_user.user_id,
