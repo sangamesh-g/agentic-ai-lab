@@ -61,7 +61,7 @@ def build_graph(
     )
 
 
-    builder.add_edge(
+    builder.add_conditional_edges(
         "retrieval",
         retrieval_router,
         {

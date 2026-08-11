@@ -6,6 +6,7 @@ class AppState:
     cache = None
     tracing = None
     code_parser = None
+    checkpointer = None
 
 
 

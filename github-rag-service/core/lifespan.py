@@ -20,9 +20,27 @@ from core.state import state
 from core.tracing import create_tracing
 from db.session import engine
 from domain.parsing.service import CodeParserService
+import asyncio
 
 logger = logging.getLogger(__name__)
 
+
+def is_proactor_event_loop(
+    loop: asyncio.AbstractEventLoop,
+) -> bool:
+    """
+    Detect whether the currently running event loop is
+    a Windows-style ProactorEventLoop without checking
+    the operating system directly.
+
+    We intentionally use the event-loop implementation
+    rather than sys.platform.
+    """
+
+    return (
+        loop.__class__.__name__
+        == "ProactorEventLoop"
+    )
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
@@ -114,7 +132,9 @@ async def lifespan(app: FastAPI):
         # LangGraph checkpointer
         # --------------------------------------------------------------
 
-        if sys.platform == "win32":
+        loop = asyncio.get_running_loop()
+
+        if is_proactor_event_loop(loop):
 
             logger.warning(
                 "Windows detected. "
@@ -123,7 +143,6 @@ async def lifespan(app: FastAPI):
                 "with Windows ProactorEventLoop."
             )
 
-            state.checkpointer = None
 
         else:
 
