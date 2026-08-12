@@ -2,6 +2,7 @@ from fastapi import (
     APIRouter,
     Depends,
     HTTPException,
+    status,
 )
 
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -260,4 +261,45 @@ async def retry_pipeline(
         response=CodeInterruptResponse(
             approved=True,
         ),
+    )
+
+from pipelines.coding.schemas import CodingPipelineDetailsResponse
+from pipelines.coding.repository import CodingPipelineRepository
+
+
+@router.get(
+    "/{thread_id}",
+    response_model=CodingPipelineDetailsResponse,
+)
+async def get_coding_pipeline(
+    thread_id: str,
+    db: AsyncSession = Depends(get_db),
+):
+    repository = CodingPipelineRepository(db)
+
+    pipeline = await repository.get_by_thread_id(
+        thread_id,
+    )
+
+    if pipeline is None:
+
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Coding pipeline not found.",
+        )
+
+    return CodingPipelineDetailsResponse(
+        id=pipeline.id,
+        thread_id=pipeline.thread_id,
+        repository_id=pipeline.repository_id,
+        clone_path=pipeline.clone_path,
+        goal=pipeline.goal,
+        status=pipeline.status,
+        current_task_id=pipeline.current_task_id,
+        answer=pipeline.answer,
+        error_message=pipeline.error_message,
+        created_at=pipeline.created_at,
+        updated_at=pipeline.updated_at,
+        started_at=pipeline.started_at,
+        completed_at=pipeline.completed_at,
     )

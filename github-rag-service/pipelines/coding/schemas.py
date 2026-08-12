@@ -203,3 +203,35 @@ class AgentStatusResponse(BaseModel):
 
     git: GitExecutionResult | None = None
 
+# =======================================================================================================
+# Pipeline Details Response
+# =======================================================================================================
+
+from datetime import datetime
+from db.models import CodingPipelineStatus
+
+class CodingPipelineDetailsResponse(BaseModel):
+
+    id: int
+
+    thread_id: str
+
+    repository_id: int
+
+    clone_path: str | None
+
+    goal: str
+
+    status: CodingPipelineStatus
+
+    current_task_id: int | None
+
+    answer: str | None
+
+    error_message: str | None
+
+    created_at: datetime
+    updated_at: datetime
+
+    started_at: datetime | None
+    completed_at: datetime | None
