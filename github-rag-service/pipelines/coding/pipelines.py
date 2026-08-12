@@ -42,12 +42,15 @@ class CodingPipeline:
         *,
         repository_id: int | None = None,
         goal: str | None = None,
+        clone_path: str | None = None,
     ):
         return {
             "configurable": {
                 "thread_id": thread_id,
+                "repository_id": repository_id,
             },
             "metadata": {
+                "clone_path": clone_path,
                 "workflow": "coding",
                 "repository_id": repository_id,
                 "goal": goal,
@@ -76,7 +79,7 @@ class CodingPipeline:
 
             "repository_id": repository_id,
 
-            "repostory_url": repo_url,
+            "repository_url": repo_url,
 
             "status": PipelineStatus.RUNNING,
 
@@ -124,7 +127,12 @@ class CodingPipeline:
 
         result = await self.graph.ainvoke(
             state,
-            config=self._config(thread_id,repository_id=repository_id, goal=goal),
+            config=self._config(
+                thread_id,
+                repository_id=repository_id,
+                goal=goal,
+                clone_path=repo_url,
+            ),
         )
 
         #

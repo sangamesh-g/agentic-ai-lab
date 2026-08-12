@@ -124,7 +124,7 @@ async def run_agent(
 
         repository_id=request.repository_id,
 
-        repo_url=repo.repo_url,
+        repo_url=repo.clone_path,
 
     )
 
