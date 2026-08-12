@@ -1,5 +1,6 @@
 import json
 
+from pathlib import Path
 from langchain_core.messages import AIMessage, ToolMessage
 
 from components.agents.base import BaseAgent
@@ -9,8 +10,7 @@ from components.agents.planner.schemas import (
     PlannerResponse,
 )
 from components.tools.code.read_symbols import create_read_symbols_tool
-from components.tools.context.context_manager import create_context_manager_tool
-from components.tools.filesystem.tool import FilesystemTool
+from components.tools.filesystem.tool import create_filesystem_tools
 from components.tools.retrieval.chunk import create_chunk_retrieval_tool
 from components.tools.retrieval.symbol import create_symbol_retrieval_tool
 from core.llm import LLMService
@@ -25,29 +25,25 @@ class PlannerAgent(BaseAgent):
         db: AsyncSession,
         parser: CodeParserService,
         llm: LLMService,
+        clone_path: Path,
     ):
         self._llm = llm
 
-        self._read_file_tool = FilesystemTool().read_file
+        self._filesystem_tools = create_filesystem_tools(clone_path)
         self._chunk_tool = create_chunk_retrieval_tool(db)
         self._symbol_tool = create_symbol_retrieval_tool(db)
-        self._read_symbols_tool = create_read_symbols_tool(parser)
+        self._read_symbols_tool = create_read_symbols_tool(parser, clone_path)
 
     async def run(
         self,
         request: PlannerRequest,
     ) -> PlannerResponse:
 
-        context_tool = create_context_manager_tool(
-            request.context,
-        )
-
         tools = [
-            self._read_file_tool,
+            *self._filesystem_tools,
             # self._chunk_tool,
             # self._symbol_tool,
             self._read_symbols_tool,
-            # context_tool,
         ]
 
         tool_map = {
