@@ -19,6 +19,8 @@ from pipelines.coding.schemas import (
 from core.tracing.langgraph import (
     instrument_langgraph,  
 )
+from sqlalchemy.ext.asyncio import AsyncSession
+from pipelines.coding.repository import CodingPipelineRepository
 
 class CodingPipeline:
 
@@ -26,7 +28,11 @@ class CodingPipeline:
         self,
         nodes: CodingNodes,
         checkpointer,
+        db: AsyncSession,
     ):
+
+        self.pipeline_repository = CodingPipelineRepository(db)
+
         graph = build_graph(
             nodes,
             checkpointer,
