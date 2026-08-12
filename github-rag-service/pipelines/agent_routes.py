@@ -34,6 +34,7 @@ router = APIRouter(
 
 def build_pipeline(
     db: AsyncSession,
+    clone_path: str,
 ) -> CodingPipeline:
 
     #
@@ -64,12 +65,14 @@ def build_pipeline(
         db=db,
         parser=state.code_parser,
         llm=state.llm,
+        clone_path=clone_path,
     )
 
     coding = CodingAgent(
         db=db,
         parser=state.code_parser,
         llm=state.llm,
+        clone_path=clone_path
     )
 
     executor = ExecutorService(
@@ -90,6 +93,23 @@ def build_pipeline(
         nodes,
         state.checkpointer,
     )
+
+
+async def get_pipeline_by_thread_id(
+    thread_id: str,
+    db: AsyncSession = Depends(get_db),
+) -> CodingPipeline:
+    repository = CodingPipelineRepository(db)
+
+    pipeline_record = await repository.get_by_thread_id(thread_id)
+
+    if pipeline_record is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Coding pipeline not found.",
+        )
+
+    return build_pipeline(db, clone_path=pipeline_record.clone_path)
 
 
 @router.post(
@@ -117,7 +137,7 @@ async def run_agent(
         user_id=current_user.user_id,
     )
 
-    pipeline = build_pipeline(db)
+    pipeline = get_pipeline_by_thread_id(db)
 
     return await pipeline.run(
 
@@ -148,7 +168,7 @@ async def resume_pipeline(
 
 ):
 
-    pipeline = build_pipeline(db)
+    pipeline = get_pipeline_by_thread_id(db)
 
     status = await pipeline.status(
         thread_id,
@@ -186,7 +206,7 @@ async def get_status(
 
 ):
 
-    pipeline = build_pipeline(db)
+    pipeline = get_pipeline_by_thread_id(db)
 
     return await pipeline.status(
         thread_id,
@@ -209,7 +229,7 @@ async def cancel(
 
 ):
 
-    pipeline = build_pipeline(db)
+    pipeline = get_pipeline_by_thread_id(db)
 
     status = await pipeline.status(
         thread_id,
@@ -242,7 +262,7 @@ async def retry_pipeline(
     ),
 ):
 
-    pipeline = build_pipeline(db)
+    pipeline = get_pipeline_by_thread_id(db)
 
     status = await pipeline.status(thread_id)
 
