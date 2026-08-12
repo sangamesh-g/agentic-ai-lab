@@ -1,3 +1,4 @@
+from pathlib import Path
 from components.agents.coding.schemas import (
     FileSystemRequest,
 )
@@ -19,7 +20,7 @@ from components.tools.filesystem.schemas import (
     RenameFileRequest,
 )
 from components.tools.filesystem.tool import (
-    FilesystemTool,
+    create_filesystem_tools,
 )
 from domain.parsing.service import CodeParserService
 
@@ -29,19 +30,21 @@ class ExecutorService:
     def __init__(
         self,
         parser: CodeParserService,
+        clone_path: Path,
     ):
 
-        filesystem = FilesystemTool()
+        tools = create_filesystem_tools(clone_path)
+        tool_map = {tool.name: tool for tool in tools}
 
         self._edit_symbols = create_edit_symbols_tool(
-            parser,
+            parser, clone_path
         )
 
-        self._create_file = filesystem.create_file
+        self._create_file = tool_map["create_file"]
 
-        self._delete_file = filesystem.delete_file
+        self._delete_file = tool_map["delete_file"]
 
-        self._rename_file = filesystem.rename_file
+        self._rename_file = tool_map["rename_file"]
 
     async def execute(
         self,
