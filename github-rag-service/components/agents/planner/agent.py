@@ -44,10 +44,10 @@ class PlannerAgent(BaseAgent):
 
         tools = [
             self._read_file_tool,
-            self._chunk_tool,
-            self._symbol_tool,
+            # self._chunk_tool,
+            # self._symbol_tool,
             self._read_symbols_tool,
-            context_tool,
+            # context_tool,
         ]
 
         tool_map = {

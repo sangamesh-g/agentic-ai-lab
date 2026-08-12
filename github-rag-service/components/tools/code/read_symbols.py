@@ -1,5 +1,5 @@
 from pathlib import Path
-
+import logging
 from langchain_core.tools import tool
 
 from domain.parsing.service import CodeParserService
@@ -8,9 +8,12 @@ from components.tools.code.schemas import (
     SymbolInfo,
 )
 
+logger = logging.getLogger(__name__)
+
 
 def create_read_symbols_tool(
     parser: CodeParserService,
+    clone_path: Path,
 ):
 
     @tool
@@ -29,19 +32,24 @@ def create_read_symbols_tool(
         - create_user
         """
 
-        path = Path(request.path)
+        try:
+            path = clone_path.joinpath(request.path).resolve()
+            if not path.is_relative_to(clone_path):
+                raise FileNotFoundError(f"Path traversal attempt: {request.path}")
 
-        if not path.exists():
-            raise FileNotFoundError(request.path)
+            if not path.exists():
+                logger.warning(f"File not found for reading symbols: {request.path}")
+                return []
 
-        source = path.read_text(
-            encoding="utf-8",
-        )
+            source = path.read_text(encoding="utf-8")
 
-        return parser.read_symbols(
-            source=source,
-            qualified_names=request.qualified_names,
-            extension=request.extension,
-        )
+            return parser.read_symbols(
+                source=source,
+                qualified_names=request.qualified_names,
+                extension=request.extension,
+            )
+        except Exception as e:
+            logger.error(f"Error reading symbols from {request.path}: {e}", exc_info=True)
+            return []
 
     return read_symbols

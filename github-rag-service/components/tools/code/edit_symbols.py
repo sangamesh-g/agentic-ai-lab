@@ -1,5 +1,6 @@
 from pathlib import Path
 
+import logging
 from langchain_core.tools import tool
 
 from domain.parsing.service import CodeParserService
@@ -8,9 +9,12 @@ from components.tools.code.schemas import (
     EditSymbolsRequest,
 )
 
+logger = logging.getLogger(__name__)
+
 
 def create_edit_symbols_tool(
     parser: CodeParserService,
+    clone_path: Path,
 ):
 
     @tool
@@ -37,21 +41,24 @@ def create_edit_symbols_tool(
         It does not reformat, auto-indent, or modify the generated code.mainly in appending methods to class(give indentation from starting)
         """
 
-        path = Path(request.path)
-
-        if not path.exists():
-            return CodeEditResponse(
-                success=False,
-                errors=[
-                    f"{request.path} does not exist.",
-                ],
-            )
-
-        source = path.read_text(
-            encoding="utf-8",
-        )
-
         try:
+            path = clone_path.joinpath(request.path).resolve()
+
+            # Security check to prevent path traversal attacks
+            if not path.is_relative_to(clone_path):
+                raise FileNotFoundError(f"Path traversal attempt: {request.path}")
+
+            if not path.exists():
+                return CodeEditResponse(
+                    success=False,
+                    errors=[
+                        f"{request.path} does not exist.",
+                    ],
+                )
+
+            source = path.read_text(
+                encoding="utf-8",
+            )
 
             updated_source, modified = parser.edit_symbols(
                 source=source,
@@ -71,7 +78,7 @@ def create_edit_symbols_tool(
             )
 
         except Exception as exc:
-
+            logger.error(f"Error editing symbols for {request.path}: {exc}", exc_info=True)
             return CodeEditResponse(
                 success=False,
                 errors=[str(exc)],
