@@ -79,8 +79,9 @@ class Settings(BaseSettings):
 
     opik_api_key: str | None
     opik_workspace: str | None
-    opik_project: str | None
+    opik_project_name: str | None
     enable_tracing: bool = False
+    environment: str | None = None
 
     model_config = SettingsConfigDict(
         env_file=".env",

@@ -16,6 +16,9 @@ from pipelines.coding.schemas import (
     PipelineInterruptAdapter,
 )
 
+from core.tracing.langgraph import (
+    instrument_langgraph,  
+)
 
 class CodingPipeline:
 
@@ -24,19 +27,35 @@ class CodingPipeline:
         nodes: CodingNodes,
         checkpointer,
     ):
-        self.graph = build_graph(
+        graph = build_graph(
             nodes,
             checkpointer,
+        )
+
+        self.graph = instrument_langgraph(
+            graph,
         )
 
     def _config(
         self,
         thread_id: str,
+        *,
+        repository_id: int | None = None,
+        goal: str | None = None,
     ):
         return {
             "configurable": {
                 "thread_id": thread_id,
-            }
+            },
+            "metadata": {
+                "workflow": "coding",
+                "repository_id": repository_id,
+                "goal": goal,
+            },
+            "tags": [
+                "coding-pipeline",
+                "agentic-workflow",
+            ],
         }
 
     async def run(
@@ -105,7 +124,7 @@ class CodingPipeline:
 
         result = await self.graph.ainvoke(
             state,
-            config=self._config(thread_id),
+            config=self._config(thread_id,repository_id=repository_id, goal=goal),
         )
 
         #
