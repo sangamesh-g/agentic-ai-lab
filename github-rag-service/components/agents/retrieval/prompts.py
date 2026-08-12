@@ -367,9 +367,9 @@ User Question
 
 {question}
 
-Current Iteration
+Iteration
 
-{iteration} of {max_iterations}
+{max_iterations}
 
 Current Working Context
 
@@ -378,6 +378,30 @@ Current Working Context
 ============================================================
 RETRIEVAL DECISION
 ============================================================
+
+You have a limited retrieval iteration budget.
+
+The orchestrator controls the iteration budget.
+
+Each iteration represents one LLM decision cycle.
+
+During a retrieval iteration, you may request multiple tool calls
+when multiple pieces of independent repository evidence are required.
+
+Use multiple tool calls when they are useful and independent.
+
+Do not make redundant or duplicate tool calls.
+
+Iterations 1 through max_iterations - 1 are retrieval iterations.
+
+The final iteration is reserved for answering the question.
+
+Do NOT request tools on the final iteration.
+
+If the current context already contains sufficient evidence,
+answer immediately without requesting additional tools.
+
+Use the available retrieval iterations efficiently.
 
 Follow this sequence:
 
@@ -434,14 +458,12 @@ prompt = ChatPromptTemplate.from_messages(
 def build_prompt(
     *,
     question: str,
-    iteration: int,
     max_iterations: int,
     existing_context: RetrievedContext,
 ) -> list[BaseMessage]:
 
     return prompt.format_messages(
         question=question,
-        iteration=iteration,
         max_iterations=max_iterations,
         existing_context=existing_context.model_dump_json(
             indent=2,
