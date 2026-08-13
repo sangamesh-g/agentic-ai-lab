@@ -91,7 +91,7 @@ async def test_coding_pipeline():
         response = await pipeline.run(
             goal=GOAL,
             repository_id=REPOSITORY_ID,
-            repo_url="",
+            repo_url="storage\\repositories\\user_123\\sangamesh-g_mediQWIK-version-2.0",
         )
 
         # ==============================================================

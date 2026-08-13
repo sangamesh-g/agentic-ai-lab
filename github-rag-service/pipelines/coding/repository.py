@@ -1,4 +1,4 @@
-from datetime import datetime
+from datetime import datetime, timezone
 
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -75,14 +75,14 @@ class CodingPipelineRepository:
         pipeline.status = status
 
         if status == CodingPipelineStatus.RUNNING:
-            pipeline.started_at = datetime.utcnow()
+            pipeline.started_at = datetime.now(timezone.utc)
 
         elif status in {
             CodingPipelineStatus.COMPLETED,
             CodingPipelineStatus.FAILED,
             CodingPipelineStatus.CANCELLED,
         }:
-            pipeline.completed_at = datetime.utcnow()
+            pipeline.completed_at = datetime.now(timezone.utc)
 
         await self.db.flush()
 
@@ -125,7 +125,7 @@ class CodingPipelineRepository:
 
         pipeline.answer = answer
         pipeline.error_message = None
-        pipeline.completed_at = datetime.utcnow()
+        pipeline.completed_at = datetime.now(timezone.utc)
 
         await self.db.flush()
 
@@ -161,7 +161,7 @@ class CodingPipelineRepository:
         )
 
         pipeline.error_message = error_message
-        pipeline.completed_at = datetime.utcnow()
+        pipeline.completed_at = datetime.now(timezone.utc)
 
         await self.db.flush()
 
