@@ -25,14 +25,14 @@ class PlannerAgent(BaseAgent):
         db: AsyncSession,
         parser: CodeParserService,
         llm: LLMService,
-        clone_path: Path,
+        clone_path: str,
     ):
         self._llm = llm
 
-        self._filesystem_tools = create_filesystem_tools(clone_path)
+        self._filesystem_tools = create_filesystem_tools(Path(clone_path))
         self._chunk_tool = create_chunk_retrieval_tool(db)
         self._symbol_tool = create_symbol_retrieval_tool(db)
-        self._read_symbols_tool = create_read_symbols_tool(parser, clone_path)
+        self._read_symbols_tool = create_read_symbols_tool(parser, Path(clone_path))
 
     async def run(
         self,

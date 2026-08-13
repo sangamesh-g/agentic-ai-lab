@@ -30,14 +30,14 @@ class ExecutorService:
     def __init__(
         self,
         parser: CodeParserService,
-        clone_path: Path,
+        clone_path: str,
     ):
 
-        tools = create_filesystem_tools(clone_path)
+        tools = create_filesystem_tools(Path(clone_path))
         tool_map = {tool.name: tool for tool in tools}
 
         self._edit_symbols = create_edit_symbols_tool(
-            parser, clone_path
+            parser, Path(clone_path)
         )
 
         self._create_file = tool_map["create_file"]

@@ -69,7 +69,6 @@ def build_pipeline(
     )
 
     coding = CodingAgent(
-        db=db,
         parser=state.code_parser,
         llm=state.llm,
         clone_path=clone_path
@@ -77,6 +76,7 @@ def build_pipeline(
 
     executor = ExecutorService(
         parser=state.code_parser,
+        clone_path=clone_path,
     )
 
     git = GitExecutionService()
@@ -92,6 +92,7 @@ def build_pipeline(
     return CodingPipeline(
         nodes,
         state.checkpointer,
+        db
     )
 
 
@@ -137,7 +138,7 @@ async def run_agent(
         user_id=current_user.user_id,
     )
 
-    pipeline = get_pipeline_by_thread_id(db)
+    pipeline = build_pipeline(db, clone_path=repo.clone_path)
 
     return await pipeline.run(
 

@@ -11,6 +11,7 @@ from components.tools.code.read_symbols import create_read_symbols_tool
 from components.tools.filesystem.tool import create_filesystem_tools
 from core.llm import LLMService
 from domain.parsing.service import CodeParserService
+from pathlib import Path
 
 
 class CodingAgent(BaseAgent):
@@ -22,9 +23,9 @@ class CodingAgent(BaseAgent):
     ):
         self._llm = llm
 
-        self._filesystem_tools = create_filesystem_tools(clone_path)
-        self._read_symbols_tool = create_read_symbols_tool(parser, clone_path)
-        self._edit_symbols_tool = create_edit_symbols_tool(parser, clone_path)
+        self._filesystem_tools = create_filesystem_tools(Path(clone_path))
+        self._read_symbols_tool = create_read_symbols_tool(parser, Path(clone_path))
+        self._edit_symbols_tool = create_edit_symbols_tool(parser, Path(clone_path))
 
     async def run(
         self,
