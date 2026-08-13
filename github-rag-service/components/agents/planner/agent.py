@@ -16,7 +16,9 @@ from components.tools.retrieval.symbol import create_symbol_retrieval_tool
 from core.llm import LLMService
 from sqlalchemy.ext.asyncio import AsyncSession
 from domain.parsing.service import CodeParserService
+import logging
 
+logger = logging.getLogger(__name__)
 
 class PlannerAgent(BaseAgent):
 
@@ -75,9 +77,17 @@ class PlannerAgent(BaseAgent):
             messages.append(ai)
 
             if not ai.tool_calls:
-                return PlannerResponse.model_validate_json(
-                    ai.content,
-                )
+                try:
+                    return PlannerResponse.model_validate_json(
+                        self._llm.extract_text(ai),
+                    )
+
+                except Exception:
+                    logger.exception(
+                        "Planner returned invalid structured response: %r",
+                        ai.content,
+                    )
+                    raise
 
             for tool_call in ai.tool_calls:
 

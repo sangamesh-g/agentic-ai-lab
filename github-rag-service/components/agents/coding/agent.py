@@ -19,7 +19,7 @@ class CodingAgent(BaseAgent):
         self,
         parser: CodeParserService,
         llm: LLMService,
-        clone_path: Path,
+        clone_path: str,
     ):
         self._llm = llm
 

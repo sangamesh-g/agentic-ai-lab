@@ -112,7 +112,7 @@ class Cache:
     async def close(self) -> None:
 
         if self._redis is not None:
-            await self._redis.close()
+            await self._redis.aclose()
 
     #
     # ------------------------------------------------------------------

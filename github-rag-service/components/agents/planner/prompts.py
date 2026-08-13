@@ -323,6 +323,14 @@ Note
 - also if possible,create multiple tasks and add them in the list.will iterate and try to complete all the tasks and then return to planner after completing all.
 - also 1st check any plan failed....redesign and generate new task..
 """
+from components.agents.planner.schemas import PlannerResponse
+import json
+
+RESPONSE_SCHEMA = json.dumps(
+    PlannerResponse.model_json_schema(),
+    indent=2,
+)
+
 
 PROMPT = ChatPromptTemplate.from_messages(
     [
@@ -357,4 +365,6 @@ Return PlannerResponse JSON only.
 """,
         ),
     ]
+).partial(
+    response_schema=RESPONSE_SCHEMA,
 )
