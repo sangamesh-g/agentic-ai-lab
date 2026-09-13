@@ -149,6 +149,8 @@ activemq-data/
 
 # Environments
 .env
+.env.*
+!.env.example
 .envrc
 .venv
 env/
@@ -229,3 +231,4 @@ github-rag-service/models/*
 github-rag-service/tests/tools/*
 github-rag-service/test_opik.py
 github-rag-service/dev.py
+github-rag-service/schema.py
