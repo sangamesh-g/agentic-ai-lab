@@ -87,6 +87,6 @@ class ChunkService:
             "python",
             "py",
         ):
-            return "py"
+            return ".py"
 
         return f"{normalized}"

@@ -29,6 +29,10 @@ from domain.repositories.statistics import (
 from sqlalchemy.ext.asyncio import AsyncSession
 from qdrant_client import QdrantClient
 from sentence_transformers import SentenceTransformer
+import logging
+
+logger = logging.getLogger(__name__)
+
 
 class IngestionService:
 
@@ -184,13 +188,21 @@ class IngestionService:
         repository: Repository,
     ):
         
-        await self.embedding_service.delete_repository_embeddings(
-            repository.id,
-        )
+        # await self.embedding_service.delete_repository_embeddings(
+        #     repository.id,
+        # )
 
-        self.git_service.delete_clone(
-            repository.clone_path,
-        )
+        try:
+            self.git_service.delete_clone(
+                repository.clone_path,
+            )
+
+        except Exception as exc:
+            logger.error(
+                "Error deleting clone: %s",
+                exc,
+            )
+
 
         await self.repository_repository.delete(
             repository,
