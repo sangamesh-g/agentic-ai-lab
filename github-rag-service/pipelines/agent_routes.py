@@ -69,6 +69,7 @@ def build_pipeline(
     )
 
     coding = CodingAgent(
+        db=db,
         parser=state.code_parser,
         llm=state.llm,
         clone_path=clone_path

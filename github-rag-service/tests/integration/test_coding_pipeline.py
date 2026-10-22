@@ -58,6 +58,7 @@ async def test_coding_pipeline():
         )
 
         coding = CodingAgent(
+            db=db,
             parser=state.code_parser,
             llm=state.llm,
             clone_path="storage\\repositories\\user_123\\sangamesh-g_mediQWIK-version-2.0",
@@ -109,6 +110,11 @@ async def test_coding_pipeline():
         logger.info(
             "Pipeline status: %s",
             response.status,
+        )
+
+        logger.info(
+            "response: %s",
+            response,
         )
 
         # Coding pipeline may either:

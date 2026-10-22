@@ -1,0 +1,160 @@
+
+services:
+  api:
+    build:
+      context: .
+      dockerfile: dockerfile
+
+    container_name: github-rag-api
+
+    env_file:
+      - .env
+
+    environment:
+      DATABASE_URL: "postgresql+asyncpg://${POSTGRES_USER:-github_rag}:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}@postgres:5432/${POSTGRES_DB:-github_rag}"
+      CHECKPOINTER_URL: "postgresql://${POSTGRES_USER:-github_rag}:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}@postgres:5432/${POSTGRES_DB:-github_rag}"
+
+      REDIS_HOST: redis
+      REDIS_PORT: "6379"
+      REDIS_DB: "0"
+
+      CELERY_BROKER_URL: redis://redis:6379/1
+      CELERY_RESULT_BACKEND: redis://redis:6379/2
+
+      REPOSITORIES_PATH: /app/storage/repositories
+      QDRANT_PATH: /app/data/qdrant
+
+      HF_HOME: /app/data/huggingface
+
+    ports:
+      - "8000:8000"
+
+    volumes:
+      - repository_data:/app/storage/repositories
+      - qdrant_data:/app/data/qdrant
+      - model_cache:/app/data/huggingface
+      - app_logs:/app/logs
+
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
+    restart: unless-stopped
+
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=5)"
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 180s
+
+  worker:
+    build:
+      context: .
+      dockerfile: dockerfile
+
+    container_name: github-rag-worker
+
+    env_file:
+      - .env
+
+    environment:
+      DATABASE_URL: "postgresql+asyncpg://${POSTGRES_USER:-github_rag}:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}@postgres:5432/${POSTGRES_DB:-github_rag}"
+      CHECKPOINTER_URL: "postgresql://${POSTGRES_USER:-github_rag}:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}@postgres:5432/${POSTGRES_DB:-github_rag}"
+
+      REDIS_HOST: redis
+      REDIS_PORT: "6379"
+      REDIS_DB: "0"
+
+      CELERY_BROKER_URL: redis://redis:6379/1
+      CELERY_RESULT_BACKEND: redis://redis:6379/2
+
+      REPOSITORIES_PATH: /app/storage/repositories
+      QDRANT_PATH: /app/data/qdrant
+      HF_HOME: /app/data/huggingface
+
+    command:
+      - celery
+      - -A
+      - worker.celery_app:celery_app
+      - worker
+      - --loglevel=INFO
+      - --concurrency=2
+
+    volumes:
+      - repository_data:/app/storage/repositories
+      - qdrant_data:/app/data/qdrant
+      - model_cache:/app/data/huggingface
+      - app_logs:/app/logs
+
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
+    restart: unless-stopped
+
+  postgres:
+    image: postgres:16
+
+    container_name: github-rag-postgres
+
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-github_rag}
+      POSTGRES_USER: ${POSTGRES_USER:-github_rag}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+
+    ports:
+      - "127.0.0.1:5432:5432"
+
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - pg_isready -U "$$POSTGRES_USER" -d "$$POSTGRES_DB"
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+    restart: unless-stopped
+
+  redis:
+    image: redis:7-alpine
+
+    container_name: github-rag-redis
+
+    command:
+      - redis-server
+      - --appendonly
+      - "yes"
+
+    ports:
+      - "127.0.0.1:6379:6379"
+
+    volumes:
+      - redis_data:/data
+
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+    restart: unless-stopped
+
+volumes:
+  postgres_data:
+  redis_data:
+  repository_data:
+  qdrant_data:
+  model_cache:
+  app_logs:

@@ -1,0 +1,20 @@
+# Never send credentials or local-only data to the Docker build context.
+.env
+.env.*
+!.env.example
+
+# Source-control and local development artifacts are not needed at runtime.
+.git
+.gitignore
+.pytest_cache
+__pycache__/
+*.py[cod]
+.vscode/
+logs/
+storage/
+models/
+evaluation/
+tests/
+
+# Do not include Docker Compose files in the application image.
+docker-compose.yml
