@@ -25,6 +25,7 @@ from domain.github.service import (
 from domain.repositories.statistics import (
     RepositoryStatisticsService,
 )
+from domain.tree.service import RepositoryTreeService
 
 from sqlalchemy.ext.asyncio import AsyncSession
 from qdrant_client import QdrantClient
@@ -61,6 +62,8 @@ class IngestionService:
 
         self.statistics=RepositoryStatisticsService(db)
 
+        self.tree_service = RepositoryTreeService(db)
+
     async def clone_repository(
         self,
         repository: Repository,
@@ -69,6 +72,11 @@ class IngestionService:
         db = (
             self.repository_repository.db
         )
+        # Keep the identifier before any flush can fail.  SQLAlchemy expires
+        # mapped attributes after a failed flush, so reading ``repository.id``
+        # inside the exception handler would otherwise raise PendingRollbackError
+        # and hide the original database error.
+        repository_id = repository.id
 
         try:
 
@@ -91,6 +99,11 @@ class IngestionService:
 
             repository.latest_commit_sha = (
                 self.git_service.latest_commit_sha()
+            )
+
+            await self.tree_service.generate_and_save_tree(
+                repository_id=repository.id,
+                clone_path=repository.clone_path,
             )
 
             repository.status = (
@@ -155,8 +168,6 @@ class IngestionService:
 
         except Exception as exc:
 
-            repository_id = repository.id
-            
             await db.rollback()
 
             await self.embedding_service.delete_repository_embeddings(

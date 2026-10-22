@@ -16,32 +16,79 @@ logger = logging.getLogger(__name__)
 def create_filesystem_tools(clone_path: Path) -> Sequence[tool]:
     """Creates all filesystem tools, injecting the clone_path dependency."""
 
+    clone_root = clone_path.resolve()
+
     @tool
     def read_file(request: ReadFileRequest) -> str:
         """
-        Read the complete contents of a file.
+        Read the complete contents of a text file from the repository.
         """
+
         try:
-            path = clone_path.joinpath(request.path).resolve()
-            if not path.is_relative_to(clone_path):
-                raise FileNotFoundError(f"Path traversal attempt: {request.path}")
+            path = (clone_root / request.path).resolve()
+
+            if not path.is_relative_to(clone_root):
+                raise FileNotFoundError(
+                    f"Path traversal attempt: {request.path}"
+                )
 
             if not path.exists():
                 return f"Error: File not found at '{request.path}'"
 
-            return path.read_text(encoding="utf-8")
+            if not path.is_file():
+                return f"Error: Path is not a file: '{request.path}'"
+
+            data = path.read_bytes()
+
+            # Detect Unicode BOMs.
+            if data.startswith(b"\xff\xfe\x00\x00"):
+                encoding = "utf-32-le"
+
+            elif data.startswith(b"\x00\x00\xfe\xff"):
+                encoding = "utf-32-be"
+
+            elif data.startswith(b"\xff\xfe"):
+                encoding = "utf-16-le"
+
+            elif data.startswith(b"\xfe\xff"):
+                encoding = "utf-16-be"
+
+            elif data.startswith(b"\xef\xbb\xbf"):
+                encoding = "utf-8-sig"
+
+            else:
+                encoding = "utf-8"
+
+            try:
+                return data.decode(encoding)
+
+            except UnicodeDecodeError:
+
+                return (
+                    f"Error: '{request.path}' is not valid "
+                    f"{encoding} text."
+                )
+
         except Exception as e:
-            logger.error(f"Error reading file {request.path}: {e}", exc_info=True)
+
+            logger.error(
+                "Error reading file %s: %s",
+                request.path,
+                e,
+                exc_info=True,
+            )
+
             return str(e)
 
+        
     @tool
     def create_file(request: CreateFileRequest) -> FileResponse:
         """
         Create a new file.
         """
         try:
-            path = clone_path.joinpath(request.path).resolve()
-            if not path.is_relative_to(clone_path):
+            path = (clone_root / request.path).resolve()
+            if not path.is_relative_to(clone_root):
                 raise FileNotFoundError(f"Path traversal attempt: {request.path}")
 
             if path.exists():
@@ -67,8 +114,8 @@ def create_filesystem_tools(clone_path: Path) -> Sequence[tool]:
         Delete a file.
         """
         try:
-            path = clone_path.joinpath(request.path).resolve()
-            if not path.is_relative_to(clone_path):
+            path = (clone_root / request.path).resolve()
+            if not path.is_relative_to(clone_root):
                 raise FileNotFoundError(f"Path traversal attempt: {request.path}")
 
             if not path.exists():
@@ -93,12 +140,12 @@ def create_filesystem_tools(clone_path: Path) -> Sequence[tool]:
         Rename or move a file.
         """
         try:
-            source = clone_path.joinpath(request.old_path).resolve()
-            destination = clone_path.joinpath(request.new_path).resolve()
+            source = (clone_root / request.old_path).resolve()
+            destination = (clone_root / request.new_path).resolve()
 
-            if not source.is_relative_to(clone_path):
+            if not source.is_relative_to(clone_root):
                 raise FileNotFoundError(f"Path traversal attempt on source: {request.old_path}")
-            if not destination.is_relative_to(clone_path):
+            if not destination.is_relative_to(clone_root):
                 raise FileNotFoundError(f"Path traversal attempt on destination: {request.new_path}")
 
             if not source.exists():

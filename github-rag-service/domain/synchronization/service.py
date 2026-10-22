@@ -28,6 +28,10 @@ from domain.repositories.statistics import (
     RepositoryStatisticsService,
 )
 
+from domain.tree.service import (
+    RepositoryTreeService,
+)
+
 
 @dataclass
 class SyncState:
@@ -76,6 +80,11 @@ class SynchronizationService:
             RepositoryStatisticsService(db)
         )
 
+        self.tree_service = (
+            RepositoryTreeService(db)
+        )
+
+
     async def synchronize(
         self,
         repository: Repository,
@@ -101,17 +110,13 @@ class SynchronizationService:
 
         start = time.perf_counter()
 
-        old_commit = (
-            repository.latest_commit_sha
-        )
+        old_commit = repository.latest_commit_sha
 
         try:
 
             git.pull()
 
-            new_commit = (
-                git.commit_sha
-            )
+            new_commit = git.commit_sha
 
             changes = git.changed_files(
                 old_commit,
@@ -126,16 +131,13 @@ class SynchronizationService:
 
             #
             # -------------------------
-            # Phase 1
+            # Phase 1: Detect changes
             # -------------------------
             #
 
             for change in changes:
 
-                #
                 # Existing document
-                #
-
                 if change.old_path:
 
                     document = await (
@@ -147,31 +149,24 @@ class SynchronizationService:
                     )
 
                     if document:
-
                         state.deleted_document_ids.append(
                             document.id
                         )
 
-                #
                 # Files that must be indexed
-                #
-
                 if (
                     change.change_type
                     != GitChangeType.DELETED
                 ):
-
                     state.new_files.append(
-
                         git.source_file(
                             change.new_path
                         )
-
                     )
 
             #
             # -------------------------
-            # Delete vectors
+            # Phase 2: Delete vectors
             # -------------------------
             #
 
@@ -271,11 +266,18 @@ class SynchronizationService:
                 repository
             )
 
-            await db.commit()
+            #
+            # -------------------------
+            # Phase 9: Generate tree
+            # -------------------------
+            #
 
-            await state.cache.invalidate_repository(
-                repository.id,
+            await self.tree_service.generate_and_save_tree(
+                repository_id=repository.id,
+                clone_path=repository.clone_path,
             )
+
+            await db.commit()
 
             return {
 
