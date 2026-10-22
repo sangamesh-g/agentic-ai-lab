@@ -16,6 +16,7 @@ from components.tools.retrieval.symbol import create_symbol_retrieval_tool
 from core.llm import LLMService
 from sqlalchemy.ext.asyncio import AsyncSession
 from domain.parsing.service import CodeParserService
+from domain.tree.service import RepositoryTreeService
 import logging
 
 logger = logging.getLogger(__name__)
@@ -30,6 +31,8 @@ class PlannerAgent(BaseAgent):
         clone_path: str,
     ):
         self._llm = llm
+        self._clone_path = clone_path
+        self._tree_service = RepositoryTreeService(db)
 
         self._filesystem_tools = create_filesystem_tools(Path(clone_path))
         self._chunk_tool = create_chunk_retrieval_tool(db)
@@ -40,6 +43,11 @@ class PlannerAgent(BaseAgent):
         self,
         request: PlannerRequest,
     ) -> PlannerResponse:
+
+        tree = await self._tree_service.get_tree(
+            clone_path=self._clone_path,
+        )
+
 
         tools = [
             *self._filesystem_tools,
@@ -68,6 +76,11 @@ class PlannerAgent(BaseAgent):
             )
             if request.history
             else "No previous planning iterations.",
+            repository_tree=(
+                tree.tree_text
+                if tree is not None
+                else "Repository tree is not available. Use the filesystem tools."
+            ),
         )
 
         while True:

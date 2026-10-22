@@ -11,17 +11,21 @@ from components.tools.code.read_symbols import create_read_symbols_tool
 from components.tools.filesystem.tool import create_filesystem_tools
 from core.llm import LLMService
 from domain.parsing.service import CodeParserService
-from pathlib import Path
+from domain.tree.service import RepositoryTreeService
+from sqlalchemy.ext.asyncio import AsyncSession
 
 
 class CodingAgent(BaseAgent):
     def __init__(
         self,
+        db: AsyncSession,
         parser: CodeParserService,
         llm: LLMService,
         clone_path: str,
     ):
         self._llm = llm
+        self._clone_path = clone_path
+        self._tree_service = RepositoryTreeService(db)
 
         self._filesystem_tools = create_filesystem_tools(Path(clone_path))
         self._read_symbols_tool = create_read_symbols_tool(parser, Path(clone_path))
@@ -31,6 +35,10 @@ class CodingAgent(BaseAgent):
         self,
         request: CodingRequest,
     ) -> CodingResponse:
+        tree = await self._tree_service.get_tree(
+            clone_path=self._clone_path,
+        )
+
         tools = [
             *self._filesystem_tools,
             self._read_symbols_tool,
@@ -45,6 +53,11 @@ class CodingAgent(BaseAgent):
             goal=request.goal,
             task=request.task.model_dump_json(indent=2),
             context=request.context.model_dump_json(indent=2),
+            repository_tree=(
+                tree.tree_text
+                if tree is not None
+                else "Repository tree is not available. Use the filesystem tools."
+            ),
         )
 
         while True:
