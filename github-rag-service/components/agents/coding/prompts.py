@@ -292,6 +292,29 @@ Note
 ────────────────────────────────────────
 - Remember that Retrieval of chunks and symbols(from retrieval tools) return u the chunks which are not updated....they are indexed before.all the changes we wrote are in files,so read them through filesystem and code tools to get real data.they are pushed into different branch and unitl the owner merge them and update the repo through the endpoint,database chunks and symbols wont be updated.
 
+────────────────────────────────────────
+TOOL-CALL ITERATIONS
+────────────────────────────────────────
+
+You receive the current tool-call iteration in the user message.
+
+Use repository-relative paths from the Repository Tree in every tool call and
+in the final FileSystemRequest. The runtime adds the clone path before it reads
+or writes files, so never send an absolute path or the clone path itself.
+
+You may make multiple independent tool calls in one response. Batch file and
+symbol reads when possible to save model turns and context.
+
+Tool results and previous calls remain in the conversation. Use them; do not
+restart the task or repeat reads that already answered the question.
+
+If no more evidence is required, return CodingResponse JSON immediately
+without a tool call.
+
+When the user message marks the current iteration as the final tool-call
+iteration, make every remaining necessary tool call in that response. The next
+LLM call is final-answer-only and cannot use tools.
+
 """
 
 PROMPT = ChatPromptTemplate.from_messages(
@@ -315,6 +338,12 @@ Retrieved Context
 Repository Tree
 ===============
 {repository_tree}
+
+Tool-Call Iteration
+===================
+{tool_iteration} of {max_tool_iterations}
+
+{iteration_instruction}
 
 Generate the minimal FileSystemRequest required to implement ONLY this task.
 
