@@ -1,7 +1,7 @@
 import json
 
 from pathlib import Path
-from langchain_core.messages import AIMessage, ToolMessage
+from langchain_core.messages import AIMessage, HumanMessage, ToolMessage
 
 from components.agents.base import BaseAgent
 from components.agents.planner.prompts import PROMPT
@@ -21,6 +21,9 @@ import logging
 
 logger = logging.getLogger(__name__)
 
+MAX_LLM_CALLS = 4
+MAX_TOOL_ITERATIONS = MAX_LLM_CALLS - 1
+
 class PlannerAgent(BaseAgent):
 
     def __init__(
@@ -34,7 +37,10 @@ class PlannerAgent(BaseAgent):
         self._clone_path = clone_path
         self._tree_service = RepositoryTreeService(db)
 
-        self._filesystem_tools = create_filesystem_tools(Path(clone_path))
+        self._filesystem_tools = create_filesystem_tools(
+            Path(clone_path),
+            readonly=True,
+        )
         self._chunk_tool = create_chunk_retrieval_tool(db)
         self._symbol_tool = create_symbol_retrieval_tool(db)
         self._read_symbols_tool = create_read_symbols_tool(parser, Path(clone_path))
@@ -81,11 +87,25 @@ class PlannerAgent(BaseAgent):
                 if tree is not None
                 else "Repository tree is not available. Use the filesystem tools."
             ),
+            tool_iteration=1,
+            max_tool_iterations=MAX_TOOL_ITERATIONS,
+            iteration_instruction=(
+                "You may use tools or return final PlannerResponse JSON."
+            ),
         )
 
-        while True:
+        for attempt in range(MAX_LLM_CALLS):
 
-            ai: AIMessage = await llm.ainvoke(messages)
+            # Reserve the final attempt for a response without tool bindings.
+            # This guarantees a bounded agent loop even when the model keeps
+            # requesting the same tool.
+            active_llm = (
+                llm
+                if attempt < MAX_LLM_CALLS - 1
+                else self._llm.client
+            )
+
+            ai: AIMessage = await active_llm.ainvoke(messages)
 
             messages.append(ai)
 
@@ -102,9 +122,23 @@ class PlannerAgent(BaseAgent):
                     )
                     raise
 
-            for tool_call in ai.tool_calls:
+            if attempt == MAX_LLM_CALLS - 1:
+                raise RuntimeError(
+                    "Planner exceeded its tool-call budget without returning "
+                    "a final PlannerResponse."
+                )
 
-                tool = tool_map[tool_call["name"]]
+            for tool_call in ai.tool_calls:
+                tool = tool_map.get(tool_call["name"])
+
+                if tool is None:
+                    messages.append(
+                        ToolMessage(
+                            tool_call_id=tool_call["id"],
+                            content=f"Unknown tool: {tool_call['name']}.",
+                        )
+                    )
+                    continue
 
                 result = await tool.ainvoke(
                     tool_call["args"],
@@ -119,3 +153,30 @@ class PlannerAgent(BaseAgent):
                         ),
                     )
                 )
+
+            if attempt == MAX_LLM_CALLS - 2:
+                messages.append(
+                    HumanMessage(
+                        content=(
+                            f"Tool-call iteration {MAX_TOOL_ITERATIONS} of "
+                            f"{MAX_TOOL_ITERATIONS}: this is the final turn "
+                            "that can use tools. Make all remaining necessary "
+                            "tool calls now, or return PlannerResponse JSON if "
+                            "you already have enough evidence. The next LLM "
+                            "call is final-answer-only."
+                        ),
+                    )
+                )
+            elif attempt < MAX_LLM_CALLS - 2:
+                messages.append(
+                    HumanMessage(
+                        content=(
+                            f"Tool-call iteration {attempt + 2} of "
+                            f"{MAX_TOOL_ITERATIONS}. You may batch independent "
+                            "multiple tool calls or return PlannerResponse JSON if no "
+                            "more evidence is required."
+                        ),
+                    )
+                )
+
+        raise RuntimeError("Planner exhausted its LLM-call budget.")
