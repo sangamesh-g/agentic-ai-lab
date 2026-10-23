@@ -65,6 +65,7 @@ async def test_coding_pipeline():
         )
 
         executor = ExecutorService(
+            db=db,
             parser=state.code_parser,
             clone_path="storage\\repositories\\user_123\\sangamesh-g_mediQWIK-version-2.0",
         )

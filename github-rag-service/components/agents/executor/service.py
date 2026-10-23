@@ -23,15 +23,21 @@ from components.tools.filesystem.tool import (
     create_filesystem_tools,
 )
 from domain.parsing.service import CodeParserService
+from domain.tree.service import RepositoryTreeService
+from sqlalchemy.ext.asyncio import AsyncSession
 
 
 class ExecutorService:
 
     def __init__(
         self,
+        db: AsyncSession,
         parser: CodeParserService,
         clone_path: str,
     ):
+
+        self._clone_path = clone_path
+        self._tree_service = RepositoryTreeService(db)
 
         tools = create_filesystem_tools(Path(clone_path))
         tool_map = {tool.name: tool for tool in tools}
@@ -49,6 +55,7 @@ class ExecutorService:
     async def execute(
         self,
         request: FileSystemRequest,
+        repository_id: int,
     ) -> ExecutionResult:
 
         modified_symbols: set[str] = set()
@@ -222,6 +229,17 @@ class ExecutorService:
                 )
 
         success = len(failed_operations) == 0
+
+        if (
+            modified_symbols
+            or created_files
+            or deleted_files
+            or renamed_files
+        ):
+            await self._tree_service.generate_and_save_tree(
+                repository_id=repository_id,
+                clone_path=self._clone_path,
+            )
 
         return ExecutionResult(
 

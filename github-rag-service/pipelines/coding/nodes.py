@@ -260,8 +260,8 @@ class CodingNodes:
             node_name="executor",
 
             operation=lambda: self.executor.execute(
-
-                state["coding_response"].filesystem_request
+                state["coding_response"].filesystem_request,
+                repository_id=state["repository_id"],
 
             ),
 

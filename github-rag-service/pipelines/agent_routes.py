@@ -76,6 +76,7 @@ def build_pipeline(
     )
 
     executor = ExecutorService(
+        db=db,
         parser=state.code_parser,
         clone_path=clone_path,
     )
