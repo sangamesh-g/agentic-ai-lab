@@ -16,6 +16,8 @@ def create_read_symbols_tool(
     clone_path: Path,
 ):
 
+    clone_root = clone_path.resolve()
+
     @tool
     def read_symbols(
         request: ReadSymbolsRequest,
@@ -33,8 +35,8 @@ def create_read_symbols_tool(
         """
 
         try:
-            path = clone_path.joinpath(request.path).resolve()
-            if not path.is_relative_to(clone_path):
+            path = clone_root.joinpath(request.path).resolve()
+            if not path.is_relative_to(clone_root):
                 raise FileNotFoundError(f"Path traversal attempt: {request.path}")
 
             if not path.exists():

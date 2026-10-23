@@ -17,6 +17,8 @@ def create_edit_symbols_tool(
     clone_path: Path,
 ):
 
+    clone_root = clone_path.resolve()
+
     @tool
     def edit_symbols(
         request: EditSymbolsRequest,
@@ -42,10 +44,10 @@ def create_edit_symbols_tool(
         """
 
         try:
-            path = clone_path.joinpath(request.path).resolve()
+            path = clone_root.joinpath(request.path).resolve()
 
             # Security check to prevent path traversal attacks
-            if not path.is_relative_to(clone_path):
+            if not path.is_relative_to(clone_root):
                 raise FileNotFoundError(f"Path traversal attempt: {request.path}")
 
             if not path.exists():

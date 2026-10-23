@@ -13,7 +13,11 @@ from components.tools.filesystem.schemas import (
 
 logger = logging.getLogger(__name__)
 
-def create_filesystem_tools(clone_path: Path) -> Sequence[tool]:
+def create_filesystem_tools(
+    clone_path: Path,
+    *,
+    readonly: bool = False,
+) -> Sequence[tool]:
     """Creates all filesystem tools, injecting the clone_path dependency."""
 
     clone_root = clone_path.resolve()
@@ -170,5 +174,8 @@ def create_filesystem_tools(clone_path: Path) -> Sequence[tool]:
                 success=False,
                 message=str(e),
             )
+
+    if readonly:
+        return [read_file]
 
     return [read_file, create_file, delete_file, rename_file]
