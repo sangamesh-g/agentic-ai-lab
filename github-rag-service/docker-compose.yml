@@ -11,8 +11,8 @@ services:
       - .env
 
     environment:
-      DATABASE_URL: "postgresql+asyncpg://${POSTGRES_USER:-github_rag}:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}@postgres:5432/${POSTGRES_DB:-github_rag}"
-      CHECKPOINTER_URL: "postgresql://${POSTGRES_USER:-github_rag}:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}@postgres:5432/${POSTGRES_DB:-github_rag}"
+      DATABASE_URL: "postgresql+asyncpg://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}@postgres:5432/${POSTGRES_DB:-github_rag_service}"
+      CHECKPOINTER_URL: "postgresql://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}@postgres:5432/${POSTGRES_DB:-github_rag_service}"
 
       REDIS_HOST: redis
       REDIS_PORT: "6379"
@@ -23,7 +23,6 @@ services:
 
       REPOSITORIES_PATH: /app/storage/repositories
       QDRANT_PATH: /app/data/qdrant
-
       HF_HOME: /app/data/huggingface
 
     ports:
@@ -65,8 +64,8 @@ services:
       - .env
 
     environment:
-      DATABASE_URL: "postgresql+asyncpg://${POSTGRES_USER:-github_rag}:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}@postgres:5432/${POSTGRES_DB:-github_rag}"
-      CHECKPOINTER_URL: "postgresql://${POSTGRES_USER:-github_rag}:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}@postgres:5432/${POSTGRES_DB:-github_rag}"
+      DATABASE_URL: "postgresql+asyncpg://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}@postgres:5432/${POSTGRES_DB:-github_rag_service}"
+      CHECKPOINTER_URL: "postgresql://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}@postgres:5432/${POSTGRES_DB:-github_rag_service}"
 
       REDIS_HOST: redis
       REDIS_PORT: "6379"
@@ -107,8 +106,8 @@ services:
     container_name: github-rag-postgres
 
     environment:
-      POSTGRES_DB: ${POSTGRES_DB:-github_rag}
-      POSTGRES_USER: ${POSTGRES_USER:-github_rag}
+      POSTGRES_DB: ${POSTGRES_DB:-github_rag_service}
+      POSTGRES_USER: ${POSTGRES_USER:-postgres}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
 
     ports:
