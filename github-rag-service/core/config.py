@@ -35,22 +35,27 @@ class Settings(BaseSettings):
     # Cache
     cache_retrieval_ttl: int = Field(
         validation_alias="CACHE_RETRIEVAL_TTL",
+        default=31536000
     )
 
     cache_llm_ttl: int = Field(
         validation_alias="CACHE_LLM_TTL",
+        default=31536000
     )
 
     cache_fake_llm_ttl: int = Field(
         validation_alias="CACHE_FAKE_LLM_TTL",
+        default=31536000
     )
 
     cache_default_ttl: int = Field(
         validation_alias="CACHE_DEFAULT_TTL",
+        default=31536000
     )
 
     cache_key_prefix: str = Field(
         validation_alias="CACHE_KEY_PREFIX",
+        default="github-rag"
     )
 
     fake_llm: bool = Field(
@@ -59,10 +64,12 @@ class Settings(BaseSettings):
     fake_llm_responses_file: str = "logs/fake_llm_responses.jsonl"
 
     embedding_model: str = Field(
-        validation_alias="EMBEDDING_MODEL"
+        validation_alias="EMBEDDING_MODEL",
+        default="sentence-transformers/all-MiniLM-L6-v2"
     )
     cross_encoder_model: str = Field(
-        validation_alias="CROSS_ENCODER_MODEL"
+        validation_alias="CROSS_ENCODER_MODEL",
+        default="cross-encoder/ms-marco-MiniLM-L-6-v2"
     )
     qdrant_path: str | None = None
     # qdrant_url: str

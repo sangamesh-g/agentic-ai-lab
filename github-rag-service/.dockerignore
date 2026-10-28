@@ -10,10 +10,11 @@
 __pycache__/
 *.py[cod]
 .vscode/
-logs/
+logs/*
+!logs/fake_llm_responses.jsonl
 storage/
-models/
-evaluation/
+# models/
+# evaluation/
 tests/
 
 # Do not include Docker Compose files in the application image.
