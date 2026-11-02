@@ -1,13 +1,10 @@
-from sqlalchemy import select
-from sqlalchemy import delete
-
+from sqlalchemy import delete, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from db.models import Document
 
 
 class DocumentRepository:
-
     def __init__(
         self,
         db: AsyncSession,
@@ -58,11 +55,7 @@ class DocumentRepository:
     ) -> Document | None:
 
         result = await self.db.execute(
-
-            select(Document).where(
-                Document.id == document_id
-            )
-
+            select(Document).where(Document.id == document_id)
         )
 
         return result.scalar_one_or_none()
@@ -74,15 +67,10 @@ class DocumentRepository:
     ) -> Document | None:
 
         result = await self.db.execute(
-
             select(Document).where(
-
                 Document.repository_id == repository_id,
-
                 Document.file_path == file_path,
-
             )
-
         )
 
         return result.scalar_one_or_none()
@@ -94,15 +82,10 @@ class DocumentRepository:
     ) -> Document | None:
 
         result = await self.db.execute(
-
             select(Document).where(
-
                 Document.repository_id == repository_id,
-
                 Document.blob_sha == blob_sha,
-
             )
-
         )
 
         return result.scalar_one_or_none()
@@ -113,13 +96,7 @@ class DocumentRepository:
     ) -> list[Document]:
 
         result = await self.db.execute(
-
-            select(Document).where(
-
-                Document.repository_id == repository_id
-
-            )
-
+            select(Document).where(Document.repository_id == repository_id)
         )
 
         return result.scalars().all()
@@ -139,11 +116,7 @@ class DocumentRepository:
     ):
 
         await self.db.execute(
-
-            delete(Document).where(
-
-                Document.repository_id == repository_id
-            )
+            delete(Document).where(Document.repository_id == repository_id)
         )
 
         await self.db.flush()

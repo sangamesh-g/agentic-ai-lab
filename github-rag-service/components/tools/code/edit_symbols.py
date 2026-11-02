@@ -1,13 +1,13 @@
+import logging
 from pathlib import Path
 
-import logging
 from langchain_core.tools import tool
 
-from domain.parsing.service import CodeParserService
 from components.tools.code.schemas import (
     CodeEditResponse,
     EditSymbolsRequest,
 )
+from domain.parsing.service import CodeParserService
 
 logger = logging.getLogger(__name__)
 
@@ -80,7 +80,9 @@ def create_edit_symbols_tool(
             )
 
         except Exception as exc:
-            logger.error(f"Error editing symbols for {request.path}: {exc}", exc_info=True)
+            logger.error(
+                f"Error editing symbols for {request.path}: {exc}", exc_info=True
+            )
             return CodeEditResponse(
                 success=False,
                 errors=[str(exc)],

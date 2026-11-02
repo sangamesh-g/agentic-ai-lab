@@ -17,9 +17,7 @@ def merge_contexts(
     chunks: dict[int, ContextChunk] = {}
 
     for context in contexts:
-
         for chunk in context.chunks:
-
             chunks.setdefault(
                 chunk.chunk_id,
                 chunk,

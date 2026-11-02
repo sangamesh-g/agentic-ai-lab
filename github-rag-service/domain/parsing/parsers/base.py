@@ -1,21 +1,19 @@
-from abc import ABC, abstractmethod
 import re
+from abc import ABC, abstractmethod
 
 from tree_sitter import Node
 
+from components.tools.code.schemas import (
+    SymbolEdit,
+    SymbolInfo,
+)
 from domain.parsing.models import (
     ParsedChunk,
     ParsedSymbol,
 )
 
-from components.tools.code.schemas import (
-    SymbolInfo,
-    SymbolEdit,
-)
-
 
 class BaseParser(ABC):
-
     # ==============================================================
     # Chunking
     # ==============================================================
@@ -77,12 +75,7 @@ class BaseParser(ABC):
         node: Node,
     ) -> str:
 
-        text = (
-            source.encode("utf-8")[
-                node.start_byte:node.end_byte
-            ]
-            .decode("utf-8")
-        )
+        text = source.encode("utf-8")[node.start_byte : node.end_byte].decode("utf-8")
 
         return BaseParser.normalize(text)
 
@@ -96,11 +89,9 @@ class BaseParser(ABC):
         previous_blank = False
 
         for line in text.splitlines():
-
             line = line.rstrip()
 
             if not line.strip():
-
                 if previous_blank:
                     continue
 
@@ -111,10 +102,7 @@ class BaseParser(ABC):
 
             previous_blank = False
 
-            indent = (
-                len(line)
-                - len(line.lstrip(" \t"))
-            )
+            indent = len(line) - len(line.lstrip(" \t"))
 
             body = re.sub(
                 r"[ \t]+",
@@ -122,9 +110,7 @@ class BaseParser(ABC):
                 line[indent:],
             )
 
-            lines.append(
-                (" " * indent) + body
-            )
+            lines.append((" " * indent) + body)
 
         return "\n".join(lines).strip()
 

@@ -12,7 +12,6 @@ from components.retrieval.schemas import SearchResult
 
 
 class BaseReranker(ABC):
-
     @abstractmethod
     async def rerank(
         self,

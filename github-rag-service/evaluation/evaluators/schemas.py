@@ -2,7 +2,6 @@ from pydantic import BaseModel
 
 
 class RagasMetrics(BaseModel):
-
     answer_relevancy: float | None = None
     # Does this answer address the user's question?"
 
@@ -29,7 +28,6 @@ class RagasMetrics(BaseModel):
 
 
 class RetrievalMetrics(BaseModel):
-
     context_relevance: float | None = None
     # Are retrieved chunks relevant to the question?
 
@@ -42,8 +40,8 @@ class RetrievalMetrics(BaseModel):
     noise_ratio: float | None = None
     # Percentage of irrelevant chunks
 
-class EvaluationMetrics(BaseModel):
 
+class EvaluationMetrics(BaseModel):
     ragas: RagasMetrics
 
     retrieval: RetrievalMetrics

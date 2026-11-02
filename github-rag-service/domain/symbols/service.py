@@ -1,22 +1,20 @@
+from sqlalchemy.ext.asyncio import AsyncSession
+
 from db.models import (
     Symbol,
     SymbolType,
 )
-
 from domain.symbols.repository import (
     SymbolRepository,
 )
-from sqlalchemy.ext.asyncio import AsyncSession
+
 
 class SymbolService:
-
     def __init__(
         self,
         db: AsyncSession,
     ):
-        self.symbol_repository = (
-            SymbolRepository(db)
-        )
+        self.symbol_repository = SymbolRepository(db)
 
     async def create_symbols(
         self,
@@ -29,10 +27,7 @@ class SymbolService:
         symbols = []
 
         for item in parsed_symbols:
-
-            chunk_id = chunk_map.get(
-                item.chunk_id
-            )
+            chunk_id = chunk_map.get(item.chunk_id)
 
             # here if symbols like import,individual variables have none....so they are skipped
             if chunk_id is None:
@@ -44,22 +39,14 @@ class SymbolService:
                     document_id=document_id,
                     chunk_id=chunk_id,
                     name=item.name[:255],
-                    type=SymbolType(
-                        item.type
-                    ),
-                    qualified_name=(
-                        item.qualified_name[:255]
-                    ),
+                    type=SymbolType(item.type),
+                    qualified_name=(item.qualified_name[:255]),
                     start_line=item.start_line,
                     end_line=item.end_line,
                 )
             )
 
-        await self.symbol_repository.bulk_create(
-            symbols
-        )
-
-        return
+        await self.symbol_repository.bulk_create(symbols)
 
     async def replace_document_symbols(
         self,
@@ -69,10 +56,7 @@ class SymbolService:
         chunk_map: dict[str, int],
     ):
 
-        await self.symbol_repository\
-            .delete_document_symbols(
-                document_id
-            )
+        await self.symbol_repository.delete_document_symbols(document_id)
 
         return await self.create_symbols(
             repository_id=repository_id,

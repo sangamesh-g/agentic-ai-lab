@@ -1,20 +1,18 @@
 import logging
 from pathlib import Path
 
-from tree_sitter import Language, Parser
 import tree_sitter_python
+from tree_sitter import Language, Parser
 
-from domain.parsing.parsers.base import BaseParser
+from components.tools.code.schemas import SymbolEdit, SymbolInfo
 from domain.parsing.models import ParsedChunk, ParsedSymbol
+from domain.parsing.parsers.base import BaseParser
 from domain.parsing.parsers.python import PythonParser
-from components.tools.code.schemas import SymbolInfo, SymbolEdit
-
 
 logger = logging.getLogger(__name__)
 
 
 class CodeParserService:
-
     def __init__(self):
 
         # ==========================================================
@@ -47,13 +45,8 @@ class CodeParserService:
         extension: str | None = None,
     ) -> BaseParser | None:
 
-        if (
-            file_path is None
-            and extension is None
-        ):
-            raise ValueError(
-                "Either file_path or extension must be provided"
-            )
+        if file_path is None and extension is None:
+            raise ValueError("Either file_path or extension must be provided")
 
         if extension is None:
             extension = self._extension(file_path)
@@ -62,8 +55,7 @@ class CodeParserService:
 
         if parser is None:
             logger.warning(
-                "No parser available for extension '%s'"
-                "%s",
+                "No parser available for extension '%s'%s",
                 extension,
                 f" (file: {file_path})" if file_path else "",
             )

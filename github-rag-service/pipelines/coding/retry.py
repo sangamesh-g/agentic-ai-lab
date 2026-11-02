@@ -1,33 +1,33 @@
 import logging
 
+from httpx import (
+    ConnectError,
+    PoolTimeout,
+    ReadTimeout,
+    WriteTimeout,
+)
 from openai import (
     APIConnectionError,
     APITimeoutError,
-    RateLimitError,
     InternalServerError,
+    RateLimitError,
 )
-
+from qdrant_client.http.exceptions import (
+    ResponseHandlingException,
+)
+from redis.exceptions import (
+    ConnectionError as RedisConnectionError,
+)
+from redis.exceptions import (
+    TimeoutError as RedisTimeoutError,
+)
 from sqlalchemy.exc import (
     DBAPIError,
     DisconnectionError,
     OperationalError,
+)
+from sqlalchemy.exc import (
     TimeoutError as SQLAlchemyTimeoutError,
-)
-
-from redis.exceptions import (
-    ConnectionError as RedisConnectionError,
-    TimeoutError as RedisTimeoutError,
-)
-
-from httpx import (
-    ConnectError,
-    ReadTimeout,
-    WriteTimeout,
-    PoolTimeout,
-)
-
-from qdrant_client.http.exceptions import (
-    ResponseHandlingException,
 )
 
 logger = logging.getLogger(__name__)
@@ -86,7 +86,6 @@ def is_retryable(
     # DBAPI may wrap disconnects.
     #
     if isinstance(exc, DBAPIError):
-
         if exc.connection_invalidated:
             return True
 

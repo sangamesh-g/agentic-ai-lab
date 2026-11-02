@@ -3,7 +3,6 @@
 # ===============================================
 from pathlib import Path
 
-
 EXTENSION_LANGUAGE_MAP = {
     ".py": "python",
     ".js": "javascript",
@@ -15,13 +14,12 @@ EXTENSION_LANGUAGE_MAP = {
     ".md": "markdown",
 }
 
+
 def detect_language(
     file_path: str,
 ) -> str:
 
-    suffix = Path(
-        file_path
-    ).suffix.lower()
+    suffix = Path(file_path).suffix.lower()
 
     return EXTENSION_LANGUAGE_MAP.get(
         suffix,

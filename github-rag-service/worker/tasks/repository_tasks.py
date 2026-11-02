@@ -1,18 +1,14 @@
 import asyncio
 
-from worker.celery_app import celery_app
-
-from db.session import AsyncSessionLocal
-
 from db.models import RepositoryStatus
-
-from domain.repositories.repository import (
-    RepositoryRepository,
-)
-
+from db.session import AsyncSessionLocal
 from domain.ingestion.service import (
     IngestionService,
 )
+from domain.repositories.repository import (
+    RepositoryRepository,
+)
+from worker.celery_app import celery_app
 
 
 async def _ingest_repository(
@@ -20,12 +16,9 @@ async def _ingest_repository(
 ) -> None:
 
     async with AsyncSessionLocal() as db:
-
         repository_repository = RepositoryRepository(db)
 
-        repository = await repository_repository.get_by_id(
-            repository_id
-        )
+        repository = await repository_repository.get_by_id(repository_id)
 
         if not repository:
             return
@@ -33,13 +26,9 @@ async def _ingest_repository(
         if repository.status == RepositoryStatus.READY:
             return
 
-        ingestion_service = IngestionService(
-            repository_repository
-        )
+        ingestion_service = IngestionService(repository_repository)
 
-        await ingestion_service.clone_repository(
-            repository
-        )
+        await ingestion_service.clone_repository(repository)
 
 
 async def _mark_repository_failed(
@@ -48,12 +37,9 @@ async def _mark_repository_failed(
 ) -> None:
 
     async with AsyncSessionLocal() as db:
-
         repository_repository = RepositoryRepository(db)
 
-        repository = await repository_repository.get_by_id(
-            repository_id
-        )
+        repository = await repository_repository.get_by_id(repository_id)
 
         if not repository:
             return
@@ -77,17 +63,10 @@ def ingest_repository_task(
 ):
 
     try:
-
-        asyncio.run(
-            _ingest_repository(
-                repository_id
-            )
-        )
+        asyncio.run(_ingest_repository(repository_id))
 
     except Exception as exc:
-
         if self.request.retries >= self.max_retries:
-
             asyncio.run(
                 _mark_repository_failed(
                     repository_id,

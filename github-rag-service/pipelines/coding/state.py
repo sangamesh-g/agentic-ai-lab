@@ -1,31 +1,31 @@
 from typing import TypedDict
+
 from components.agents.coding.schemas import (
     CodingResponse,
     FileSystemRequest,
 )
-
-from components.agents.planner.schemas import (
-    PlannerResponse,
-    PlanningIteration,
-    ImplementationTask,
-)
-
-from components.context.schemas import RetrievedContext
-
 from components.agents.executor.schemas import (
     ExecutionResult,
     FailedOperations,
 )
-
+from components.agents.planner.schemas import (
+    ImplementationTask,
+    PlannerResponse,
+    PlanningIteration,
+)
+from components.context.schemas import RetrievedContext
 from components.github.schemas import (
     GitExecutionResult,
 )
-from pipelines.coding.schemas import PipelineInterrupt,CodeInterruptResponse,PipelineStatus
 from components.retrieval.schemas import RetrievalResponse
+from pipelines.coding.schemas import (
+    CodeInterruptResponse,
+    PipelineInterrupt,
+    PipelineStatus,
+)
 
 
 class CodingGraphState(TypedDict):
-
     #
     # User Request
     #
@@ -37,7 +37,6 @@ class CodingGraphState(TypedDict):
 
     repository_url: str
 
-
     status: PipelineStatus
 
     #
@@ -45,22 +44,22 @@ class CodingGraphState(TypedDict):
     #
     feature_branch: str
 
-    # 
+    #
     # Latest retrieval output
-    # 
+    #
     retrieval_response: RetrievalResponse | None
 
     #
     # Repository Context
     #
-    context: RetrievedContext # add
+    context: RetrievedContext  # add
 
     #
     # Planner Memory
     #
-    tasks: list[ImplementationTask] #add
+    tasks: list[ImplementationTask]  # add
 
-    history: list[PlanningIteration] #add
+    history: list[PlanningIteration]  # add
 
     planning_iteration: int
 
@@ -68,7 +67,6 @@ class CodingGraphState(TypedDict):
     # Current task
     #
     current_task: ImplementationTask | None
-
 
     #
     # Latest planner output
@@ -90,9 +88,9 @@ class CodingGraphState(TypedDict):
     #
     git_result: GitExecutionResult | None
 
-    # 
+    #
     # Interrupts
-    # 
+    #
 
     current_interrupt: PipelineInterrupt | None
 
@@ -101,13 +99,13 @@ class CodingGraphState(TypedDict):
     #
     # Every generated patch
     #
-    filesystem_requests: list[FileSystemRequest] #add
+    filesystem_requests: list[FileSystemRequest]  # add
 
-    file_errors: list[FailedOperations] | None #add
+    file_errors: list[FailedOperations] | None  # add
 
-    # 
+    #
     # Retry
-    # 
+    #
     retry_counts: dict[str, int]
 
     max_retries: int

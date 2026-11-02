@@ -1,6 +1,7 @@
-from pathlib import Path
 import logging
-from typing import Sequence
+from collections.abc import Sequence
+from pathlib import Path
+
 from langchain_core.tools import tool
 
 from components.tools.filesystem.schemas import (
@@ -12,6 +13,7 @@ from components.tools.filesystem.schemas import (
 )
 
 logger = logging.getLogger(__name__)
+
 
 def create_filesystem_tools(
     clone_path: Path,
@@ -32,9 +34,7 @@ def create_filesystem_tools(
             path = (clone_root / request.path).resolve()
 
             if not path.is_relative_to(clone_root):
-                raise FileNotFoundError(
-                    f"Path traversal attempt: {request.path}"
-                )
+                raise FileNotFoundError(f"Path traversal attempt: {request.path}")
 
             if not path.exists():
                 return f"Error: File not found at '{request.path}'"
@@ -67,14 +67,9 @@ def create_filesystem_tools(
                 return data.decode(encoding)
 
             except UnicodeDecodeError:
-
-                return (
-                    f"Error: '{request.path}' is not valid "
-                    f"{encoding} text."
-                )
+                return f"Error: '{request.path}' is not valid {encoding} text."
 
         except Exception as e:
-
             logger.error(
                 "Error reading file %s: %s",
                 request.path,
@@ -84,7 +79,6 @@ def create_filesystem_tools(
 
             return str(e)
 
-        
     @tool
     def create_file(request: CreateFileRequest) -> FileResponse:
         """
@@ -148,9 +142,13 @@ def create_filesystem_tools(
             destination = (clone_root / request.new_path).resolve()
 
             if not source.is_relative_to(clone_root):
-                raise FileNotFoundError(f"Path traversal attempt on source: {request.old_path}")
+                raise FileNotFoundError(
+                    f"Path traversal attempt on source: {request.old_path}"
+                )
             if not destination.is_relative_to(clone_root):
-                raise FileNotFoundError(f"Path traversal attempt on destination: {request.new_path}")
+                raise FileNotFoundError(
+                    f"Path traversal attempt on destination: {request.new_path}"
+                )
 
             if not source.exists():
                 return FileResponse(
@@ -169,7 +167,10 @@ def create_filesystem_tools(
 
             return FileResponse(success=True, message="File renamed.")
         except Exception as e:
-            logger.error(f"Error renaming file from {request.old_path} to {request.new_path}: {e}", exc_info=True)
+            logger.error(
+                f"Error renaming file from {request.old_path} to {request.new_path}: {e}",
+                exc_info=True,
+            )
             return FileResponse(
                 success=False,
                 message=str(e),

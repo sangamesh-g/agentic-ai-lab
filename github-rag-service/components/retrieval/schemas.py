@@ -1,10 +1,9 @@
-from enum import Enum
 from typing import Any
 
 from pydantic import BaseModel, Field
 
-class RetrievalScores(BaseModel):
 
+class RetrievalScores(BaseModel):
     #
     # Individual retrievers
     #
@@ -38,6 +37,7 @@ class RetrievalScores(BaseModel):
         if other.symbol is not None:
             self.symbol = other.symbol
 
+
 class SearchResult(BaseModel):
     """
     Represents a single retrieved chunk produced by any retriever.
@@ -47,9 +47,7 @@ class SearchResult(BaseModel):
     repository_id: int
     document_id: int
 
-    scores: RetrievalScores | None = Field(
-        default_factory=RetrievalScores
-    )
+    scores: RetrievalScores | None = Field(default_factory=RetrievalScores)
     # send function rather than calling it.if called function here,it becomes sharable
     # Whenever a new model is created and scores isn't provided, call RetrievalScores() to create a fresh object.
     content: str
@@ -89,9 +87,9 @@ class RetrievalRequest(BaseModel):
     top_k: int = 20
 
 
-
-from components.retrieval.schemas import SearchResult
 from components.context.schemas import RetrievedContext
+from components.retrieval.schemas import SearchResult
+
 
 class RetrievalResponse(BaseModel):
     context: RetrievedContext

@@ -1,9 +1,6 @@
 import re
 
-
-_CAMEL_CASE = re.compile(
-    r"(?<!^)(?=[A-Z])"
-)
+_CAMEL_CASE = re.compile(r"(?<!^)(?=[A-Z])")
 
 
 def normalize_identifier(
@@ -39,33 +36,24 @@ def normalize_identifier(
     #
     # camel Case -> snake_case
     #
-    snake = "_".join(
-        camel.split()
-    )
+    snake = "_".join(camel.split())
 
     variants.append(snake)
 
     #
     # snake_case -> spaces
     #
-    variants.append(
-        query.replace("_", " ")
-    )
+    variants.append(query.replace("_", " "))
 
     #
     # kebab-case -> spaces
     #
-    variants.append(
-        query.replace("-", " ")
-    )
+    variants.append(query.replace("-", " "))
 
     #
     # lowercase versions
     #
-    variants.extend(
-        variant.lower()
-        for variant in list(variants)
-    )
+    variants.extend(variant.lower() for variant in list(variants))
 
     #
     # remove duplicates preserving order
@@ -75,19 +63,13 @@ def normalize_identifier(
     normalized = []
 
     for variant in variants:
-
         variant = variant.strip()
 
-        if (
-            not variant
-            or variant in seen
-        ):
+        if not variant or variant in seen:
             continue
 
         seen.add(variant)
 
-        normalized.append(
-            variant
-        )
+        normalized.append(variant)
 
     return normalized

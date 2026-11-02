@@ -10,14 +10,14 @@ def create_qdrant_client():
     )
 
 
-'''
+"""
 client = AsyncQdrantClient(
     url="http://localhost:6333"
 )
 The client does not store anything. It simply sends HTTP requests to the Qdrant server.
-'''
+"""
 
-'''
+"""
 client = AsyncQdrantClient(
     path="./qdrant_data"
 )
@@ -25,4 +25,4 @@ client = AsyncQdrantClient(
 Now there is no server.
 
 The embeddings are stored directly in the folder you specify:
-'''
+"""

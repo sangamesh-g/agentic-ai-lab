@@ -1,12 +1,11 @@
 from pydantic import BaseModel, Field
-from typing import Literal
-from db.models import SymbolType
-from components.agents.planner.schemas import ImplementationTask
+
+from components.agents.planner.schemas import ImplementationTask, PlanningIteration
 from components.context.schemas import RetrievedContext
-from components.agents.planner.schemas import PlanningIteration
+from db.models import SymbolType
+
 
 class CodingRequest(BaseModel):
-
     goal: str
 
     task: ImplementationTask
@@ -15,7 +14,9 @@ class CodingRequest(BaseModel):
 
     history: list[PlanningIteration]
 
+
 from enum import Enum
+
 
 class FileLanguage(str, Enum):
     PYTHON = "python"
@@ -32,14 +33,15 @@ class FileLanguage(str, Enum):
     YAML = "yaml"
     MARKDOWN = "markdown"
 
+
 class SymbolEditOperation(str, Enum):
     REPLACE = "replace"
     INSERT_BEFORE = "insert_before"
     INSERT_AFTER = "insert_after"
     DELETE = "delete"
 
-class SymbolEditRequest(BaseModel):
 
+class SymbolEditRequest(BaseModel):
     description: str
 
     operation: SymbolEditOperation
@@ -50,34 +52,28 @@ class SymbolEditRequest(BaseModel):
 
     symbol_type: SymbolType
 
-    qualified_name: str = Field(
-        description="Qualified name of the target symbol."
-    )
+    qualified_name: str = Field(description="Qualified name of the target symbol.")
 
     new_content: str | None = None
 
 
 class CreateFileRequest(BaseModel):
-
     file_path: str
 
     content: str
 
 
 class DeleteFileRequest(BaseModel):
-
     file_path: str
 
 
 class RenameFileRequest(BaseModel):
-
     old_file_path: str
 
     new_file_path: str
 
 
 class FileSystemRequest(BaseModel):
-
     symbol_edits: list[SymbolEditRequest] = Field(
         default_factory=list,
     )
@@ -96,7 +92,6 @@ class FileSystemRequest(BaseModel):
 
 
 class CodingResponse(BaseModel):
-
     summary: str
 
     filesystem_request: FileSystemRequest

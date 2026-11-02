@@ -1,16 +1,13 @@
 import re
 
-
 #
 # Question words that are rarely useful for
 # lexical code search.
 #
 QUESTION_WORDS = {
-
     "a",
     "an",
     "the",
-
     "what",
     "where",
     "when",
@@ -20,7 +17,6 @@ QUESTION_WORDS = {
     "whom",
     "why",
     "how",
-
     "is",
     "are",
     "was",
@@ -28,17 +24,14 @@ QUESTION_WORDS = {
     "be",
     "been",
     "being",
-
     "do",
     "does",
     "did",
-
     "can",
     "could",
     "should",
     "would",
     "will",
-
     "explain",
     "describe",
     "show",
@@ -46,7 +39,6 @@ QUESTION_WORDS = {
     "find",
     "give",
     "list",
-
     "about",
     "using",
     "used",
@@ -61,16 +53,12 @@ QUESTION_WORDS = {
     "on",
     "at",
     "by",
-
     "me",
     "my",
-
 }
 
 
-_IDENTIFIER_PATTERN = re.compile(
-    r"[A-Za-z_][A-Za-z0-9_]*"
-)
+_IDENTIFIER_PATTERN = re.compile(r"[A-Za-z_][A-Za-z0-9_]*")
 
 
 def extract_search_terms(
@@ -102,7 +90,6 @@ def extract_search_terms(
     for word in _IDENTIFIER_PATTERN.findall(
         query,
     ):
-
         lower = word.lower()
 
         if lower in QUESTION_WORDS:
@@ -136,6 +123,4 @@ def build_sparse_query(
     a PostgreSQL full-text query.
     """
 
-    return " ".join(
-        extract_search_terms(query)
-    )
+    return " ".join(extract_search_terms(query))

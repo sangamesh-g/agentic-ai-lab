@@ -15,18 +15,12 @@ class RepositoryTreeService:
         clone_path: str | None = None,
     ) -> RepositoryTree | None:
         if repository_id is not None:
-            return await self.repository.get_by_repository_id(
-                repository_id
-            )
+            return await self.repository.get_by_repository_id(repository_id)
 
         if clone_path is not None:
-            return await self.repository.get_by_clone_path(
-                clone_path
-            )
+            return await self.repository.get_by_clone_path(clone_path)
 
-        raise ValueError(
-            "Either repository_id or clone_path must be provided."
-        )
+        raise ValueError("Either repository_id or clone_path must be provided.")
 
     def get_tree_string(
         self,

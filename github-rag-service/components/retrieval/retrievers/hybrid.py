@@ -30,7 +30,6 @@ def print_results(
 
 
 class HybridRetriever(BaseRetriever):
-
     def __init__(
         self,
         session_factory: async_sessionmaker[AsyncSession],
@@ -59,21 +58,15 @@ class HybridRetriever(BaseRetriever):
         self,
         request: RetrievalRequest,
     ) -> list[SearchResult]:
-# send different query to different retrivers
-        async with asyncio.TaskGroup() as tg: 
+        # send different query to different retrivers
+        async with asyncio.TaskGroup() as tg:
             # Don't use TaskGroup unless you have a more complex workflow.
 
-            dense_task = tg.create_task(
-                self.dense_retriever.retrieve(request)
-            )
+            dense_task = tg.create_task(self.dense_retriever.retrieve(request))
 
-            sparse_task = tg.create_task(
-                self.sparse_retriever.retrieve(request)
-            )
+            sparse_task = tg.create_task(self.sparse_retriever.retrieve(request))
 
-            symbol_task = tg.create_task(
-                self.symbol_retriever.retrieve(request)
-            )
+            symbol_task = tg.create_task(self.symbol_retriever.retrieve(request))
 
         print_results("Dense", dense_task.result())
         print_results("Sparse", sparse_task.result())

@@ -1,21 +1,20 @@
-from dataclasses import dataclass
 import textwrap
+from dataclasses import dataclass
 
 from tree_sitter import Node
-
-from domain.parsing.parsers.base import BaseParser
-from domain.parsing.models import (
-    ChunkType,
-    ParsedChunk,
-    ParsedSymbol,
-    SymbolType,
-)
 
 from components.tools.code.schemas import (
     SymbolEdit,
     SymbolInfo,
     SymbolOperation,
 )
+from domain.parsing.models import (
+    ChunkType,
+    ParsedChunk,
+    ParsedSymbol,
+    SymbolType,
+)
+from domain.parsing.parsers.base import BaseParser
 from domain.parsing.parsers.schemas import EditOperation
 
 
@@ -33,7 +32,6 @@ class _ParseState:
 
 
 class PythonParser(BaseParser):
-
     def __init__(
         self,
         parser,
@@ -45,9 +43,7 @@ class PythonParser(BaseParser):
         code: str,
     ) -> tuple[list[ParsedChunk], list[ParsedSymbol]]:
 
-        tree = self._parser.parse(
-            code.encode("utf-8")
-        )
+        tree = self._parser.parse(code.encode("utf-8"))
 
         root = tree.root_node
 
@@ -82,11 +78,7 @@ class PythonParser(BaseParser):
             return
 
         if node.type == "decorated_definition":
-            definition = (
-                self._decorated_definition(
-                    node
-                )
-            )
+            definition = self._decorated_definition(node)
             if definition is None:
                 return
 
@@ -140,7 +132,7 @@ class PythonParser(BaseParser):
                 node,
             )
             return
-        
+
     def _handle_import(
         self,
         state: _ParseState,
@@ -262,13 +254,11 @@ class PythonParser(BaseParser):
 
         # Include decorators + class declaration
         header = (
-            state.code.encode("utf-8")[node.start_byte:body.start_byte]
+            state.code.encode("utf-8")[node.start_byte : body.start_byte]
             .decode("utf-8")
             .rstrip()
         )
-        class_parts.append(
-            self.normalize(header)
-        )
+        class_parts.append(self.normalize(header))
 
         state.symbols.append(
             ParsedSymbol(
@@ -286,15 +276,10 @@ class PythonParser(BaseParser):
                 continue
 
             if child.type == "decorated_definition":
-                definition = self._decorated_definition(
-                    child
-                )
-                if (
-                    definition is not None
-                    and definition.type in (
-                        "function_definition",
-                        "async_function_definition",
-                    )
+                definition = self._decorated_definition(child)
+                if definition is not None and definition.type in (
+                    "function_definition",
+                    "async_function_definition",
                 ):
                     self._handle_method(
                         state=state,
@@ -365,9 +350,7 @@ class PythonParser(BaseParser):
         if method_name is None:
             return
 
-        qualified_name = (
-            f"{class_name}.{method_name}"
-        )
+        qualified_name = f"{class_name}.{method_name}"
         state.chunks.append(
             ParsedChunk(
                 chunk_type=ChunkType.METHOD,
@@ -395,22 +378,16 @@ class PythonParser(BaseParser):
         self,
         state: _ParseState,
     ) -> None:
-        content = "\n".join(
-            state.module_parts
-        )
+        content = "\n".join(state.module_parts)
         state.chunks.insert(
             0,
             ParsedChunk(
                 chunk_type=ChunkType.MODULE,
                 qualified_name="__module__",
-                start_line=(
-                    state.module_start_line or 1
-                ),
-                end_line=(
-                    state.module_end_line or 1
-                ),
+                start_line=(state.module_start_line or 1),
+                end_line=(state.module_end_line or 1),
                 content=content,
-            )
+            ),
         )
         state.symbols.insert(
             0,
@@ -419,13 +396,9 @@ class PythonParser(BaseParser):
                 type=SymbolType.MODULE,
                 qualified_name="__module__",
                 chunk_id="__module__",
-                start_line=(
-                    state.module_start_line or 1
-                ),
-                end_line=(
-                    state.module_end_line or 1
-                ),
-            )
+                start_line=(state.module_start_line or 1),
+                end_line=(state.module_end_line or 1),
+            ),
         )
 
     def _build_global_chunk(
@@ -441,16 +414,10 @@ class PythonParser(BaseParser):
             ParsedChunk(
                 chunk_type=ChunkType.GLOBAL,
                 qualified_name="__global__",
-                start_line=(
-                    state.global_start_line or 1
-                ),
-                end_line=(
-                    state.global_end_line or 1
-                ),
-                content="\n".join(
-                    state.global_parts
-                ),
-            )
+                start_line=(state.global_start_line or 1),
+                end_line=(state.global_end_line or 1),
+                content="\n".join(state.global_parts),
+            ),
         )
 
     def _add_module_part(
@@ -462,13 +429,9 @@ class PythonParser(BaseParser):
         state.module_parts.append(text)
 
         if state.module_start_line is None:
-            state.module_start_line = (
-                self.start_line(node)
-            )
+            state.module_start_line = self.start_line(node)
 
-        state.module_end_line = self.end_line(
-            node
-        )
+        state.module_end_line = self.end_line(node)
 
     def _add_global_part(
         self,
@@ -479,13 +442,9 @@ class PythonParser(BaseParser):
         state.global_parts.append(text)
 
         if state.global_start_line is None:
-            state.global_start_line = (
-                self.start_line(node)
-            )
+            state.global_start_line = self.start_line(node)
 
-        state.global_end_line = self.end_line(
-            node
-        )
+        state.global_end_line = self.end_line(node)
 
     def _definition_name(
         self,
@@ -494,15 +453,11 @@ class PythonParser(BaseParser):
     ) -> str | None:
         target = node
         if node.type == "decorated_definition":
-            target = self._decorated_definition(
-                node
-            )
+            target = self._decorated_definition(node)
             if target is None:
                 return None
 
-        name_node = target.child_by_field_name(
-            "name"
-        )
+        name_node = target.child_by_field_name("name")
         if name_node is None:
             return None
 
@@ -517,15 +472,11 @@ class PythonParser(BaseParser):
     ) -> Node | None:
         target = node
         if node.type == "decorated_definition":
-            target = self._decorated_definition(
-                node
-            )
+            target = self._decorated_definition(node)
             if target is None:
                 return None
 
-        return target.child_by_field_name(
-            "body"
-        )
+        return target.child_by_field_name("body")
 
     def _decorated_definition(
         self,
@@ -541,18 +492,13 @@ class PythonParser(BaseParser):
         if node.type != "expression_statement":
             return False
 
-        return any(
-            child.type == "string"
-            for child in node.named_children
-        )
+        return any(child.type == "string" for child in node.named_children)
 
     def _is_assignment_statement(
         self,
         node: Node,
     ) -> bool:
-        return bool(
-            self._assignment_nodes(node)
-        )
+        return bool(self._assignment_nodes(node))
 
     def _assignment_names(
         self,
@@ -576,9 +522,7 @@ class PythonParser(BaseParser):
                 )
             )
 
-        return list(
-            dict.fromkeys(names)
-        )
+        return list(dict.fromkeys(names))
 
     @staticmethod
     def _assignment_nodes(
@@ -598,7 +542,8 @@ class PythonParser(BaseParser):
         return [
             child
             for child in node.named_children
-            if child.type in (
+            if child.type
+            in (
                 "assignment",
                 "augmented_assignment",
                 "annotated_assignment",
@@ -646,9 +591,7 @@ class PythonParser(BaseParser):
                 )
             )
 
-        return list(
-            dict.fromkeys(names)
-        )
+        return list(dict.fromkeys(names))
 
     def _assignment_symbol_entries(
         self,
@@ -757,12 +700,7 @@ class PythonParser(BaseParser):
             )
         }
 
-        return [
-            lookup[name]
-            for name in qualified_names
-            if name in lookup
-        ]
-
+        return [lookup[name] for name in qualified_names if name in lookup]
 
     def edit_symbols(
         self,
@@ -780,9 +718,7 @@ class PythonParser(BaseParser):
         operations: list[EditOperation] = []
 
         for edit in edits:
-
             if edit.operation == SymbolOperation.REPLACE:
-
                 operations.append(
                     self._replace_operation(
                         lookup,
@@ -791,7 +727,6 @@ class PythonParser(BaseParser):
                 )
 
             elif edit.operation == SymbolOperation.DELETE:
-
                 operations.append(
                     self._delete_operation(
                         lookup,
@@ -800,7 +735,6 @@ class PythonParser(BaseParser):
                 )
 
             elif edit.operation == SymbolOperation.APPEND_CHILD:
-
                 operations.append(
                     self._append_child_operation(
                         source,
@@ -810,7 +744,6 @@ class PythonParser(BaseParser):
                 )
 
             elif edit.operation == SymbolOperation.INSERT_BEFORE:
-
                 operations.append(
                     self._insert_before_operation(
                         source,
@@ -820,11 +753,7 @@ class PythonParser(BaseParser):
                 )
 
             else:
-
-                raise NotImplementedError(
-                    f"{edit.operation} "
-                    "is not implemented."
-                )
+                raise NotImplementedError(f"{edit.operation} is not implemented.")
 
         self._validate_no_overlapping_operations(
             operations,
@@ -845,17 +774,12 @@ class PythonParser(BaseParser):
         modified: list[str] = []
 
         for operation in operations:
-
             source_bytes = (
-                source_bytes[
-                    :operation.start_byte
-                ]
+                source_bytes[: operation.start_byte]
                 + operation.replacement.encode(
                     "utf-8",
                 )
-                + source_bytes[
-                    operation.end_byte:
-                ]
+                + source_bytes[operation.end_byte :]
             )
 
             modified.append(
@@ -872,11 +796,8 @@ class PythonParser(BaseParser):
 
         return (
             updated,
-            list(
-                dict.fromkeys(modified)
-            ),
+            list(dict.fromkeys(modified)),
         )
-
 
     def _walk(
         self,
@@ -887,9 +808,7 @@ class PythonParser(BaseParser):
     ) -> None:
 
         for child in node.named_children:
-
             if child.type == "decorated_definition":
-
                 definition = child.child_by_field_name(
                     "definition",
                 )
@@ -898,7 +817,6 @@ class PythonParser(BaseParser):
                     continue
 
                 if definition.type == "class_definition":
-
                     self._visit_class(
                         source,
                         child,
@@ -910,7 +828,6 @@ class PythonParser(BaseParser):
                     "function_definition",
                     "async_function_definition",
                 ):
-
                     self._visit_function(
                         source,
                         child,
@@ -919,7 +836,6 @@ class PythonParser(BaseParser):
                     )
 
             elif child.type == "class_definition":
-
                 self._visit_class(
                     source,
                     child,
@@ -931,7 +847,6 @@ class PythonParser(BaseParser):
                 "function_definition",
                 "async_function_definition",
             ):
-
                 self._visit_function(
                     source,
                     child,
@@ -945,7 +860,6 @@ class PythonParser(BaseParser):
                 "augmented_assignment",
                 "annotated_assignment",
             ):
-
                 self._visit_assignment(
                     source,
                     child,
@@ -961,10 +875,7 @@ class PythonParser(BaseParser):
 
         source_bytes = source.encode("utf-8")
 
-        return source_bytes[
-            node.start_byte:node.end_byte
-        ].decode("utf-8")
-
+        return source_bytes[node.start_byte : node.end_byte].decode("utf-8")
 
     def _visit_class(
         self,
@@ -977,7 +888,6 @@ class PythonParser(BaseParser):
         definition = node
 
         if node.type == "decorated_definition":
-
             definition = node.child_by_field_name(
                 "definition",
             )
@@ -997,11 +907,7 @@ class PythonParser(BaseParser):
             name_node,
         )
 
-        qualified = (
-            f"{prefix}.{name}"
-            if prefix
-            else name
-        )
+        qualified = f"{prefix}.{name}" if prefix else name
 
         body = definition.child_by_field_name(
             "body",
@@ -1018,7 +924,6 @@ class PythonParser(BaseParser):
         )
 
         if body is not None:
-
             self._walk(
                 source=source,
                 node=body,
@@ -1037,7 +942,6 @@ class PythonParser(BaseParser):
         definition = node
 
         if node.type == "decorated_definition":
-
             definition = node.child_by_field_name(
                 "definition",
             )
@@ -1057,17 +961,9 @@ class PythonParser(BaseParser):
             name_node,
         )
 
-        qualified = (
-            f"{prefix}.{name}"
-            if prefix
-            else name
-        )
+        qualified = f"{prefix}.{name}" if prefix else name
 
-        symbol_type = (
-            SymbolType.METHOD
-            if prefix
-            else SymbolType.FUNCTION
-        )
+        symbol_type = SymbolType.METHOD if prefix else SymbolType.FUNCTION
 
         body = definition.child_by_field_name(
             "body",
@@ -1094,7 +990,6 @@ class PythonParser(BaseParser):
         assignments = self._assignment_nodes(node)
 
         for assignment in assignments:
-
             for (
                 _,
                 symbol_type,
@@ -1104,7 +999,6 @@ class PythonParser(BaseParser):
                 assignment,
                 prefix=prefix,
             ):
-
                 results.append(
                     self._create_symbol(
                         source=source,
@@ -1126,30 +1020,16 @@ class PythonParser(BaseParser):
         return SymbolInfo(
             qualified_name=qualified_name,
             symbol_type=symbol_type,
-
             start_byte=node.start_byte,
             end_byte=node.end_byte,
-
-            body_start_byte=(
-                body.start_byte
-                if body is not None
-                else None
-            ),
-
-            body_end_byte=(
-                body.end_byte
-                if body is not None
-                else None
-            ),
-
+            body_start_byte=(body.start_byte if body is not None else None),
+            body_end_byte=(body.end_byte if body is not None else None),
             start_line=node.start_point[0] + 1,
             end_line=node.end_point[0] + 1,
-
             source=self._node_text(
                 source,
                 node,
             ),
-
             indentation=self._indentation(
                 source,
                 node,
@@ -1166,19 +1046,14 @@ class PythonParser(BaseParser):
         )
 
         if tree.root_node.has_error:
-            raise ValueError(
-                "Generated code contains syntax errors."
-            )
+            raise ValueError("Generated code contains syntax errors.")
 
     def _build_lookup(
         self,
         source: str,
     ) -> dict[str, SymbolInfo]:
 
-        return {
-            symbol.qualified_name: symbol
-            for symbol in self.list_symbols(source)
-        }
+        return {symbol.qualified_name: symbol for symbol in self.list_symbols(source)}
 
     def _get_symbol(
         self,
@@ -1191,9 +1066,7 @@ class PythonParser(BaseParser):
         )
 
         if symbol is None:
-            raise ValueError(
-                f"Unknown symbol '{qualified_name}'."
-            )
+            raise ValueError(f"Unknown symbol '{qualified_name}'.")
 
         return symbol
 
@@ -1208,16 +1081,10 @@ class PythonParser(BaseParser):
             edit.qualified_name,
         )
 
-        code = (
-            edit.code
-            if edit.code is not None
-            else ""
-        )
+        code = edit.code if edit.code is not None else ""
 
         if not code:
-            raise ValueError(
-                "REPLACE requires non-empty code."
-            )
+            raise ValueError("REPLACE requires non-empty code.")
 
         replacement = self._indent_code(
             code,
@@ -1256,18 +1123,12 @@ class PythonParser(BaseParser):
     ) -> int:
 
         if symbol.symbol_type == SymbolType.MODULE:
-
             return symbol.body_end_byte or 0
 
         if symbol.body_end_byte is None:
-
-            raise ValueError(
-                "Symbol has no body."
-            )
+            raise ValueError("Symbol has no body.")
 
         return symbol.body_end_byte
-
-
 
     # APPEND_CHILD("__module__") appends a top-level class/function/constant.
     def _append_child_operation(
@@ -1286,17 +1147,12 @@ class PythonParser(BaseParser):
             SymbolType.MODULE,
             SymbolType.CLASS,
         ):
-            raise ValueError(
-                "APPEND_CHILD only supports "
-                "module or class symbols."
-            )
+            raise ValueError("APPEND_CHILD only supports module or class symbols.")
 
         code = edit.code or ""
 
         if not code:
-            raise ValueError(
-                "APPEND_CHILD requires code."
-            )
+            raise ValueError("APPEND_CHILD requires code.")
 
         start = self._child_append_offset(
             source,
@@ -1315,9 +1171,7 @@ class PythonParser(BaseParser):
         )
 
         if not replacement:
-            raise ValueError(
-                "APPEND_CHILD produced empty code."
-            )
+            raise ValueError("APPEND_CHILD produced empty code.")
 
         if start == 0 and not source:
             separator = ""
@@ -1330,7 +1184,6 @@ class PythonParser(BaseParser):
             replacement=separator + replacement,
             qualified_name=symbol.qualified_name,
         )
-
 
     def _insert_before_operation(
         self,
@@ -1347,9 +1200,7 @@ class PythonParser(BaseParser):
         code = edit.code or ""
 
         if not code:
-            raise ValueError(
-                "INSERT_BEFORE requires code."
-            )
+            raise ValueError("INSERT_BEFORE requires code.")
 
         start = self._declaration_start(
             source,
@@ -1364,10 +1215,7 @@ class PythonParser(BaseParser):
         return EditOperation(
             start_byte=start,
             end_byte=start,
-            replacement=(
-                replacement
-                + "\n\n"
-            ),
+            replacement=(replacement + "\n\n"),
             qualified_name=symbol.qualified_name,
         )
 
@@ -1378,7 +1226,6 @@ class PythonParser(BaseParser):
     ) -> int:
 
         return symbol.start_byte
-
 
     @staticmethod
     def _indentation(
@@ -1401,9 +1248,7 @@ class PythonParser(BaseParser):
         else:
             line_start += 1
 
-        prefix = source_bytes[
-            line_start:start_byte
-        ].decode("utf-8")
+        prefix = source_bytes[line_start:start_byte].decode("utf-8")
 
         return prefix
 
@@ -1422,14 +1267,7 @@ class PythonParser(BaseParser):
 
         lines = normalized.splitlines()
 
-        return "\n".join(
-            (
-                indentation + line
-                if line.strip()
-                else ""
-            )
-            for line in lines
-        )
+        return "\n".join((indentation + line if line.strip() else "") for line in lines)
 
     def _validate_no_overlapping_operations(
         self,
@@ -1447,18 +1285,14 @@ class PythonParser(BaseParser):
         previous: EditOperation | None = None
 
         for operation in ordered:
-
             if previous is None:
                 previous = operation
                 continue
 
             if (
-                operation.start_byte
-                == previous.start_byte
-                and operation.end_byte
-                == previous.end_byte
+                operation.start_byte == previous.start_byte
+                and operation.end_byte == previous.end_byte
             ):
-
                 raise ValueError(
                     "Duplicate edits detected for "
                     "source range/insertion point: "
@@ -1466,11 +1300,7 @@ class PythonParser(BaseParser):
                     f"and '{operation.qualified_name}'."
                 )
 
-            if (
-                operation.start_byte
-                < previous.end_byte
-            ):
-
+            if operation.start_byte < previous.end_byte:
                 raise ValueError(
                     "Overlapping edits detected: "
                     f"'{previous.qualified_name}' "
@@ -1478,4 +1308,3 @@ class PythonParser(BaseParser):
                 )
 
             previous = operation
-

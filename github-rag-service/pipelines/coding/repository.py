@@ -1,4 +1,4 @@
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -10,7 +10,6 @@ from db.models import (
 
 
 class CodingPipelineRepository:
-
     def __init__(
         self,
         db: AsyncSession,
@@ -46,9 +45,7 @@ class CodingPipelineRepository:
     ) -> CodingPipeline | None:
 
         result = await self.db.execute(
-            select(CodingPipeline).where(
-                CodingPipeline.id == pipeline_id
-            )
+            select(CodingPipeline).where(CodingPipeline.id == pipeline_id)
         )
 
         return result.scalar_one_or_none()
@@ -59,9 +56,7 @@ class CodingPipelineRepository:
     ) -> CodingPipeline | None:
 
         result = await self.db.execute(
-            select(CodingPipeline).where(
-                CodingPipeline.thread_id == thread_id
-            )
+            select(CodingPipeline).where(CodingPipeline.thread_id == thread_id)
         )
 
         return result.scalar_one_or_none()
@@ -75,14 +70,14 @@ class CodingPipelineRepository:
         pipeline.status = status
 
         if status == CodingPipelineStatus.RUNNING:
-            pipeline.started_at = datetime.now(timezone.utc)
+            pipeline.started_at = datetime.now(UTC)
 
         elif status in {
             CodingPipelineStatus.COMPLETED,
             CodingPipelineStatus.FAILED,
             CodingPipelineStatus.CANCELLED,
         }:
-            pipeline.completed_at = datetime.now(timezone.utc)
+            pipeline.completed_at = datetime.now(UTC)
 
         await self.db.flush()
 
@@ -119,13 +114,11 @@ class CodingPipelineRepository:
         answer: str,
     ) -> CodingPipeline:
 
-        pipeline.status = (
-            CodingPipelineStatus.COMPLETED
-        )
+        pipeline.status = CodingPipelineStatus.COMPLETED
 
         pipeline.answer = answer
         pipeline.error_message = None
-        pipeline.completed_at = datetime.now(timezone.utc)
+        pipeline.completed_at = datetime.now(UTC)
 
         await self.db.flush()
 
@@ -138,9 +131,7 @@ class CodingPipelineRepository:
         reason: str | None = None,
     ) -> CodingPipeline:
 
-        pipeline.status = (
-            CodingPipelineStatus.INTERRUPTED
-        )
+        pipeline.status = CodingPipelineStatus.INTERRUPTED
 
         if reason is not None:
             pipeline.error_message = reason
@@ -156,12 +147,10 @@ class CodingPipelineRepository:
         error_message: str,
     ) -> CodingPipeline:
 
-        pipeline.status = (
-            CodingPipelineStatus.FAILED
-        )
+        pipeline.status = CodingPipelineStatus.FAILED
 
         pipeline.error_message = error_message
-        pipeline.completed_at = datetime.now(timezone.utc)
+        pipeline.completed_at = datetime.now(UTC)
 
         await self.db.flush()
 

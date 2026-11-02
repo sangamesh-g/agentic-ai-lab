@@ -2,9 +2,10 @@ from langchain_core.tools import tool
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from components.retrieval.schemas import SearchResult
+from components.tools.retrieval.schemas import SymbolLookupRequest
 from components.utils.SearchResultMapper import to_search_results
 from domain.search.symbol_repository import SymbolSearchRepository
-from components.tools.retrieval.schemas import SymbolLookupRequest
+
 
 def create_symbol_retrieval_tool(
     db: AsyncSession,

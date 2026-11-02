@@ -1,17 +1,16 @@
+import gc
+import shutil
+import time
+from collections.abc import Iterator
 from pathlib import Path
 from urllib.parse import urlparse
-from typing import Iterator
 
 from git import Repo
 from git.objects.blob import Blob
 from git.objects.commit import Commit
 from git.objects.tree import Tree
 
-import gc
-import shutil
-import time
 from core.config import settings
-
 from domain.github.schemas import (
     GitChangeType,
     GitFileChange,
@@ -19,7 +18,6 @@ from domain.github.schemas import (
 
 
 class GitService:
-
     def __init__(
         self,
         repository_path: str | None = None,
@@ -47,7 +45,6 @@ class GitService:
         #
 
         if not path.exists():
-
             print("[Git] Repository not found. Cloning...")
 
             self.clone_and_open(
@@ -62,7 +59,6 @@ class GitService:
         #
 
         try:
-
             self.open(
                 clone_path,
             )
@@ -78,7 +74,6 @@ class GitService:
         #
 
         except Exception as exc:
-
             print(
                 "[Git] Broken repository detected:",
                 exc,
@@ -89,7 +84,6 @@ class GitService:
         #
 
         try:
-
             self.close()
 
         except Exception:
@@ -139,16 +133,13 @@ class GitService:
         parts = parsed.path.strip("/").split("/")
 
         if len(parts) < 2:
-            raise ValueError(
-                "Invalid GitHub repository URL"
-            )
+            raise ValueError("Invalid GitHub repository URL")
 
         owner = parts[0]
 
         repo = parts[1]
 
-        if repo.endswith(".git"):
-            repo = repo[:-4]
+        repo = repo.removesuffix(".git")
 
         return f"{owner}_{repo}"
 
@@ -159,11 +150,7 @@ class GitService:
     ) -> str:
 
         return str(
-            Path(settings.repo_dir)
-            / user_id
-            / self.repository_directory_name(
-                repo_url
-            )
+            Path(settings.repo_dir) / user_id / self.repository_directory_name(repo_url)
         )
 
     def ensure_parent_directory(
@@ -197,18 +184,14 @@ class GitService:
         clone_path: str,
     ):
 
-        self.ensure_parent_directory(
-            clone_path
-        )
+        self.ensure_parent_directory(clone_path)
 
         self.clone(
             repo_url,
             clone_path,
         )
 
-        self.open(
-            clone_path
-        )
+        self.open(clone_path)
 
     # ----------------------------------------------------
     # Open Repository
@@ -221,9 +204,7 @@ class GitService:
 
         self.repository_path = repository_path
 
-        self._repo = Repo(
-            repository_path
-        )
+        self._repo = Repo(repository_path)
 
         self._refresh()
 
@@ -231,21 +212,15 @@ class GitService:
         self,
     ):
 
-        self._commit = (
-            self.repo.head.commit
-        )
+        self._commit = self.repo.head.commit
 
-        self._tree = (
-            self.commit.tree
-        )
+        self._tree = self.commit.tree
 
     @property
     def repo(self):
 
         if self._repo is None:
-            raise RuntimeError(
-                "Repository is not opened."
-            )
+            raise RuntimeError("Repository is not opened.")
 
         return self._repo
 
@@ -253,9 +228,7 @@ class GitService:
     def commit(self):
 
         if self._commit is None:
-            raise RuntimeError(
-                "Repository is not opened."
-            )
+            raise RuntimeError("Repository is not opened.")
 
         return self._commit
 
@@ -263,9 +236,7 @@ class GitService:
     def tree(self):
 
         if self._tree is None:
-            raise RuntimeError(
-                "Repository is not opened."
-            )
+            raise RuntimeError("Repository is not opened.")
 
         return self._tree
 
@@ -293,17 +264,9 @@ class GitService:
         self,
     ) -> str:
 
-        branch = (
-            self.repo.active_branch.name
-        )
+        branch = self.repo.active_branch.name
 
-        return (
-            self.repo.refs[
-                f"origin/{branch}"
-            ]
-            .commit
-            .hexsha
-        )
+        return self.repo.refs[f"origin/{branch}"].commit.hexsha
 
     def has_new_commit(
         self,
@@ -312,10 +275,7 @@ class GitService:
 
         self.fetch()
 
-        return (
-            self.remote_commit_sha()
-            != stored_commit_sha
-        )
+        return self.remote_commit_sha() != stored_commit_sha
 
     # ----------------------------------------------------
     # Incremental Changes
@@ -327,39 +287,24 @@ class GitService:
         new_commit_sha: str,
     ) -> list[GitFileChange]:
 
-        old_commit = self.repo.commit(
-            old_commit_sha
-        )
+        old_commit = self.repo.commit(old_commit_sha)
 
-        new_commit = self.repo.commit(
-            new_commit_sha
-        )
+        new_commit = self.repo.commit(new_commit_sha)
 
-        changes: list[
-            GitFileChange
-        ] = []
+        changes: list[GitFileChange] = []
 
         for diff in old_commit.diff(
             new_commit,
             rename_find=True,
         ):
-
-            change = GitChangeType(
-                diff.change_type.upper()
-            )
+            change = GitChangeType(diff.change_type.upper())
 
             changes.append(
-
                 GitFileChange(
-
                     change_type=change,
-
                     old_path=diff.a_path,
-
                     new_path=diff.b_path,
-
                 )
-
             )
 
         return changes
@@ -390,18 +335,14 @@ class GitService:
         relative_path: str,
     ) -> str:
 
-        return self.blob(
-            relative_path
-        ).hexsha
+        return self.blob(relative_path).hexsha
 
     def file_size(
         self,
         relative_path: str,
     ) -> int:
 
-        return self.blob(
-            relative_path
-        ).size
+        return self.blob(relative_path).size
 
     def file_exists(
         self,
@@ -409,15 +350,11 @@ class GitService:
     ) -> bool:
 
         try:
-
-            self.blob(
-                relative_path
-            )
+            self.blob(relative_path)
 
             return True
 
         except KeyError:
-
             return False
 
     def read_file(
@@ -426,11 +363,8 @@ class GitService:
     ) -> str:
 
         return (
-            self.blob(
-                relative_path
-            )
-            .data_stream
-            .read()
+            self.blob(relative_path)
+            .data_stream.read()
             .decode(
                 "utf-8",
                 errors="ignore",
@@ -442,12 +376,7 @@ class GitService:
         relative_path: str,
     ) -> str:
 
-        return str(
-            Path(
-                self.repo.working_tree_dir
-            )
-            / relative_path
-        )
+        return str(Path(self.repo.working_tree_dir) / relative_path)
 
     def source_file(
         self,
@@ -462,29 +391,19 @@ class GitService:
             )
 
         return {
-
-            "relative_path":
+            "relative_path": relative_path,
+            "blob_sha": self.blob_sha(
                 relative_path,
-
-            "blob_sha":
-                self.blob_sha(
-                    relative_path,
-                ),
-
-            "content":
-                self.read_file(
-                    relative_path,
-                ),
-
-            "size_bytes":
-                self.file_size(
-                    relative_path,
-                ),
-
-            "absolute_path":
-                self.absolute_path(
-                    relative_path,
-                ),
+            ),
+            "content": self.read_file(
+                relative_path,
+            ),
+            "size_bytes": self.file_size(
+                relative_path,
+            ),
+            "absolute_path": self.absolute_path(
+                relative_path,
+            ),
         }
 
     # ----------------------------------------------------
@@ -497,39 +416,15 @@ class GitService:
     ) -> Iterator[dict]:
 
         for relative_path in self.tracked_files():
-
-            if (
-                Path(
-                    relative_path
-                ).suffix.lower()
-                not in extensions
-            ):
+            if Path(relative_path).suffix.lower() not in extensions:
                 continue
 
             yield {
-
-                "relative_path":
-                    relative_path,
-
-                "blob_sha":
-                    self.blob_sha(
-                        relative_path
-                    ),
-
-                "content":
-                    self.read_file(
-                        relative_path
-                    ),
-
-                "size_bytes":
-                    self.file_size(
-                        relative_path
-                    ),
-
-                "absolute_path":
-                    self.absolute_path(
-                        relative_path
-                    ),
+                "relative_path": relative_path,
+                "blob_sha": self.blob_sha(relative_path),
+                "content": self.read_file(relative_path),
+                "size_bytes": self.file_size(relative_path),
+                "absolute_path": self.absolute_path(relative_path),
             }
 
     def _build_source_file(
@@ -538,45 +433,34 @@ class GitService:
     ) -> dict:
 
         return {
-
-            "relative_path":
+            "relative_path": relative_path,
+            "blob_sha": self.blob_sha(
                 relative_path,
-
-            "blob_sha":
-                self.blob_sha(
-                    relative_path,
-                ),
-
-            "content":
-                self.read_file(
-                    relative_path,
-                ),
-
-            "size_bytes":
-                self.file_size(
-                    relative_path,
-                ),
-
-            "absolute_path":
-                self.absolute_path(
-                    relative_path,
-                ),
+            ),
+            "content": self.read_file(
+                relative_path,
+            ),
+            "size_bytes": self.file_size(
+                relative_path,
+            ),
+            "absolute_path": self.absolute_path(
+                relative_path,
+            ),
         }
 
     # ----------------------------------------------------
     # Delete Clone
     # ----------------------------------------------------
-    
+
     def close(self):
 
         if getattr(self, "_repo", None):
-
             self._repo.close()
 
         self._repo = None
         self._commit = None
         self._tree = None
-        
+
     def delete_clone(
         self,
         clone_path: str,
@@ -593,11 +477,10 @@ class GitService:
             ignore_errors=False,
         )
 
-
     # ----------------------------------------------------
     # PR Methods
     # ----------------------------------------------------
-        
+
     def current_branch(
         self,
     ) -> str:
@@ -609,10 +492,7 @@ class GitService:
         branch: str,
     ) -> bool:
 
-        return any(
-            head.name == branch
-            for head in self.repo.heads
-        )
+        return any(head.name == branch for head in self.repo.heads)
 
     def checkout(
         self,
@@ -620,15 +500,11 @@ class GitService:
     ):
 
         if not self.branch_exists(branch):
-
-            raise ValueError(
-                f"Unknown branch '{branch}'."
-            )
+            raise ValueError(f"Unknown branch '{branch}'.")
 
         self.repo.git.checkout(branch)
 
         self._refresh()
-
 
     def create_branch(
         self,
@@ -640,10 +516,7 @@ class GitService:
         #
 
         if self.branch_exists(branch):
-
-            raise ValueError(
-                f"Branch '{branch}' already exists."
-            )
+            raise ValueError(f"Branch '{branch}' already exists.")
 
         self.repo.git.checkout(
             "-b",
@@ -695,7 +568,6 @@ class GitService:
         self.add_all()
 
         if not self.has_changes():
-
             return False
 
         self.create_commit(
@@ -709,11 +581,7 @@ class GitService:
         branch: str,
     ):
 
-        if (
-            self.repo.active_branch.tracking_branch()
-            is None
-        ):
-
+        if self.repo.active_branch.tracking_branch() is None:
             self.repo.git.push(
                 "--set-upstream",
                 "origin",
@@ -721,7 +589,6 @@ class GitService:
             )
 
         else:
-
             self.repo.git.push(
                 "origin",
                 branch,
@@ -737,20 +604,13 @@ class GitService:
         self,
     ) -> list[str]:
 
-        return (
-            self.repo.git.status(
-                "--porcelain"
-            )
-            .splitlines()
-        )
+        return self.repo.git.status("--porcelain").splitlines()
 
     def untracked_files(
         self,
     ) -> list[str]:
 
-        return list(
-            self.repo.untracked_files
-        )
+        return list(self.repo.untracked_files)
 
     def delete_branch(
         self,
@@ -758,9 +618,7 @@ class GitService:
     ):
 
         if self.current_branch() == branch:
-            raise ValueError(
-                "Cannot delete checked out branch."
-            )
+            raise ValueError("Cannot delete checked out branch.")
 
         self.repo.git.branch(
             "-D",

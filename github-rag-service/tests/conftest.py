@@ -1,14 +1,11 @@
 import pytest
 import pytest_asyncio
-
 from asgi_lifespan import LifespanManager
-from httpx import AsyncClient, ASGITransport
+from httpx import ASGITransport, AsyncClient
 
 from main import app
 
-ACCESS_TOKEN = (
-    "eyJhbGciOiJSUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJ1c2VyXzEyMyIsInVzZXJuYW1lIjoic2FuZ3UiLCJlbWFpbCI6InNhbmd1QGV4YW1wbGUuY29tIiwicm9sZSI6ImFkbWluIiwiZXhwIjoxNzg4Njg3MDA0fQ.eCOnExIMjjJLYcr0hdXym_f5jz1hSR4YqeUwtTNedfaDP8vY8PjsVUoWjIkoopx0uYt5rlNmCKaOYz3CNh59Q3iIRJFXtij3Jn4qoDHlNm7QdeizL07r1u2xymPTafTuFRQ6xWo1I0FNKEz58ikI5MPrXKWe-UIRDRMwszrHzabPAOYtONalZZ0aQqGYFcoL0E2G8z24ZFJPh1SDwa_rAsEf9OvbtOvFWHwyNjjTlxR1trsyTCPRGOosdIOqRJ5tei1aB40RfJ1ruHdlsifa2L7UPJjTwzae4r20pUE8mDpNaC_jx-z-85fkuC60LANF46yr0dzr-0-zCXZXz80GK_sgcOwKzdA5ym3sPBdvWOlL2Zfzt4wedu7yAAndWpAJWAr6R5OZh9ifJKbWk_15wOl7Wv19dGCxfDgW2oLzUmJ18xElqpO71_K8EjQqAyuY9esM66m3GIBI1YPnRn3yNyeMq0x3KMVsvOjiYnpFuAL51cfdx8GdPHzfc4q5loG87RT-pbHj-He1FYDEhHN-yXonYsgVBXAApb7Ci0rmxkKCPJ4L1f4tsWWMd9APIvilHu9smWcTkRn5RfnFpKahg3nh36JxmgjYE8oz8JjLfR98Jy1U0hDjVoX5kR9ACjlcXxCIdP9wA9L8yyj67sDXVwE3eGaUugLU0cTk2MNpyYw"
-)
+ACCESS_TOKEN = "eyJhbGciOiJSUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJ1c2VyXzEyMyIsInVzZXJuYW1lIjoic2FuZ3UiLCJlbWFpbCI6InNhbmd1QGV4YW1wbGUuY29tIiwicm9sZSI6ImFkbWluIiwiZXhwIjoxNzg4Njg3MDA0fQ.eCOnExIMjjJLYcr0hdXym_f5jz1hSR4YqeUwtTNedfaDP8vY8PjsVUoWjIkoopx0uYt5rlNmCKaOYz3CNh59Q3iIRJFXtij3Jn4qoDHlNm7QdeizL07r1u2xymPTafTuFRQ6xWo1I0FNKEz58ikI5MPrXKWe-UIRDRMwszrHzabPAOYtONalZZ0aQqGYFcoL0E2G8z24ZFJPh1SDwa_rAsEf9OvbtOvFWHwyNjjTlxR1trsyTCPRGOosdIOqRJ5tei1aB40RfJ1ruHdlsifa2L7UPJjTwzae4r20pUE8mDpNaC_jx-z-85fkuC60LANF46yr0dzr-0-zCXZXz80GK_sgcOwKzdA5ym3sPBdvWOlL2Zfzt4wedu7yAAndWpAJWAr6R5OZh9ifJKbWk_15wOl7Wv19dGCxfDgW2oLzUmJ18xElqpO71_K8EjQqAyuY9esM66m3GIBI1YPnRn3yNyeMq0x3KMVsvOjiYnpFuAL51cfdx8GdPHzfc4q5loG87RT-pbHj-He1FYDEhHN-yXonYsgVBXAApb7Ci0rmxkKCPJ4L1f4tsWWMd9APIvilHu9smWcTkRn5RfnFpKahg3nh36JxmgjYE8oz8JjLfR98Jy1U0hDjVoX5kR9ACjlcXxCIdP9wA9L8yyj67sDXVwE3eGaUugLU0cTk2MNpyYw"
 
 
 # ---------------------------------------------------------
@@ -26,6 +23,7 @@ async def app_lifespan():
 # LifespanManager(app) does not start a web server. It simply executes your FastAPI application's lifespan context.
 # this is like running the lifespan in a process and from there access all the required objects etc...(even while startup,only lifespan is executed and those objects are used)
 
+
 # ---------------------------------------------------------
 # Shared HTTP client
 # Does NOT start/stop lifespan
@@ -39,7 +37,6 @@ async def client():
         transport=transport,
         base_url="http://test",
     ) as client:
-
         yield client
 
 
@@ -49,9 +46,7 @@ async def client():
 @pytest.fixture(scope="session")
 def auth_headers():
 
-    return {
-        "Authorization": f"Bearer {ACCESS_TOKEN}"
-    }
+    return {"Authorization": f"Bearer {ACCESS_TOKEN}"}
 
 
 # ---------------------------------------------------------

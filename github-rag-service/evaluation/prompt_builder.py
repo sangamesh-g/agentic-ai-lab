@@ -1,10 +1,11 @@
-from pipelines.hybrid.schemas import PipelineResult
 from langchain_core.messages import BaseMessage, SystemMessage
 from langchain_core.prompts import ChatPromptTemplate
-from utils.measure import measure_time
-class EvaluationPromptBuilder:
 
-    
+from pipelines.hybrid.schemas import PipelineResult
+from utils.measure import measure_time
+
+
+class EvaluationPromptBuilder:
     system_prompt = """
 You are an impartial evaluator for Retrieval-Augmented Generation (RAG) systems.
 
@@ -96,11 +97,11 @@ Retrieved Context
 """
 
     prompt = ChatPromptTemplate.from_messages(
-                [
-                    (SystemMessage(content=system_prompt)),
-                    ("human", user_prompt),
-                ]
-            )
+        [
+            (SystemMessage(content=system_prompt)),
+            ("human", user_prompt),
+        ]
+    )
 
     @measure_time("prompt_builder.build")
     def build(
@@ -127,10 +128,10 @@ Retrieved Context
             )
             for chunk in pipeline_result.context.chunks
         )
-        
+
         return self.prompt.format_messages(
             question=question,
             ground_truth=ground_truth,
             generated_answer=pipeline_result.answer,
-            context=context
+            context=context,
         )

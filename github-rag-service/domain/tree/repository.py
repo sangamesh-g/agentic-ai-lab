@@ -13,9 +13,7 @@ class RepositoryTreeRepository:
         repository_id: int,
     ) -> RepositoryTree | None:
         result = await self.db.execute(
-            select(RepositoryTree).where(
-                RepositoryTree.repository_id == repository_id
-            )
+            select(RepositoryTree).where(RepositoryTree.repository_id == repository_id)
         )
 
         return result.scalar_one_or_none()
@@ -25,9 +23,7 @@ class RepositoryTreeRepository:
         clone_path: str,
     ) -> RepositoryTree | None:
         result = await self.db.execute(
-            select(RepositoryTree).where(
-                RepositoryTree.clone_path == clone_path
-            )
+            select(RepositoryTree).where(RepositoryTree.clone_path == clone_path)
         )
 
         return result.scalar_one_or_none()

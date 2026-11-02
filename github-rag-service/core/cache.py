@@ -1,14 +1,15 @@
+import asyncio
 import hashlib
 import json
 import logging
 from contextlib import asynccontextmanager
-from typing import Any, Type, TypeVar
 from enum import Enum
-import asyncio
+from pathlib import Path
+from typing import Any, TypeVar
+
 from pydantic import BaseModel
 from redis.asyncio import Redis
 from redis.asyncio.lock import Lock
-from pathlib import Path
 
 from core.config import settings
 
@@ -16,16 +17,13 @@ logger = logging.getLogger(__name__)
 
 T = TypeVar("T", bound=BaseModel)
 from langchain_core.messages import BaseMessage
-    
+
 
 class CacheKeys:
-
     @staticmethod
     def hash(value: str) -> str:
-        return hashlib.sha256(
-            value.encode("utf-8")
-        ).hexdigest()
-    
+        return hashlib.sha256(value.encode("utf-8")).hexdigest()
+
     #
     # ------------------------------------------------------------------
     # Key builders
@@ -68,10 +66,8 @@ class CacheKeys:
         messages: list[BaseMessage],
     ) -> list[dict]:
 
-        return [
-            message.model_dump(mode="json")
-            for message in messages
-        ]
+        return [message.model_dump(mode="json") for message in messages]
+
 
 class CacheNamespace(str, Enum):
     RETRIEVAL = "retrieval"
@@ -80,7 +76,6 @@ class CacheNamespace(str, Enum):
 
 
 class Cache:
-
     def __init__(self) -> None:
         self._redis: Redis | None = None
         self._file_lock = asyncio.Lock()
@@ -182,9 +177,7 @@ class Cache:
         key: str,
     ) -> bool:
 
-        return bool(
-            await self.redis.exists(key)
-        )
+        return bool(await self.redis.exists(key))
 
     async def expire(
         self,
@@ -275,7 +268,7 @@ class Cache:
     async def get_model(
         self,
         key: str,
-        model: Type[T],
+        model: type[T],
     ) -> T | None:
 
         value = await self.get(key)
@@ -286,20 +279,20 @@ class Cache:
         return model.model_validate_json(value)
 
     async def set_model(
-            self,
-            key: str,
-            value: BaseModel,
-            *,
-            ttl: int | None = None,
-        ) -> bool:
+        self,
+        key: str,
+        value: BaseModel,
+        *,
+        ttl: int | None = None,
+    ) -> bool:
 
-            ttl = ttl or settings.cache_default_ttl
+        ttl = ttl or settings.cache_default_ttl
 
-            return await self.set(
-                key,
-                value.model_dump_json(),
-                ttl=ttl,
-            )
+        return await self.set(
+            key,
+            value.model_dump_json(),
+            ttl=ttl,
+        )
 
     #
     # ------------------------------------------------------------------
@@ -307,7 +300,7 @@ class Cache:
     # ------------------------------------------------------------------
     # mget
     # mset
-    
+
     # ------------------------------------------------------------------
     # Pattern
     # ------------------------------------------------------------------
@@ -327,7 +320,6 @@ class Cache:
 
         return results
 
-
     async def delete_many(
         self,
         keys: list[str],
@@ -346,7 +338,6 @@ class Cache:
         keys = await self.keys(pattern)
 
         return await self.delete_many(keys)
-
 
     #
     # ------------------------------------------------------------------
@@ -390,9 +381,7 @@ class Cache:
     def redis(self) -> Redis:
 
         if self._redis is None:
-            raise RuntimeError(
-                "Cache has not been initialized."
-            )
+            raise RuntimeError("Cache has not been initialized.")
 
         return self._redis
 
@@ -401,10 +390,8 @@ class Cache:
         namespace: CacheNamespace,
     ) -> int:
 
-        return await self.delete_pattern(
-            f"{namespace.value}:*"
-        )
-    
+        return await self.delete_pattern(f"{namespace.value}:*")
+
     #
     # ------------------------------------------------------------------
     # Retrieval
@@ -417,7 +404,7 @@ class Cache:
         repository_id: int,
         query: str,
         top_k: int,
-        model: Type[T],
+        model: type[T],
     ) -> T | None:
 
         key = CacheKeys.retrieval_key(
@@ -430,7 +417,6 @@ class Cache:
             key,
             model,
         )
-
 
     async def set_retrieval(
         self,
@@ -452,7 +438,6 @@ class Cache:
             ttl=settings.cache_retrieval_ttl,
         )
 
-
     async def invalidate_repository(
         self,
         repository_id: int,
@@ -463,7 +448,6 @@ class Cache:
         )
 
         return await self.delete_pattern(pattern)
-
 
     #
     # ------------------------------------------------------------------
@@ -486,7 +470,6 @@ class Cache:
         return await self.get(
             key,
         )
-
 
     async def set_llm(
         self,
@@ -512,7 +495,6 @@ class Cache:
             ttl=settings.cache_llm_ttl,
         )
 
-
     #
     # ------------------------------------------------------------------
     # Fake LLM
@@ -526,14 +508,11 @@ class Cache:
         model_name: str,
     ) -> str | None:
 
-        key = (
-            f"{CacheKeys.llm_key(messages, model_name)}"
-        )
+        key = f"{CacheKeys.llm_key(messages, model_name)}"
 
         return await self.get(
             key,
         )
-
 
     async def set_fake_llm(
         self,
@@ -543,8 +522,7 @@ class Cache:
     ) -> bool:
 
         key = (
-            f"{CacheNamespace.FAKE_LLM.value}:"
-            f"{CacheKeys.llm_key(messages, model_name)}"
+            f"{CacheNamespace.FAKE_LLM.value}:{CacheKeys.llm_key(messages, model_name)}"
         )
 
         return await self.set(
@@ -583,12 +561,10 @@ class Cache:
         )
 
         async with self._file_lock:
-
             with path.open(
                 "a",
                 encoding="utf-8",
             ) as f:
-
                 f.write(
                     json.dumps(
                         record,
@@ -598,14 +574,12 @@ class Cache:
 
                 f.write("\n")
 
-
     # reads llm response and set in cache as fake llm response
     async def load_fake_llm_responses(self) -> None:
 
         path = Path(settings.fake_llm_responses_file)
 
         if not path.exists():
-
             logger.info(
                 "Fake LLM response file not found: %s",
                 path,
@@ -619,9 +593,7 @@ class Cache:
             "r",
             encoding="utf-8",
         ) as f:
-
             for line in f:
-
                 line = line.strip()
 
                 if not line:
@@ -629,10 +601,7 @@ class Cache:
 
                 record = json.loads(line)
 
-                fake_key = (
-                    f"{CacheNamespace.FAKE_LLM.value}:"
-                    f"{record['key']}"
-                )
+                fake_key = f"{CacheNamespace.FAKE_LLM.value}:{record['key']}"
 
                 await self.set(
                     fake_key,
@@ -646,4 +615,3 @@ class Cache:
             "Loaded %d fake LLM responses.",
             loaded,
         )
-

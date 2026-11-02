@@ -1,5 +1,4 @@
-from jose import jwt
-from jose import JWTError
+from jose import JWTError, jwt
 
 from schemas.auth import UserContext
 
@@ -11,7 +10,6 @@ def verify_token(
 ) -> UserContext:
 
     try:
-
         payload = jwt.decode(
             token,
             jwt_public_key,

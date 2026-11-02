@@ -1,8 +1,7 @@
-from pydantic import BaseModel,Field
+from pydantic import BaseModel, Field
 
 
 class ContextChunk(BaseModel):
-
     repository_id: int
 
     document_id: int
@@ -23,5 +22,4 @@ class ContextChunk(BaseModel):
 
 
 class RetrievedContext(BaseModel):
-
-    chunks: list[ContextChunk]  = Field(default_factory=list)
+    chunks: list[ContextChunk] = Field(default_factory=list)

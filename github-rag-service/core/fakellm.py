@@ -1,9 +1,9 @@
 import json
 import logging
+from collections.abc import AsyncIterator
 from pathlib import Path
 from typing import TypeVar
 
-from collections.abc import AsyncIterator
 from langchain_core.messages import BaseMessage
 from pydantic import BaseModel
 
@@ -16,16 +16,16 @@ T = TypeVar("T", bound=BaseModel)
 
 
 class FakeLLM:
-
     def __init__(
         self,
-        response_file: str | Path = "D:\\agentic-ai-lab\\github-rag-service\\logs\\response_model.jsonl",
+        response_file: str
+        | Path = "D:\\agentic-ai-lab\\github-rag-service\\logs\\response_model.jsonl",
     ):
         self._real_llm = LLMService()
 
-        self.provider =self._real_llm.provider
-        self.model =self._real_llm.model
-        self.client =self._real_llm.client
+        self.provider = self._real_llm.provider
+        self.model = self._real_llm.model
+        self.client = self._real_llm.client
 
         with open(response_file, "r", encoding="utf-8") as f:
             self._responses: dict[str, dict] = json.load(f)
@@ -46,7 +46,6 @@ class FakeLLM:
         # Fake responses only support structured output.
         #
         if response_model is not None:
-
             #
             # Cache
             #
@@ -66,7 +65,6 @@ class FakeLLM:
             )
 
             if data is not None:
-
                 response = response_model.model_validate(data)
 
                 await state.cache.set_fake_llm(

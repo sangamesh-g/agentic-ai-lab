@@ -1,7 +1,4 @@
-
-
 class NoOpTracing:
-
     def start_trace(self, **kwargs):
         return None
 

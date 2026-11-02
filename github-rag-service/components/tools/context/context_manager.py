@@ -30,7 +30,6 @@ def create_context_manager_tool(
         """
 
         for edit in request.edits:
-
             if edit.operation == ContextOperation.CLEAR:
                 context.chunks.clear()
                 continue
@@ -48,7 +47,6 @@ def create_context_manager_tool(
                 continue
 
             if edit.operation == ContextOperation.REPLACE:
-
                 context.chunks = [
                     chunk
                     for chunk in context.chunks

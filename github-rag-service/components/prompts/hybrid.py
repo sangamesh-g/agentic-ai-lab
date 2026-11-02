@@ -1,14 +1,14 @@
-from components.context.schemas import RetrievedContext
-from components.prompts.base import BasePromptBuilder
 from langchain_core.messages import (
     BaseMessage,
-    HumanMessage,
     SystemMessage,
 )
 from langchain_core.prompts import ChatPromptTemplate
 
-class HybridPromptBuilder(BasePromptBuilder):
+from components.context.schemas import RetrievedContext
+from components.prompts.base import BasePromptBuilder
 
+
+class HybridPromptBuilder(BasePromptBuilder):
     SYSTEM_PROMPT = """
 You are an expert software engineer and repository assistant.
 
@@ -61,8 +61,6 @@ Guidelines:
         ]
     )
 
-    
-
     def build(
         self,
         *,
@@ -74,7 +72,6 @@ Guidelines:
             context,
         )
 
-        
         return self.prompt.format_messages(
             question=question,
             repository_context=repository_context,
@@ -88,14 +85,9 @@ Guidelines:
         sections: list[str] = []
 
         for chunk in context.chunks:
-
-            symbol = (
-                chunk.qualified_name
-                or "<module>"
-            )
+            symbol = chunk.qualified_name or "<module>"
 
             sections.append(
-
                 f"""
 ==================================================
 File: {chunk.file_path}
@@ -108,9 +100,6 @@ Lines: {chunk.start_line}-{chunk.end_line}
 
 {chunk.content}
 """.strip()
-
             )
 
-        return "\n\n".join(
-            sections
-        )
+        return "\n\n".join(sections)

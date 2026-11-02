@@ -1,16 +1,10 @@
-from sqlalchemy import func
-from sqlalchemy import select
-
+from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from db.models import Repository
-from db.models import Document
-from db.models import Chunk
-from db.models import Symbol
+from db.models import Chunk, Document, Repository, Symbol
 
 
 class RepositoryStatisticsService:
-
     def __init__(
         self,
         db: AsyncSession,
@@ -34,17 +28,13 @@ class RepositoryStatisticsService:
         #
 
         result = await self.db.execute(
-
             select(
-
                 Chunk.document_id,
-
                 func.count(
                     Chunk.id,
                 ).label(
                     "chunk_count",
                 ),
-
             )
             .where(
                 Chunk.repository_id == repository_id,
@@ -52,27 +42,17 @@ class RepositoryStatisticsService:
             .group_by(
                 Chunk.document_id,
             )
-
         )
 
-        chunk_counts = {
-
-            document_id: count
-
-            for document_id, count in result.all()
-
-        }
+        chunk_counts = {document_id: count for document_id, count in result.all()}
 
         documents = await self.db.execute(
-
             select(Document).where(
                 Document.repository_id == repository_id,
             )
-
         )
 
         for document in documents.scalars():
-
             document.chunk_count = chunk_counts.get(
                 document.id,
                 0,
@@ -85,7 +65,6 @@ class RepositoryStatisticsService:
         #
 
         document_count = await self.db.scalar(
-
             select(
                 func.count(
                     Document.id,
@@ -93,7 +72,6 @@ class RepositoryStatisticsService:
             ).where(
                 Document.repository_id == repository_id,
             )
-
         )
 
         #
@@ -103,7 +81,6 @@ class RepositoryStatisticsService:
         #
 
         chunk_count = await self.db.scalar(
-
             select(
                 func.count(
                     Chunk.id,
@@ -111,7 +88,6 @@ class RepositoryStatisticsService:
             ).where(
                 Chunk.repository_id == repository_id,
             )
-
         )
 
         #
@@ -121,7 +97,6 @@ class RepositoryStatisticsService:
         #
 
         symbol_count = await self.db.scalar(
-
             select(
                 func.count(
                     Symbol.id,
@@ -129,19 +104,12 @@ class RepositoryStatisticsService:
             ).where(
                 Symbol.repository_id == repository_id,
             )
-
         )
 
-        repository.document_count = (
-            document_count or 0
-        )
+        repository.document_count = document_count or 0
 
-        repository.chunk_count = (
-            chunk_count or 0
-        )
+        repository.chunk_count = chunk_count or 0
 
-        repository.symbol_count = (
-            symbol_count or 0
-        )
+        repository.symbol_count = symbol_count or 0
 
         await self.db.flush()

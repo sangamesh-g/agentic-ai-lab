@@ -4,14 +4,12 @@ from components.context.schemas import (
     ContextChunk,
     RetrievedContext,
 )
-
 from components.retrieval.schemas import (
     SearchResult,
 )
 
 
 class ContextBuilder:
-
     def build(
         self,
         results: list[SearchResult],
@@ -27,25 +25,16 @@ class ContextBuilder:
         4. Convert into ContextChunk
         """
 
-        grouped = self._group_by_file(
-            results
-        )
+        grouped = self._group_by_file(results)
 
         merged: list[SearchResult] = []
 
         for chunks in grouped.values():
+            chunks = self._sort_by_line(chunks)
 
-            chunks = self._sort_by_line(
-                chunks
-            )
+            chunks = self._merge_chunks(chunks)
 
-            chunks = self._merge_chunks(
-                chunks
-            )
-
-            merged.extend(
-                chunks
-            )
+            merged.extend(chunks)
 
         merged.sort(
             key=lambda chunk: (
@@ -55,35 +44,20 @@ class ContextBuilder:
         )
 
         return RetrievedContext(
-
             chunks=[
-
                 ContextChunk(
-
                     repository_id=result.repository_id,
-
                     document_id=result.document_id,
-
                     chunk_id=result.chunk_id,
-
                     file_path=result.file_path,
-
                     qualified_name=result.qualified_name,
-
                     chunk_type=result.chunk_type,
-
                     start_line=result.start_line,
-
                     end_line=result.end_line,
-
                     content=result.content,
-
                 )
-
                 for result in merged
-
             ]
-
         )
 
     def _group_by_file(
@@ -97,10 +71,7 @@ class ContextBuilder:
         ] = defaultdict(list)
 
         for result in results:
-
-            grouped[
-                result.file_path
-            ].append(result)
+            grouped[result.file_path].append(result)
 
         return grouped
 
@@ -110,14 +81,11 @@ class ContextBuilder:
     ) -> list[SearchResult]:
 
         return sorted(
-
             chunks,
-
             key=lambda chunk: (
                 chunk.start_line,
                 chunk.end_line,
             ),
-
         )
 
     def _merge_chunks(
@@ -128,40 +96,26 @@ class ContextBuilder:
         if not chunks:
             return []
 
-        merged = [
-            chunks[0]
-        ]
+        merged = [chunks[0]]
 
         for chunk in chunks[1:]:
-
             previous = merged[-1]
 
             #
             # Merge overlapping or nearby chunks.
             #
-            if (
-                chunk.start_line
-                <= previous.end_line + 5
-            ):
-
+            if chunk.start_line <= previous.end_line + 5:
                 previous.end_line = max(
                     previous.end_line,
                     chunk.end_line,
                 )
 
-                previous.content += (
-                    "\n\n"
-                    + chunk.content
-                )
+                previous.content += "\n\n" + chunk.content
 
-                previous.scores.merge(
-                    chunk.scores
-                )
+                previous.scores.merge(chunk.scores)
 
                 continue
 
-            merged.append(
-                chunk
-            )
+            merged.append(chunk)
 
         return merged

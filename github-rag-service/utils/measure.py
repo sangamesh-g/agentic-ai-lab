@@ -1,6 +1,6 @@
-import time
 import inspect
 import logging
+import time
 from functools import wraps
 
 logger = logging.getLogger(__name__)
@@ -43,9 +43,7 @@ def measure_time(label: str | None = None):
                     elapsed = time.perf_counter() - start
                     stage = label or func.__qualname__
 
-                    logger.info(
-                        f"[TIME] {caller} -> {stage:<35} {elapsed:.4f} sec"
-                    )
+                    logger.info(f"[TIME] {caller} -> {stage:<35} {elapsed:.4f} sec")
 
             return async_wrapper
 
@@ -62,9 +60,7 @@ def measure_time(label: str | None = None):
                 elapsed = time.perf_counter() - start
                 stage = label or func.__qualname__
 
-                logger.info(
-                    f"[TIME] {caller} -> {stage:<35} {elapsed:.4f} sec"
-                )
+                logger.info(f"[TIME] {caller} -> {stage:<35} {elapsed:.4f} sec")
 
         return sync_wrapper
 

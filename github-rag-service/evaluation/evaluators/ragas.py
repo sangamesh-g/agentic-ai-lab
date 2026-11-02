@@ -1,19 +1,20 @@
 import json
 import logging
-
-from evaluation.embeddings import EmbeddingService
-from evaluation.prompt_builder import EvaluationPromptBuilder
-from evaluation.evaluators.schemas import RagasMetrics
-from pipelines.hybrid.schemas import PipelineResult
-from core.llm import LLMService
-from sentence_transformers import SentenceTransformer
-from utils.measure import measure_time
 from pathlib import Path
+
+from sentence_transformers import SentenceTransformer
+
+from core.llm import LLMService
+from evaluation.embeddings import EmbeddingService
+from evaluation.evaluators.schemas import RagasMetrics
+from evaluation.prompt_builder import EvaluationPromptBuilder
+from pipelines.hybrid.schemas import PipelineResult
+from utils.measure import measure_time
+
 logger = logging.getLogger(__name__)
 
 
 class RagasEvaluator:
-
     def __init__(
         self,
         llm: LLMService,
@@ -43,7 +44,7 @@ class RagasEvaluator:
             pipeline_result=pipeline_result,
         )
 
-        print("ragas",messages)
+        print("ragas", messages)
 
         response = await self._llm.generate(
             messages=messages,
@@ -54,13 +55,13 @@ class RagasEvaluator:
 
         metrics.semantic_similarity = semantic_similarity
 
-        log_entry={
-            "type":"Ragas",
-            "messages":messages,
-            "response":response,
-            "metrics":metrics
+        log_entry = {
+            "type": "Ragas",
+            "messages": messages,
+            "response": response,
+            "metrics": metrics,
         }
-        
+
         output_file = Path("logs/metrics.jsonl")
 
         with output_file.open("a", encoding="utf-8") as f:
@@ -81,17 +82,11 @@ class RagasEvaluator:
     ) -> RagasMetrics:
 
         try:
-
             data = json.loads(response)
 
             return RagasMetrics.model_validate(data)
 
         except Exception as exc:
+            logger.exception("Failed to parse evaluation response.")
 
-            logger.exception(
-                "Failed to parse evaluation response."
-            )
-
-            raise ValueError(
-                f"Invalid evaluation response:\n{response}"
-            ) from exc
+            raise ValueError(f"Invalid evaluation response:\n{response}") from exc

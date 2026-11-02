@@ -15,7 +15,6 @@ from utils.measure import measure_time
 
 
 class SparseRetriever(BaseRetriever):
-
     def __init__(
         self,
         session_factory: async_sessionmaker[AsyncSession],
@@ -29,7 +28,6 @@ class SparseRetriever(BaseRetriever):
     ) -> list[SearchResult]:
 
         async with self._session_factory() as db:
-
             repository = FullTextSearchRepository(db)
 
             terms = extract_search_terms(

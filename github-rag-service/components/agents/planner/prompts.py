@@ -350,8 +350,9 @@ When the user message marks the current iteration as the final tool-call
 iteration, make every remaining necessary tool call in that response. The next
 LLM call is final-answer-only and cannot use tools.
 """
-from components.agents.planner.schemas import PlannerResponse
 import json
+
+from components.agents.planner.schemas import PlannerResponse
 
 RESPONSE_SCHEMA = json.dumps(
     PlannerResponse.model_json_schema(),

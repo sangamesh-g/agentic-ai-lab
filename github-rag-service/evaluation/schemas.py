@@ -3,8 +3,8 @@ from pydantic import BaseModel
 from evaluation.evaluators.schemas import EvaluationMetrics
 from pipelines.hybrid.schemas import PipelineResult
 
-class EvaluationRequest(BaseModel):
 
+class EvaluationRequest(BaseModel):
     repository_id: int
 
     question: str
@@ -15,7 +15,6 @@ class EvaluationRequest(BaseModel):
 
 
 class EvaluationResponse(BaseModel):
-
     pipeline_result: PipelineResult
 
     metrics: EvaluationMetrics

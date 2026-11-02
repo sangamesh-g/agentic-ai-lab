@@ -1,40 +1,34 @@
-from components.retrieval.service import RetrievalService
-from components.retrieval.schemas import RetrievalRequest
+import logging
+
+from langgraph.types import interrupt
 
 from components.agents.coding.agent import CodingAgent
 from components.agents.coding.schemas import CodingRequest
-
 from components.agents.executor.service import ExecutorService
-
 from components.agents.planner.agent import PlannerAgent
 from components.agents.planner.schemas import (
     PlannerRequest,
     PlanningIteration,
 )
-
-from components.github.service import GitExecutionService
 from components.github.schemas import GitExecutionRequest
-
-from pipelines.coding.schemas import (
-    PipelineStatus,
-    ReviewInterrupt,
-    RetryInterrupt,
-    CodeInterruptResponse,
-)
-
-from pipelines.coding.state import CodingGraphState
-from langgraph.types import interrupt
-
+from components.github.service import GitExecutionService
+from components.retrieval.schemas import RetrievalRequest
+from components.retrieval.service import RetrievalService
 from pipelines.coding.retry import (
     is_retryable,
 )
-import logging
+from pipelines.coding.schemas import (
+    CodeInterruptResponse,
+    PipelineStatus,
+    RetryInterrupt,
+    ReviewInterrupt,
+)
+from pipelines.coding.state import CodingGraphState
 
 logger = logging.getLogger(__name__)
 
 
 class CodingNodes:
-
     def __init__(
         self,
         retrieval: RetrievalService,
@@ -55,25 +49,15 @@ class CodingNodes:
     ):
 
         retrieval = await self._execute_node(
-
             state=state,
-
             node_name="retrieval",
-
             operation=lambda: self.retrieval.retrieve(
-
                 RetrievalRequest(
-
                     query=state["goal"],
-
                     repository_id=state["repository_id"],
-
                     top_k=10,
-
                 )
-
             ),
-
         )
 
         state["status"] = PipelineStatus.RUNNING
@@ -83,7 +67,6 @@ class CodingNodes:
         state["retrieval_response"] = retrieval
 
         return state
-        
 
     async def planner_node(
         self,
@@ -91,27 +74,16 @@ class CodingNodes:
     ):
 
         response = await self._execute_node(
-
             state=state,
-
             node_name="planner",
-
             operation=lambda: self.planner.run(
-
                 PlannerRequest(
-
                     goal=state["goal"],
-
                     context=state["context"],
-
                     tasks=state["tasks"],
-
                     history=state["history"],
-
                 )
-
             ),
-
         )
 
         state["planner_response"] = response
@@ -119,29 +91,16 @@ class CodingNodes:
         state["tasks"] = response.tasks
 
         if response.next_task_id is None:
-
             state["current_task"] = None
 
             return state
 
         state["current_task"] = next(
-
-            (
-
-                task
-
-                for task in response.tasks
-
-                if task.id == response.next_task_id
-
-            ),
-
+            (task for task in response.tasks if task.id == response.next_task_id),
             None,
-
         )
 
         return state
-
 
     async def coding_node(
         self,
@@ -149,33 +108,21 @@ class CodingNodes:
     ):
 
         response = await self._execute_node(
-
             state=state,
-
             node_name="coding",
-
             operation=lambda: self.coding.run(
-
                 CodingRequest(
-
                     goal=state["goal"],
-
                     task=state["current_task"],
-
                     context=state["context"],
-
                     history=state["history"],
-
                 )
-
             ),
-
         )
 
         state["coding_response"] = response
 
         return state
-
 
     async def approval_node(
         self,
@@ -185,55 +132,31 @@ class CodingNodes:
         state["status"] = PipelineStatus.WAITING_FOR_INTERRUPT
 
         payload = ReviewInterrupt(
-
             title="Review generated patch",
-
-            message=(
-                "Review the generated filesystem "
-                "operations before execution."
-            ),
-
+            message=("Review the generated filesystem operations before execution."),
             task=state["current_task"],
-
             summary=state["coding_response"].summary,
-
-            filesystem_request=(
-                state["coding_response"].filesystem_request
-            ),
+            filesystem_request=(state["coding_response"].filesystem_request),
         )
 
         state["current_interrupt"] = payload
 
-        response = CodeInterruptResponse.model_validate(
-
-            interrupt(
-                payload.model_dump()
-            )
-
-        )
+        response = CodeInterruptResponse.model_validate(interrupt(payload.model_dump()))
 
         state["interrupt_response"] = response
 
         if not response.approved:
-
             raise RuntimeError(
-                response.comment
-                or "Human rejected the generated changes."
+                response.comment or "Human rejected the generated changes."
             )
 
         reviewed_request = (
-
             response.filesystem_request
-
             if response.filesystem_request is not None
-
             else state["coding_response"].filesystem_request
-
         )
 
-        state["coding_response"].filesystem_request = (
-            reviewed_request
-        )
+        state["coding_response"].filesystem_request = reviewed_request
 
         state["filesystem_requests"].append(
             reviewed_request,
@@ -247,24 +170,18 @@ class CodingNodes:
 
         return state
 
-
     async def executor_node(
         self,
         state: CodingGraphState,
     ):
 
         result = await self._execute_node(
-
             state=state,
-
             node_name="executor",
-
             operation=lambda: self.executor.execute(
                 state["coding_response"].filesystem_request,
                 repository_id=state["repository_id"],
-
             ),
-
         )
 
         state["execution_result"] = result
@@ -273,64 +190,38 @@ class CodingNodes:
 
         return state
 
-
     async def git_node(
         self,
         state: CodingGraphState,
     ):
 
         result = await self._execute_node(
-
             state=state,
-
             node_name="git",
-
             operation=lambda: self.git.execute(
-
                 GitExecutionRequest(
-
                     repository_url=state["repostory_url"],
-
                     branch=state["feature_branch"],
-
                     commit_message=f"{state['goal']}: {state['current_task'].title}",
-
                 )
-
             ),
-
         )
 
         state["git_result"] = result
 
         state["history"].append(
-
             PlanningIteration(
-
                 iteration=state["planning_iteration"],
-
-                planner_summary=state[
-                    "planner_response"
-                ].summary,
-
-                selected_task_id=state[
-                    "current_task"
-                ].id,
-
-                execution_result=state[
-                    "execution_result"
-                ],
-
+                planner_summary=state["planner_response"].summary,
+                selected_task_id=state["current_task"].id,
+                execution_result=state["execution_result"],
                 tasks=state["tasks"],
-
             )
-
         )
 
         state["planning_iteration"] += 1
 
         return state
-
 
     async def _execute_node(
         self,
@@ -341,14 +232,12 @@ class CodingNodes:
     ):
 
         while True:
-
             retries = state["retry_counts"].get(
                 node_name,
                 0,
             )
 
             try:
-
                 result = operation()
 
                 if hasattr(
@@ -375,7 +264,6 @@ class CodingNodes:
                 return result
 
             except Exception as exc:
-
                 retries += 1
 
                 state["retry_counts"][node_name] = retries
@@ -396,11 +284,7 @@ class CodingNodes:
                 #
                 # Automatic retry.
                 #
-                if (
-                    retryable
-                    and retries <= state["max_retries"]
-                ):
-
+                if retryable and retries <= state["max_retries"]:
                     logger.warning(
                         "%s retry %d/%d",
                         node_name,
@@ -413,67 +297,43 @@ class CodingNodes:
                 #
                 # Human intervention.
                 #
-                state["status"] = (
-                    PipelineStatus.WAITING_FOR_INTERRUPT
-                )
+                state["status"] = PipelineStatus.WAITING_FOR_INTERRUPT
 
                 payload = RetryInterrupt(
-
                     title="Execution failed",
-
-                    message=(
-                        f"{node_name} failed after "
-                        f"{retries} attempt(s)."
-                    ),
-
+                    message=(f"{node_name} failed after {retries} attempt(s)."),
                     node=node_name,
-
                     error=str(exc),
-
                     retryable=retryable,
-
                     retry_count=retries,
-
                     max_retries=state["max_retries"],
                 )
 
                 state["current_interrupt"] = payload
 
                 response = CodeInterruptResponse.model_validate(
-
                     interrupt(
                         payload.model_dump(),
                     )
-
                 )
 
                 state["interrupt_response"] = response
 
                 if not response.approved:
-
-                    state["status"] = (
-                        PipelineStatus.CANCELLED
-                    )
+                    state["status"] = PipelineStatus.CANCELLED
 
                     state["current_interrupt"] = None
 
                     state["interrupt_response"] = None
 
-                    raise InterruptedError(
-
-                        response.comment
-                        or "Retry rejected."
-
-                    )
+                    raise InterruptedError(response.comment or "Retry rejected.")
 
                 logger.info(
                     "%s retry approved by human.",
                     node_name,
                 )
 
-                state["status"] = (
-                    PipelineStatus.RUNNING
-                )
+                state["status"] = PipelineStatus.RUNNING
 
                 state["current_interrupt"] = None
 

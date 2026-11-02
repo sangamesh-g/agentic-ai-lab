@@ -1,6 +1,5 @@
-import kombu.transport.redis as redis_transport
 import celery.backends.redis as celery_redis_backend
-
+import kombu.transport.redis as redis_transport
 from celery import Celery
 
 from core.config import settings
@@ -40,10 +39,8 @@ celery_app.conf.update(
     task_track_started=True,
     worker_prefetch_multiplier=1,
     task_acks_late=True,
-
     task_time_limit=7200,
     task_soft_time_limit=7000,
-
     task_serializer="json",
     result_serializer="json",
     accept_content=["json"],

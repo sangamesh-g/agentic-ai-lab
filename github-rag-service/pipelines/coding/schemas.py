@@ -1,30 +1,27 @@
 from enum import Enum
+from typing import Literal
 
 from pydantic import BaseModel, TypeAdapter
-from typing import Literal
+
 from components.agents.coding.schemas import (
     FileSystemRequest,
 )
-
 from components.agents.executor.schemas import (
     ExecutionResult,
 )
-
 from components.agents.planner.schemas import (
     ImplementationTask,
 )
-
 from components.github.schemas import (
     GitExecutionResult,
 )
-
 
 # ==========================================================
 # Pipeline Status
 # ==========================================================
 
-class PipelineStatus(str, Enum):
 
+class PipelineStatus(str, Enum):
     RUNNING = "running"
 
     WAITING_FOR_INTERRUPT = "waiting_for_interrupt"
@@ -40,8 +37,8 @@ class PipelineStatus(str, Enum):
 # Requests
 # ==========================================================
 
-class RunCodingRequest(BaseModel):
 
+class RunCodingRequest(BaseModel):
     repository_id: int
 
     goal: str
@@ -51,8 +48,8 @@ class RunCodingRequest(BaseModel):
 # Interrupts
 # ==========================================================
 
-class InterruptType(str, Enum):
 
+class InterruptType(str, Enum):
     REVIEW = "review"
 
     RETRY = "retry"
@@ -63,7 +60,6 @@ class InterruptType(str, Enum):
 
 
 class InterruptPayload(BaseModel):
-
     type: InterruptType
 
     title: str
@@ -73,10 +69,7 @@ class InterruptPayload(BaseModel):
 
 # for review coding response
 class ReviewInterrupt(InterruptPayload):
-
-    type: Literal[
-        InterruptType.REVIEW
-    ] = InterruptType.REVIEW
+    type: Literal[InterruptType.REVIEW] = InterruptType.REVIEW
 
     task: ImplementationTask
 
@@ -86,10 +79,7 @@ class ReviewInterrupt(InterruptPayload):
 
 
 class RetryInterrupt(InterruptPayload):
-
-    type: Literal[
-        InterruptType.RETRY
-    ] = InterruptType.RETRY
+    type: Literal[InterruptType.RETRY] = InterruptType.RETRY
 
     node: str
 
@@ -101,13 +91,11 @@ class RetryInterrupt(InterruptPayload):
 
     max_retries: int
 
+
 class ToolPermissionInterrupt(
     InterruptPayload,
 ):
-
-    type: Literal[
-        InterruptType.TOOL_PERMISSION
-    ] = InterruptType.TOOL_PERMISSION
+    type: Literal[InterruptType.TOOL_PERMISSION] = InterruptType.TOOL_PERMISSION
 
     tool: str
 
@@ -117,43 +105,31 @@ class ToolPermissionInterrupt(
 class ErrorInterrupt(
     InterruptPayload,
 ):
-
-    type: Literal[
-        InterruptType.ERROR
-    ] = InterruptType.ERROR
+    type: Literal[InterruptType.ERROR] = InterruptType.ERROR
 
     node: str
 
     traceback: str | None
 
+
 # A variable of this type can hold one of several different interrupt objects.
 PipelineInterrupt = (
-    ReviewInterrupt
-    | RetryInterrupt
-    | ToolPermissionInterrupt
-    | ErrorInterrupt
+    ReviewInterrupt | RetryInterrupt | ToolPermissionInterrupt | ErrorInterrupt
 )
 
-PipelineInterruptAdapter = TypeAdapter(
-    PipelineInterrupt
-)
+PipelineInterruptAdapter = TypeAdapter(PipelineInterrupt)
 
 
 # Human Response
 class CodeInterruptResponse(BaseModel):
-
     approved: bool
 
     comment: str | None = None
 
-    filesystem_request: (
-        FileSystemRequest
-        | None
-    ) = None
+    filesystem_request: FileSystemRequest | None = None
 
 
 class ReviewRequest(BaseModel):
-
     thread_id: str
 
     approved: bool
@@ -167,26 +143,20 @@ class ReviewRequest(BaseModel):
 # Responses
 # ==========================================================
 
+
 class RunCodingResponse(
-
     BaseModel,
-
 ):
-
     thread_id: str
 
     status: PipelineStatus
 
     message: str
 
-    interrupt: (
-        PipelineInterrupt
-        | None
-    ) = None
+    interrupt: PipelineInterrupt | None = None
 
 
 class AgentStatusResponse(BaseModel):
-
     thread_id: str
 
     status: PipelineStatus
@@ -203,15 +173,17 @@ class AgentStatusResponse(BaseModel):
 
     git: GitExecutionResult | None = None
 
+
 # =======================================================================================================
 # Pipeline Details Response
 # =======================================================================================================
 
 from datetime import datetime
+
 from db.models import CodingPipelineStatus
 
-class CodingPipelineDetailsResponse(BaseModel):
 
+class CodingPipelineDetailsResponse(BaseModel):
     id: int
 
     thread_id: str

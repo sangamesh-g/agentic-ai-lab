@@ -5,22 +5,19 @@ from langgraph.graph import (
 )
 
 from pipelines.coding.router import (
-    retrieval_router,
-    planner_router,
     approval_router,
     executor_router,
-    git_router
+    git_router,
+    planner_router,
+    retrieval_router,
 )
-
 from pipelines.coding.state import (
     CodingGraphState,
 )
 
-def build_graph(
-        nodes,
-        checkpointer=None
-    ):
-        
+
+def build_graph(nodes, checkpointer=None):
+
     builder = StateGraph(
         CodingGraphState,
     )
@@ -60,14 +57,13 @@ def build_graph(
         "retrieval",
     )
 
-
     builder.add_conditional_edges(
         "retrieval",
         retrieval_router,
         {
             "retrieval": "retrieval",
             "planner": "planner",
-        }
+        },
     )
 
     builder.add_conditional_edges(
@@ -111,6 +107,4 @@ def build_graph(
         },
     )
 
-    return builder.compile(
-        checkpointer=checkpointer
-    )
+    return builder.compile(checkpointer=checkpointer)

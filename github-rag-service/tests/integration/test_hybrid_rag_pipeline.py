@@ -1,4 +1,3 @@
-import json
 import logging
 
 import pytest
@@ -22,7 +21,6 @@ async def test_hybrid_pipeline():
     logger.info("=" * 100)
 
     async for db in get_db():
-
         pipeline = HybridPipeline(
             db=db,
             embedding_model=state.embedding_model,

@@ -5,16 +5,16 @@ Revises: b4bc42c914bc
 Create Date: 2026-09-17
 
 """
-from typing import Sequence, Union
+
+from collections.abc import Sequence
 
 from alembic import op
 
-
 # revision identifiers, used by Alembic.
 revision: str = "a13f9d2c4b8e"
-down_revision: Union[str, Sequence[str], None] = "b4bc42c914bc"
-branch_labels: Union[str, Sequence[str], None] = None
-depends_on: Union[str, Sequence[str], None] = None
+down_revision: str | Sequence[str] | None = "b4bc42c914bc"
+branch_labels: str | Sequence[str] | None = None
+depends_on: str | Sequence[str] | None = None
 
 
 def upgrade() -> None:
@@ -24,10 +24,7 @@ def upgrade() -> None:
         "GLOBAL_CONSTANT",
         "CLASS_VARIABLE",
     ):
-        op.execute(
-            "ALTER TYPE symboltype ADD VALUE IF NOT EXISTS "
-            f"'{value}'"
-        )
+        op.execute(f"ALTER TYPE symboltype ADD VALUE IF NOT EXISTS '{value}'")
 
 
 def downgrade() -> None:

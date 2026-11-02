@@ -4,7 +4,6 @@ from core.opik import opik
 
 
 class OpikTracing:
-
     def start_trace(
         self,
         *,
@@ -32,7 +31,6 @@ class OpikTracing:
         meta = metadata or {}
 
         if error:
-
             meta.update(
                 {
                     "status": "error",
@@ -42,7 +40,6 @@ class OpikTracing:
             )
 
         else:
-
             meta["status"] = "success"
 
         trace.update(
@@ -83,7 +80,6 @@ class OpikTracing:
         meta = metadata or {}
 
         if error:
-
             meta.update(
                 {
                     "status": "error",
@@ -93,7 +89,6 @@ class OpikTracing:
             )
 
         else:
-
             meta["status"] = "success"
 
         span.update(

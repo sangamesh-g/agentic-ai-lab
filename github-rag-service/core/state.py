@@ -9,8 +9,6 @@ class AppState:
     checkpointer = None
 
 
-
-
 state = AppState()
 # A place to store runtime application state that is created after the application starts.
 

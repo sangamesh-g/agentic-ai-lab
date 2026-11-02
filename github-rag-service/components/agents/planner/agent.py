@@ -1,7 +1,9 @@
 import json
-
+import logging
 from pathlib import Path
+
 from langchain_core.messages import AIMessage, HumanMessage, ToolMessage
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from components.agents.base import BaseAgent
 from components.agents.planner.prompts import PROMPT
@@ -14,18 +16,16 @@ from components.tools.filesystem.tool import create_filesystem_tools
 from components.tools.retrieval.chunk import create_chunk_retrieval_tool
 from components.tools.retrieval.symbol import create_symbol_retrieval_tool
 from core.llm import LLMService
-from sqlalchemy.ext.asyncio import AsyncSession
 from domain.parsing.service import CodeParserService
 from domain.tree.service import RepositoryTreeService
-import logging
 
 logger = logging.getLogger(__name__)
 
 MAX_LLM_CALLS = 4
 MAX_TOOL_ITERATIONS = MAX_LLM_CALLS - 1
 
-class PlannerAgent(BaseAgent):
 
+class PlannerAgent(BaseAgent):
     def __init__(
         self,
         db: AsyncSession,
@@ -54,7 +54,6 @@ class PlannerAgent(BaseAgent):
             clone_path=self._clone_path,
         )
 
-
         tools = [
             *self._filesystem_tools,
             # self._chunk_tool,
@@ -62,10 +61,7 @@ class PlannerAgent(BaseAgent):
             self._read_symbols_tool,
         ]
 
-        tool_map = {
-            tool.name: tool
-            for tool in tools
-        }
+        tool_map = {tool.name: tool for tool in tools}
 
         llm = self._llm.client.bind_tools(tools)
 
@@ -95,15 +91,10 @@ class PlannerAgent(BaseAgent):
         )
 
         for attempt in range(MAX_LLM_CALLS):
-
             # Reserve the final attempt for a response without tool bindings.
             # This guarantees a bounded agent loop even when the model keeps
             # requesting the same tool.
-            active_llm = (
-                llm
-                if attempt < MAX_LLM_CALLS - 1
-                else self._llm.client
-            )
+            active_llm = llm if attempt < MAX_LLM_CALLS - 1 else self._llm.client
 
             ai: AIMessage = await active_llm.ainvoke(messages)
 

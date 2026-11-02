@@ -4,27 +4,22 @@ from fastapi import (
     HTTPException,
     status,
 )
-
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from api.deps import get_current_user
-from db.session import get_db
-
-from schemas.auth import UserContext
-
 from core.state import state
-
+from db.session import get_db
 from domain.repositories.service import RepositoryService
-
 from pipelines.coding.pipelines import CodingPipeline
 from pipelines.coding.schemas import (
-    RunCodingRequest,
-    RunCodingResponse,
+    AgentStatusResponse,
     CodeInterruptResponse,
     InterruptType,
-    AgentStatusResponse,
     PipelineStatus,
+    RunCodingRequest,
+    RunCodingResponse,
 )
+from schemas.auth import UserContext
 
 router = APIRouter(
     prefix="/agent",
@@ -42,16 +37,11 @@ def build_pipeline(
     # return state.coding_pipeline
     #
 
-    from components.retrieval.service import RetrievalService
-
-    from components.agents.planner.agent import PlannerAgent
-
     from components.agents.coding.agent import CodingAgent
-
     from components.agents.executor.service import ExecutorService
-
+    from components.agents.planner.agent import PlannerAgent
     from components.github.service import GitExecutionService
-
+    from components.retrieval.service import RetrievalService
     from pipelines.coding.nodes import CodingNodes
 
     retrieval = RetrievalService(
@@ -69,10 +59,7 @@ def build_pipeline(
     )
 
     coding = CodingAgent(
-        db=db,
-        parser=state.code_parser,
-        llm=state.llm,
-        clone_path=clone_path
+        db=db, parser=state.code_parser, llm=state.llm, clone_path=clone_path
     )
 
     executor = ExecutorService(
@@ -91,11 +78,7 @@ def build_pipeline(
         git,
     )
 
-    return CodingPipeline(
-        nodes,
-        state.checkpointer,
-        db
-    )
+    return CodingPipeline(nodes, state.checkpointer, db)
 
 
 async def get_pipeline_by_thread_id(
@@ -120,15 +103,11 @@ async def get_pipeline_by_thread_id(
     response_model=RunCodingResponse,
 )
 async def run_agent(
-
     request: RunCodingRequest,
-
     db: AsyncSession = Depends(get_db),
-
     current_user: UserContext = Depends(
         get_current_user,
     ),
-
 ):
 
     repo = await RepositoryService(
@@ -143,13 +122,9 @@ async def run_agent(
     pipeline = build_pipeline(db, clone_path=repo.clone_path)
 
     return await pipeline.run(
-
         goal=request.goal,
-
         repository_id=request.repository_id,
-
         repo_url=repo.clone_path,
-
     )
 
 
@@ -158,17 +133,12 @@ async def run_agent(
     response_model=RunCodingResponse,
 )
 async def resume_pipeline(
-
     thread_id: str,
-
     response: CodeInterruptResponse,
-
     db: AsyncSession = Depends(get_db),
-
     current_user: UserContext = Depends(
         get_current_user,
     ),
-
 ):
 
     pipeline = get_pipeline_by_thread_id(db)
@@ -178,18 +148,14 @@ async def resume_pipeline(
     )
 
     if status.status != PipelineStatus.WAITING_FOR_INTERRUPT:
-
         raise HTTPException(
             status_code=409,
             detail="Pipeline is not waiting for an interrupt.",
         )
 
     return await pipeline.resume(
-
         thread_id=thread_id,
-
         response=response,
-
     )
 
 
@@ -198,15 +164,11 @@ async def resume_pipeline(
     response_model=AgentStatusResponse,
 )
 async def get_status(
-
     thread_id: str,
-
     db: AsyncSession = Depends(get_db),
-
     current_user: UserContext = Depends(
         get_current_user,
     ),
-
 ):
 
     pipeline = get_pipeline_by_thread_id(db)
@@ -221,15 +183,11 @@ async def get_status(
     response_model=AgentStatusResponse,
 )
 async def cancel(
-
     thread_id: str,
-
     db: AsyncSession = Depends(get_db),
-
     current_user: UserContext = Depends(
         get_current_user,
     ),
-
 ):
 
     pipeline = get_pipeline_by_thread_id(db)
@@ -242,7 +200,6 @@ async def cancel(
         PipelineStatus.COMPLETED,
         PipelineStatus.CANCELLED,
     ):
-
         raise HTTPException(
             status_code=409,
             detail=f"Pipeline already {status.status.value}.",
@@ -286,8 +243,9 @@ async def retry_pipeline(
         ),
     )
 
-from pipelines.coding.schemas import CodingPipelineDetailsResponse
+
 from pipelines.coding.repository import CodingPipelineRepository
+from pipelines.coding.schemas import CodingPipelineDetailsResponse
 
 
 @router.get(
@@ -305,7 +263,6 @@ async def get_coding_pipeline(
     )
 
     if pipeline is None:
-
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
             detail="Coding pipeline not found.",

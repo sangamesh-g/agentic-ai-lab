@@ -1,31 +1,26 @@
-from fastapi import APIRouter
-from fastapi import Depends
-
+from fastapi import APIRouter, Depends
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from api.deps import get_current_user
+from core.state import state
 from db.session import get_db
-
-from schemas.auth import UserContext
-from utils.measure import measure_time
-
-from pipelines.hybrid.pipeline import HybridPipeline
+from domain.repositories.service import RepositoryService
 from pipelines.agentic.pipeline import AgenticPipeline
-
+from pipelines.hybrid.pipeline import HybridPipeline
 from pipelines.schemas import (
-    HybridRAGRequest,
-    HybridRAGResponse,
     AgenticRAGRequest,
     AgenticRAGResponse,
+    HybridRAGRequest,
+    HybridRAGResponse,
 )
-from domain.repositories.service import RepositoryService
-from core.state import state
-
+from schemas.auth import UserContext
+from utils.measure import measure_time
 
 router = APIRouter(
     prefix="/rag",
     tags=["RAG"],
 )
+
 
 @measure_time("Hybrid RAG Pipeline")
 @router.post(
@@ -33,20 +28,14 @@ router = APIRouter(
     response_model=HybridRAGResponse,
 )
 async def hybrid_rag(
-
     request: HybridRAGRequest,
-
     db: AsyncSession = Depends(get_db),
-
     current_user: UserContext = Depends(
         get_current_user,
     ),
-
 ):
     await RepositoryService(
-        db,
-        state.qdrant,
-        state.embedding_model
+        db, state.qdrant, state.embedding_model
     ).validate_repository_access(
         repository_id=request.repository_id,
         user_id=current_user.user_id,
@@ -58,27 +47,17 @@ async def hybrid_rag(
     #
 
     pipeline = HybridPipeline(
-
         db=db,
-
         encoder_model=state.cross_encoder_model,
-
         llm_service=state.llm,
-
         client=state.qdrant,
-
         embedding_model=state.embedding_model,
-
     )
 
     answer = await pipeline.run(
-
         question=request.question,
-
         repository_id=request.repository_id,
-
         top_k=request.top_k,
-
     )
 
     return HybridRAGResponse(
@@ -94,13 +73,11 @@ async def agentic_rag(
     current_user: UserContext = Depends(get_current_user),
 ):
     await RepositoryService(
-            db,
-            state.qdrant,
-            state.embedding_model
-        ).validate_repository_access(
-            repository_id=request.repository_id,
-            user_id=current_user.user_id,
-        )
+        db, state.qdrant, state.embedding_model
+    ).validate_repository_access(
+        repository_id=request.repository_id,
+        user_id=current_user.user_id,
+    )
 
     pipeline = AgenticPipeline(
         db=db,

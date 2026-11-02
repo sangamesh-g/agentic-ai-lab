@@ -1,12 +1,11 @@
-from sqlalchemy import select,func, delete
+from sqlalchemy import delete, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from db.models import Repository
-from db.models import Document
-from domain.embeddings.repository import EmbeddingRepository
 from core.state import state
-class RepositoryRepository:
+from db.models import Document, Repository
 
+
+class RepositoryRepository:
     def __init__(
         self,
         db: AsyncSession,
@@ -43,9 +42,7 @@ class RepositoryRepository:
     ) -> Repository | None:
 
         result = await self.db.execute(
-            select(Repository).where(
-                Repository.id == repository_id
-            )
+            select(Repository).where(Repository.id == repository_id)
         )
 
         return result.scalar_one_or_none()
@@ -77,7 +74,7 @@ class RepositoryRepository:
         )
 
         return list(result.scalars().all())
-    
+
     async def delete(
         self,
         repository: Repository,
@@ -91,7 +88,6 @@ class RepositoryRepository:
             repository.id,
         )
 
-    
     async def exists_for_user(
         self,
         *,
@@ -100,19 +96,15 @@ class RepositoryRepository:
     ):
 
         result = await self.db.execute(
-
             select(Repository)
-
             .where(
                 Repository.id == repository_id,
                 Repository.user_id == user_id,
             )
-
             .limit(1)
-
         )
 
-        return result.scalar_one_or_none() 
+        return result.scalar_one_or_none()
 
     async def delete_documents(
         self,

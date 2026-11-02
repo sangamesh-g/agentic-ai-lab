@@ -1,6 +1,7 @@
 from enum import Enum
 
 from pydantic import BaseModel, Field, model_validator
+
 from domain.parsing.models import SymbolType
 
 
@@ -12,7 +13,6 @@ class SymbolOperation(str, Enum):
 
 
 class SymbolInfo(BaseModel):
-
     qualified_name: str
 
     symbol_type: SymbolType
@@ -60,7 +60,6 @@ class EditSymbolsRequest(BaseModel):
 
 
 class CodeEditResponse(BaseModel):
-
     success: bool
 
     modified_symbols: list[str] = Field(default_factory=list)

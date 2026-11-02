@@ -2,18 +2,15 @@ import logging
 
 import pytest
 
-from core.state import state
-from db.session import get_db
-
-from pipelines.coding.pipelines import CodingPipeline
-from pipelines.coding.nodes import CodingNodes
-
-from components.retrieval.service import RetrievalService
-from components.agents.planner.agent import PlannerAgent
 from components.agents.coding.agent import CodingAgent
 from components.agents.executor.service import ExecutorService
+from components.agents.planner.agent import PlannerAgent
 from components.github.service import GitExecutionService
-
+from components.retrieval.service import RetrievalService
+from core.state import state
+from db.session import get_db
+from pipelines.coding.nodes import CodingNodes
+from pipelines.coding.pipelines import CodingPipeline
 
 logger = logging.getLogger(__name__)
 
@@ -38,7 +35,6 @@ async def test_coding_pipeline():
     logger.info("=" * 100)
 
     async for db in get_db():
-
         # ==============================================================
         # Build pipeline dependencies
         # ==============================================================

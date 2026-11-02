@@ -1,14 +1,16 @@
+import asyncio
+
+from sentence_transformers import SentenceTransformer
+
 from core.llm import LLMService
 from evaluation.evaluators.ragas import RagasEvaluator
 from evaluation.evaluators.retrieval import RetrievalEvaluator
 from evaluation.evaluators.schemas import EvaluationMetrics
 from pipelines.hybrid.schemas import PipelineResult
-from sentence_transformers import SentenceTransformer
-import asyncio
 from utils.measure import measure_time
 
-class EvaluationRunner:
 
+class EvaluationRunner:
     def __init__(
         self,
         llm: LLMService,

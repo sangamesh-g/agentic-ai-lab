@@ -1,30 +1,31 @@
 import logging
-from core.logging import error_summary
-from langchain_openai import ChatOpenAI
-from langchain_google_genai import ChatGoogleGenerativeAI
-from core.state import state
-from core.config import settings
 
+from langchain_google_genai import ChatGoogleGenerativeAI
+from langchain_openai import ChatOpenAI
+
+from core.config import settings
+from core.logging import error_summary
+from core.state import state
 from utils.measure import measure_time
+
 logger = logging.getLogger(__name__)
 
+from collections.abc import AsyncIterator, Sequence
 from typing import TypeVar
-from pydantic import BaseModel
 
-from collections.abc import AsyncIterator
 from langchain_core.messages import (
     AIMessage,
+    BaseMessage,
     HumanMessage,
     SystemMessage,
-    BaseMessage,
 )
-from collections.abc import Sequence
 from langchain_core.tools import BaseTool
+from pydantic import BaseModel
 
 T = TypeVar("T", bound=BaseModel)
 
-class LLMService:
 
+class LLMService:
     def __init__(self):
 
         self.provider = settings.llm_provider
@@ -64,9 +65,7 @@ class LLMService:
     ) -> str | AsyncIterator[str] | T:
 
         if stream and response_model is not None:
-            raise ValueError(
-                "Streaming is not supported with structured output."
-            )
+            raise ValueError("Streaming is not supported with structured output.")
 
         response = await state.cache.get_llm(
             messages,
@@ -74,16 +73,13 @@ class LLMService:
         )
 
         if response:
-
             if response_model is not None:
                 return response_model.model_validate_json(response)
 
             return response
 
         try:
-
             if stream:
-
                 return self._stream(
                     messages=messages,
                     temperature=temperature,
@@ -105,7 +101,6 @@ class LLMService:
             # Structured output
             #
             if response_model is not None:
-
                 await state.cache.set_llm(
                     messages,
                     self.model,
@@ -126,10 +121,8 @@ class LLMService:
             return response.content
 
         except Exception as exc:
-
             logger.exception(
-                "LLM generation failed "
-                "(provider=%s, model=%s, error=%s)",
+                "LLM generation failed (provider=%s, model=%s, error=%s)",
                 self.provider,
                 self.model,
                 error_summary(exc),
@@ -186,7 +179,7 @@ class LLMService:
         timeout: float | None = None,
         response_model: type[T] | None = None,
         **kwargs,
-    )-> AIMessage | T:
+    ) -> AIMessage | T:
 
         llm = self.client.bind(
             temperature=temperature,
@@ -221,7 +214,6 @@ class LLMService:
         )
 
         async for chunk in llm.astream(messages):
-
             if chunk.content:
                 yield str(chunk.content)
 
@@ -238,7 +230,6 @@ class LLMService:
         """
 
         return self.client.bind_tools(tools)
-
 
     @staticmethod
     def extract_text(
@@ -268,7 +259,6 @@ class LLMService:
         parts: list[str] = []
 
         for block in content:
-
             if isinstance(block, str):
                 parts.append(block)
                 continue

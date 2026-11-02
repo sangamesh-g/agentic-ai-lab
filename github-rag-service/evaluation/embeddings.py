@@ -5,7 +5,6 @@ from utils.measure import measure_time
 
 
 class EmbeddingService:
-
     def __init__(
         self,
         embedding_model: SentenceTransformer,

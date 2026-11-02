@@ -1,7 +1,8 @@
 import logging
+import time
 
 import pytest
-import time
+
 from tests.conftest import question_project_roles
 
 logger = logging.getLogger(__name__)

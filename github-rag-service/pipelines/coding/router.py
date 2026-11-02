@@ -2,6 +2,7 @@ from pipelines.coding.state import (
     CodingGraphState,
 )
 
+
 def retrieval_router(
     state: CodingGraphState,
 ) -> str:
@@ -14,6 +15,7 @@ def retrieval_router(
 
     return "retrieval"
 
+
 def planner_router(
     state: CodingGraphState,
 ) -> str:
@@ -22,9 +24,7 @@ def planner_router(
         return "planner"
 
     if state["current_task"] is None:
-        raise RuntimeError(
-            "Planner returned invalid next_task_id."
-        )
+        raise RuntimeError("Planner returned invalid next_task_id.")
 
     planner = state["planner_response"]
 
@@ -53,10 +53,7 @@ def executor_router(
         "execution_result",
     )
 
-    if (
-        result
-        and result.success
-    ):
+    if result and result.success:
         return "git"
 
     return "coding"
@@ -70,4 +67,3 @@ def git_router(
         return "git"
 
     return "planner"
-

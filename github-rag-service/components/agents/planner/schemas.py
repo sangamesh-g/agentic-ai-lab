@@ -6,7 +6,6 @@ from components.context.schemas import RetrievedContext
 
 
 class ImplementationTask(BaseModel):
-
     id: int
 
     title: str
@@ -61,12 +60,11 @@ class TaskExecutionResult(BaseModel):
 
 
 class PlanningIteration(BaseModel):
-
     iteration: int
 
     planner_summary: str
 
-    selected_task_id: int |None
+    selected_task_id: int | None
 
     execution_result: TaskExecutionResult | None = None
 
@@ -76,7 +74,6 @@ class PlanningIteration(BaseModel):
 
 
 class PlannerRequest(BaseModel):
-
     goal: str
 
     context: RetrievedContext
@@ -91,7 +88,6 @@ class PlannerRequest(BaseModel):
 
 
 class PlannerResponse(BaseModel):
-
     summary: str
 
     tasks: list[ImplementationTask]

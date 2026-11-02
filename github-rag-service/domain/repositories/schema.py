@@ -1,6 +1,6 @@
 from datetime import datetime
 
-from pydantic import BaseModel, HttpUrl, ConfigDict
+from pydantic import BaseModel, ConfigDict, HttpUrl
 
 
 class RepositoryCreate(BaseModel):
@@ -15,7 +15,5 @@ class RepositoryResponse(BaseModel):
     created_at: datetime
     updated_at: datetime
     processing_time_seconds: float | None = None
-    
-    model_config = ConfigDict(
-        from_attributes=True
-    )
+
+    model_config = ConfigDict(from_attributes=True)

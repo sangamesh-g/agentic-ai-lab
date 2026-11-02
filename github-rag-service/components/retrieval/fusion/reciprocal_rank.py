@@ -29,20 +29,13 @@ class ReciprocalRankFusion:
         unique: dict[int, SearchResult] = {}
 
         for result in ranking:
-
-            existing = unique.get(
-                result.chunk_id
-            )
+            existing = unique.get(result.chunk_id)
 
             if existing is None:
-
                 unique[result.chunk_id] = result
 
             else:
-
-                existing.scores.merge(
-                    result.scores
-                )
+                existing.scores.merge(result.scores)
 
         return list(unique.values())
 
@@ -77,42 +70,27 @@ class ReciprocalRankFusion:
         results: dict[int, SearchResult] = {}
 
         for ranking in rankings:
-
             #
             # Remove duplicates from THIS retriever only.
             #
-            ranking = self._deduplicate(
-                ranking
-            )
+            ranking = self._deduplicate(ranking)
 
             for rank, result in enumerate(
                 ranking,
                 start=1,
             ):
+                scores[result.chunk_id] += 1.0 / (self.k + rank)
 
-                scores[result.chunk_id] += (
-                    1.0 / (self.k + rank)
-                )
-
-                existing = results.get(
-                    result.chunk_id
-                )
+                existing = results.get(result.chunk_id)
 
                 if existing is None:
-
                     results[result.chunk_id] = result
 
                 else:
-
-                    existing.scores.merge(
-                        result.scores
-                    )
+                    existing.scores.merge(result.scores)
 
         for result in results.values():
-
-            result.scores.rrf = scores[
-                result.chunk_id
-            ]
+            result.scores.rrf = scores[result.chunk_id]
 
         fused = sorted(
             results.values(),
@@ -121,7 +99,6 @@ class ReciprocalRankFusion:
         )
 
         if top_k is not None:
-
             return fused[:top_k]
 
         return fused

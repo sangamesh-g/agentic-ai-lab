@@ -15,7 +15,6 @@ from utils.measure import measure_time
 
 
 class SymbolRetriever(BaseRetriever):
-
     def __init__(
         self,
         session_factory: async_sessionmaker[AsyncSession],
@@ -29,7 +28,6 @@ class SymbolRetriever(BaseRetriever):
     ) -> list[SearchResult]:
 
         async with self._session_factory() as db:
-
             repository = SymbolSearchRepository(db)
 
             terms = extract_search_terms(

@@ -1,12 +1,11 @@
-from sqlalchemy import func, select , and_, or_
+from sqlalchemy import and_, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from db.models import Chunk
-from db.models import Document
 from components.tools.retrieval.schemas import ChunkLookupRequest
+from db.models import Chunk, Document
+
 
 class FullTextSearchRepository:
-
     def __init__(
         self,
         db: AsyncSession,
@@ -39,7 +38,6 @@ class FullTextSearchRepository:
         # It additionally rewards terms appearing close together.
 
         result = await self.db.execute(
-
             select(
                 Chunk.id,
                 Chunk.repository_id,
@@ -52,34 +50,21 @@ class FullTextSearchRepository:
                 Document.file_path,
                 rank,
             )
-
             .join(
                 Document,
                 Document.id == Chunk.document_id,
             )
-
-            .where(
-                Chunk.repository_id == repository_id
-            )
-
-            .where(
-                Chunk.search_vector.op("@@")(
-                    ts_query
-                )
-            )
-
+            .where(Chunk.repository_id == repository_id)
+            .where(Chunk.search_vector.op("@@")(ts_query))
             .order_by(
                 rank.desc(),
             )
-
             .limit(
                 limit,
             )
-
         )
 
         return result.all()
-
 
     async def search_chunks(
         self,
@@ -99,26 +84,17 @@ class FullTextSearchRepository:
             conditions = []
 
             if request.id is not None:
-                conditions.append(
-                    Chunk.id == request.id
-                )
+                conditions.append(Chunk.id == request.id)
 
             if request.qualified_name:
-                conditions.append(
-                    Chunk.qualified_name == request.qualified_name
-                )
+                conditions.append(Chunk.qualified_name == request.qualified_name)
 
             if request.file_path:
-                conditions.append(
-                    Document.file_path == request.file_path
-                )
+                conditions.append(Document.file_path == request.file_path)
 
-            request_condition.append(
-                and_(*conditions)
-            )
+            request_condition.append(and_(*conditions))
 
         result = await self.db.execute(
-
             select(
                 Chunk.id,
                 Chunk.repository_id,
@@ -130,20 +106,16 @@ class FullTextSearchRepository:
                 Chunk.end_line,
                 Document.file_path,
             )
-
             .join(
                 Document,
                 Document.id == Chunk.document_id,
             )
-
             .where(
                 Chunk.repository_id == repository_id,
             )
-
             .where(
                 or_(*request_condition),
             )
-
         )
 
         return result.all()

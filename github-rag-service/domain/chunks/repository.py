@@ -1,15 +1,12 @@
-from sqlalchemy import delete
-from sqlalchemy import select,case,or_
 from collections import defaultdict
 
+from sqlalchemy import case, delete, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from db.models import Chunk,ChunkType
-from db.models import Document
+from db.models import Chunk, ChunkType, Document
 
 
 class ChunkRepository:
-
     def __init__(
         self,
         db: AsyncSession,
@@ -48,11 +45,7 @@ class ChunkRepository:
         document_id: int,
     ):
 
-        await self.db.execute(
-            delete(Chunk).where(
-                Chunk.document_id == document_id
-            )
-        )
+        await self.db.execute(delete(Chunk).where(Chunk.document_id == document_id))
 
         await self.db.flush()
 
@@ -61,11 +54,7 @@ class ChunkRepository:
         chunk_id: int,
     ) -> Chunk | None:
 
-        result = await self.db.execute(
-            select(Chunk).where(
-                Chunk.id == chunk_id
-            )
-        )
+        result = await self.db.execute(select(Chunk).where(Chunk.id == chunk_id))
 
         return result.scalar_one_or_none()
 
@@ -75,7 +64,6 @@ class ChunkRepository:
     ):
 
         result = await self.db.execute(
-
             select(
                 Chunk,
                 Document.file_path,
@@ -84,13 +72,10 @@ class ChunkRepository:
                 Document,
                 Chunk.document_id == Document.id,
             )
-            .where(
-                Chunk.document_id == document_id
-            )
+            .where(Chunk.document_id == document_id)
             .order_by(
                 Chunk.chunk_index,
             )
-
         )
 
         return result.all()
@@ -104,7 +89,6 @@ class ChunkRepository:
             return []
 
         result = await self.db.execute(
-
             select(
                 Chunk,
                 Document.file_path,
@@ -113,16 +97,11 @@ class ChunkRepository:
                 Document,
                 Chunk.document_id == Document.id,
             )
-            .where(
-                Chunk.document_id.in_(
-                    document_ids
-                )
-            )
+            .where(Chunk.document_id.in_(document_ids))
             .order_by(
                 Chunk.document_id,
                 Chunk.chunk_index,
             )
-
         )
 
         return result.all()
@@ -133,7 +112,6 @@ class ChunkRepository:
     ):
 
         result = await self.db.execute(
-
             select(
                 Chunk,
                 Document.file_path,
@@ -142,14 +120,11 @@ class ChunkRepository:
                 Document,
                 Chunk.document_id == Document.id,
             )
-            .where(
-                Chunk.repository_id == repository_id
-            )
+            .where(Chunk.repository_id == repository_id)
             .order_by(
                 Chunk.document_id,
                 Chunk.chunk_index,
             )
-
         )
 
         return result.all()
@@ -160,23 +135,15 @@ class ChunkRepository:
         parent_qualified_name: str | None = None,
     ) -> Chunk | None:
 
-        query = select(Chunk).where(
-            Chunk.symbol_name == symbol_name
-        )
+        query = select(Chunk).where(Chunk.symbol_name == symbol_name)
 
         if parent_qualified_name:
+            query = query.where(Chunk.parent_qualified_name == parent_qualified_name)
 
-            query = query.where(
-                Chunk.parent_qualified_name
-                == parent_qualified_name
-            )
-
-        result = await self.db.execute(
-            query
-        )
+        result = await self.db.execute(query)
 
         return result.scalar_one_or_none()
-    
+
     async def get_chunks_by_ids(
         self,
         chunk_ids: list[int],
@@ -232,18 +199,13 @@ class ChunkRepository:
             select(
                 Chunk.id,
                 Chunk.content,
-            ).where(
-                Chunk.id.in_(chunk_ids)
-            )
+            ).where(Chunk.id.in_(chunk_ids))
         )
 
-        return {
-            chunk_id: content
-            for chunk_id, content in result.all()
-        }
+        return {chunk_id: content for chunk_id, content in result.all()}
 
-# this makes 1 query per class chunk....multiple query for 1 request
-    
+    # this makes 1 query per class chunk....multiple query for 1 request
+
     async def get_classes_methods(
         self,
         document_id: int,
@@ -258,14 +220,7 @@ class ChunkRepository:
             .where(
                 Chunk.document_id == document_id,
                 Chunk.chunk_type == ChunkType.METHOD,
-                or_(
-                    *[
-                        Chunk.qualified_name.like(
-                            f"{name}.%"
-                        )
-                        for name in class_names
-                    ]
-                ),
+                or_(*[Chunk.qualified_name.like(f"{name}.%") for name in class_names]),
             )
             .order_by(
                 Chunk.start_line,
@@ -282,7 +237,6 @@ class ChunkRepository:
         ] = defaultdict(list)
 
         for chunk in result.scalars():
-
             #
             # UserService.login
             # ↓

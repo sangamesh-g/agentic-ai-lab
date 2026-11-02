@@ -1,10 +1,12 @@
-
 # ==================================================================================================================================
 # contextmanagement
 # =================================================================================================================================================
-from pydantic import BaseModel,Field
 from enum import Enum
+
+from pydantic import BaseModel, Field
+
 from components.context.schemas import RetrievedContext
+
 
 class ContextOperation(str, Enum):
     ADD = "add"
@@ -42,7 +44,6 @@ class ContextEdit(BaseModel):
 
 
 class ContextEditRequest(BaseModel):
-
     edits: list[ContextEdit] = Field(
         default_factory=list,
     )

@@ -4,7 +4,7 @@ from opik.integrations.langchain import (
 )
 
 from core.config import settings
-from core.opik import opik
+
 
 def instrument_langgraph(graph):
     """

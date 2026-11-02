@@ -1,26 +1,26 @@
 import json
 import logging
 from itertools import combinations
+from pathlib import Path
 
 import numpy as np
+from sentence_transformers import SentenceTransformer
 
 from core.llm import LLMService
 from evaluation.embeddings import EmbeddingService
-from evaluation.prompt_builder import EvaluationPromptBuilder
 from evaluation.evaluators.schemas import RetrievalMetrics
+from evaluation.prompt_builder import EvaluationPromptBuilder
 from pipelines.hybrid.schemas import PipelineResult
-from sentence_transformers import SentenceTransformer
 from utils.measure import measure_time
-from pathlib import Path
+
 logger = logging.getLogger(__name__)
 
 
 class RetrievalEvaluator:
-
     def __init__(
         self,
         llm: LLMService,
-        embedding_model:SentenceTransformer,
+        embedding_model: SentenceTransformer,
     ):
         self._llm = llm
         self._embedding = EmbeddingService(embedding_model)
@@ -35,13 +35,9 @@ class RetrievalEvaluator:
         pipeline_result: PipelineResult,
     ) -> RetrievalMetrics:
 
-        chunks = [
-            chunk.content
-            for chunk in pipeline_result.context.chunks
-        ]
+        chunks = [chunk.content for chunk in pipeline_result.context.chunks]
 
         if not chunks:
-
             return RetrievalMetrics()
 
         similarities = self._embedding.batch_similarity(
@@ -65,14 +61,14 @@ class RetrievalEvaluator:
             similarities,
         )
 
-        log_entry={
-            "type":"Retrieval",
-            "context_relevance":context_relevance,
-            "ranking_quality":ranking_quality,
-            "redundancy":redundancy,
-            "noise_ratio":noise_ratio
+        log_entry = {
+            "type": "Retrieval",
+            "context_relevance": context_relevance,
+            "ranking_quality": ranking_quality,
+            "redundancy": redundancy,
+            "noise_ratio": noise_ratio,
         }
-        
+
         output_file = Path("logs/metrics.jsonl")
 
         with output_file.open("a", encoding="utf-8") as f:
@@ -84,7 +80,6 @@ class RetrievalEvaluator:
                 default=str,
             )
             f.write("\n")
-
 
         return RetrievalMetrics(
             context_relevance=context_relevance,
@@ -98,14 +93,10 @@ class RetrievalEvaluator:
         similarities: list[float],
     ) -> float:
 
-        weights = [
-            1 / (index + 1)
-            for index in range(len(similarities))
-        ]
+        weights = [1 / (index + 1) for index in range(len(similarities))]
 
         weighted = sum(
-            similarity * weight
-            for similarity, weight in zip(similarities, weights)
+            similarity * weight for similarity, weight in zip(similarities, weights)
         )
 
         return weighted / sum(weights)
@@ -135,10 +126,7 @@ class RetrievalEvaluator:
         threshold: float = 0.35,
     ) -> float:
 
-        noise = sum(
-            similarity < threshold
-            for similarity in similarities
-        )
+        noise = sum(similarity < threshold for similarity in similarities)
 
         return noise / len(similarities)
 
@@ -148,7 +136,6 @@ class RetrievalEvaluator:
     ) -> float:
 
         if len(chunks) <= 1:
-
             return 0.0
 
         embeddings = self._embedding.embed(
@@ -161,7 +148,6 @@ class RetrievalEvaluator:
             range(len(embeddings)),
             2,
         ):
-
             similarities.append(
                 self._embedding.cosine(
                     embeddings[i],
@@ -169,9 +155,6 @@ class RetrievalEvaluator:
                 )
             )
 
-        duplicate_pairs = sum(
-            similarity > 0.90
-            for similarity in similarities
-        )
+        duplicate_pairs = sum(similarity > 0.90 for similarity in similarities)
 
         return duplicate_pairs / len(similarities)

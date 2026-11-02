@@ -1,5 +1,5 @@
+import asyncio
 import logging
-import sys
 from contextlib import asynccontextmanager
 from pathlib import Path
 
@@ -8,8 +8,8 @@ from langgraph.checkpoint.postgres.aio import AsyncPostgresSaver
 
 from core.cache import Cache
 from core.config import settings
-from core.llm import LLMService
 from core.fakellm import FakeLLM
+from core.llm import LLMService
 from core.logging import configure_logging
 from core.models import (
     load_cross_encoder_model,
@@ -20,7 +20,6 @@ from core.state import state
 from core.tracing import create_tracing
 from db.session import engine
 from domain.parsing.service import CodeParserService
-import asyncio
 
 logger = logging.getLogger(__name__)
 
@@ -37,10 +36,8 @@ def is_proactor_event_loop(
     rather than sys.platform.
     """
 
-    return (
-        loop.__class__.__name__
-        == "ProactorEventLoop"
-    )
+    return loop.__class__.__name__ == "ProactorEventLoop"
+
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
@@ -48,22 +45,16 @@ async def lifespan(app: FastAPI):
     try:
         configure_logging()
 
-        logger.info(
-            "Starting up application"
-        )
+        logger.info("Starting up application")
 
         # --------------------------------------------------------------
         # JWT
         # --------------------------------------------------------------
 
         if not settings.jwt_public_key:
-            raise RuntimeError(
-                "JWT_PUBLIC_KEY is not configured"
-            )
+            raise RuntimeError("JWT_PUBLIC_KEY is not configured")
 
-        app.state.public_key = (
-            settings.jwt_public_key
-        )
+        app.state.public_key = settings.jwt_public_key
 
         # --------------------------------------------------------------
         # Cache
@@ -79,9 +70,7 @@ async def lifespan(app: FastAPI):
         # Repository directory
         # --------------------------------------------------------------
 
-        Path(
-            settings.repo_dir
-        ).mkdir(
+        Path(settings.repo_dir).mkdir(
             parents=True,
             exist_ok=True,
         )
@@ -100,21 +89,15 @@ async def lifespan(app: FastAPI):
         # Embedding models
         # --------------------------------------------------------------
 
-        state.embedding_model = (
-            await load_embedding_model()
-        )
+        state.embedding_model = await load_embedding_model()
 
-        state.cross_encoder_model = (
-            await load_cross_encoder_model()
-        )
+        state.cross_encoder_model = await load_cross_encoder_model()
 
         # --------------------------------------------------------------
         # Qdrant
         # --------------------------------------------------------------
 
-        state.qdrant = (
-            create_qdrant_client()
-        )
+        state.qdrant = create_qdrant_client()
 
         # --------------------------------------------------------------
         # Tracing
@@ -135,7 +118,6 @@ async def lifespan(app: FastAPI):
         loop = asyncio.get_running_loop()
 
         if is_proactor_event_loop(loop):
-
             logger.warning(
                 "Windows detected. "
                 "Skipping AsyncPostgresSaver because "
@@ -143,9 +125,7 @@ async def lifespan(app: FastAPI):
                 "with Windows ProactorEventLoop."
             )
 
-
         else:
-
             logger.info(
                 "Initializing PostgreSQL checkpointer: %s",
                 settings.checkpointer_url,
@@ -154,16 +134,11 @@ async def lifespan(app: FastAPI):
             async with AsyncPostgresSaver.from_conn_string(
                 settings.checkpointer_url,
             ) as checkpointer:
-
                 await checkpointer.setup()
 
-                state.checkpointer = (
-                    checkpointer
-                )
+                state.checkpointer = checkpointer
 
-                logger.info(
-                    "PostgreSQL checkpointer initialized."
-                )
+                logger.info("PostgreSQL checkpointer initialized.")
 
                 # ------------------------------------------------------
                 # IMPORTANT
@@ -172,15 +147,11 @@ async def lifespan(app: FastAPI):
                 # context manager owns the checkpointer.
                 # ------------------------------------------------------
 
-                logger.info(
-                    "🚀 Lifespan startup completed"
-                )
+                logger.info("🚀 Lifespan startup completed")
 
                 yield
 
-                logger.info(
-                    "Shutting down application"
-                )
+                logger.info("Shutting down application")
 
                 state.checkpointer = None
 
@@ -192,9 +163,7 @@ async def lifespan(app: FastAPI):
                 if state.qdrant:
                     await state.qdrant.close()
 
-                logger.info(
-                    "Application shutdown"
-                )
+                logger.info("Application shutdown")
 
                 return
 
@@ -202,14 +171,11 @@ async def lifespan(app: FastAPI):
         # Windows / no checkpointer path
         # --------------------------------------------------------------
 
-        logger.info(
-            "🚀 Lifespan startup completed"
-        )
+        logger.info("🚀 Lifespan startup completed")
 
         yield
 
     except Exception as exc:
-
         logger.exception(
             "Application startup failed: %s",
             exc,
@@ -218,7 +184,6 @@ async def lifespan(app: FastAPI):
         raise
 
     finally:
-
         # --------------------------------------------------------------
         # Cleanup
         # --------------------------------------------------------------
@@ -238,6 +203,4 @@ async def lifespan(app: FastAPI):
 
             state.qdrant = None
 
-        logger.info(
-            "Application shutdown"
-        )
+        logger.info("Application shutdown")

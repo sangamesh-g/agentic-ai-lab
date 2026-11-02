@@ -2,7 +2,6 @@ from pydantic import BaseModel
 
 
 class GitExecutionRequest(BaseModel):
-
     repository_url: str
 
     branch: str
@@ -13,7 +12,6 @@ class GitExecutionRequest(BaseModel):
 
 
 class GitExecutionResult(BaseModel):
-
     branch: str
 
     changes_detected: bool

@@ -1,15 +1,14 @@
 from pydantic import BaseModel
+
 from components.context.schemas import (
-    RetrievedContext,    
+    RetrievedContext,
 )
 from components.retrieval.schemas import (
     SearchResult,
 )
 
 
-
 class PipelineResult(BaseModel):
-
     answer: str
 
     context: RetrievedContext

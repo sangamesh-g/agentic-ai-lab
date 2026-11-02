@@ -12,10 +12,7 @@ class Profiler:
         }
 
     def stop(self, name: str):
-        self.timings[name]["elapsed"] = (
-            perf_counter()
-            - self.timings[name]["start"]
-        )
+        self.timings[name]["elapsed"] = perf_counter() - self.timings[name]["start"]
 
     def report(self):
         print("\n========== Pipeline ==========")

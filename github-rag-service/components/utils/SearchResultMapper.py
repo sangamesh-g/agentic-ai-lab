@@ -11,12 +11,7 @@ def to_search_results(
     results: list[SearchResult] = []
 
     for row in rows:
-
-        chunk_id = (
-            row.chunk_id
-            if hasattr(row, "chunk_id")
-            else row.id
-        )
+        chunk_id = row.chunk_id if hasattr(row, "chunk_id") else row.id
 
         results.append(
             SearchResult(

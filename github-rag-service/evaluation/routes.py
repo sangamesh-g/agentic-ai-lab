@@ -1,25 +1,20 @@
-from fastapi import APIRouter, Depends
+import logging
 import time
+
+from fastapi import APIRouter, Depends
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from api.deps import get_current_user
-from db.session import get_db
 from core.state import state
-from schemas.auth import UserContext
+from db.session import get_db
 from domain.repositories.service import RepositoryService
-
 from evaluation.runner import EvaluationRunner
 from evaluation.schemas import (
     EvaluationRequest,
     EvaluationResponse,
 )
-from components.context.schemas import (
-    RetrievedContext,ContextChunk
-)
-
 from pipelines.hybrid.pipeline import HybridPipeline
-from pipelines.hybrid.schemas import PipelineResult
-import logging
+from schemas.auth import UserContext
 
 logger = logging.getLogger(__name__)
 
@@ -43,9 +38,7 @@ async def evaluate(
 ):
 
     await RepositoryService(
-        db,
-        state.qdrant,
-        state.embedding_model
+        db, state.qdrant, state.embedding_model
     ).validate_repository_access(
         repository_id=request.repository_id,
         user_id=current_user.user_id,

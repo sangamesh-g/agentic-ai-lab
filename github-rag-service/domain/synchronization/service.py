@@ -1,33 +1,26 @@
+import time
 from dataclasses import dataclass
 from datetime import datetime
-import time
 
 from db.models import Repository
-
 from domain.documents.service import (
     DocumentService,
 )
-
 from domain.embeddings.service import (
     EmbeddingService,
 )
-
 from domain.github.schemas import (
     GitChangeType,
 )
-
 from domain.github.service import (
     GitService,
 )
-
 from domain.repositories.repository import (
     RepositoryRepository,
 )
-
 from domain.repositories.statistics import (
     RepositoryStatisticsService,
 )
-
 from domain.tree.service import (
     RepositoryTreeService,
 )
@@ -35,7 +28,6 @@ from domain.tree.service import (
 
 @dataclass
 class SyncState:
-
     deleted_document_ids: list[int]
 
     new_files: list[dict]
@@ -48,11 +40,12 @@ class SyncState:
 
     symbols: int = 0
 
-from sqlalchemy.ext.asyncio import AsyncSession
+
 from qdrant_client import QdrantClient
+from sqlalchemy.ext.asyncio import AsyncSession
+
 
 class SynchronizationService:
-
     def __init__(
         self,
         db: AsyncSession,
@@ -60,30 +53,17 @@ class SynchronizationService:
         embedding_model,
     ):
 
-        self.repository_repository = (
-            RepositoryRepository(db)
-        )
+        self.repository_repository = RepositoryRepository(db)
 
-        self.document_service = (
-            DocumentService(db)
-        )
+        self.document_service = DocumentService(db)
 
-        self.embedding_service = (
-            EmbeddingService(db, qdrant, embedding_model)
-        )
+        self.embedding_service = EmbeddingService(db, qdrant, embedding_model)
 
-        self.git_service = (
-            GitService()
-        )
+        self.git_service = GitService()
 
-        self.statistics = (
-            RepositoryStatisticsService(db)
-        )
+        self.statistics = RepositoryStatisticsService(db)
 
-        self.tree_service = (
-            RepositoryTreeService(db)
-        )
-
+        self.tree_service = RepositoryTreeService(db)
 
     async def synchronize(
         self,
@@ -94,18 +74,14 @@ class SynchronizationService:
 
         git = self.git_service
 
-        git.open(
-            repository.clone_path
-        )
+        git.open(repository.clone_path)
 
         if not git.has_new_commit(
             repository.latest_commit_sha,
         ):
-
             return {
                 "updated": False,
-                "message":
-                    "Repository already up to date.",
+                "message": "Repository already up to date.",
             }
 
         start = time.perf_counter()
@@ -113,7 +89,6 @@ class SynchronizationService:
         old_commit = repository.latest_commit_sha
 
         try:
-
             git.pull()
 
             new_commit = git.commit_sha
@@ -136,33 +111,19 @@ class SynchronizationService:
             #
 
             for change in changes:
-
                 # Existing document
                 if change.old_path:
-
-                    document = await (
-                        self.document_service
-                        .get_document(
-                            repository.id,
-                            change.old_path,
-                        )
+                    document = await self.document_service.get_document(
+                        repository.id,
+                        change.old_path,
                     )
 
                     if document:
-                        state.deleted_document_ids.append(
-                            document.id
-                        )
+                        state.deleted_document_ids.append(document.id)
 
                 # Files that must be indexed
-                if (
-                    change.change_type
-                    != GitChangeType.DELETED
-                ):
-                    state.new_files.append(
-                        git.source_file(
-                            change.new_path
-                        )
-                    )
+                if change.change_type != GitChangeType.DELETED:
+                    state.new_files.append(git.source_file(change.new_path))
 
             #
             # -------------------------
@@ -170,11 +131,10 @@ class SynchronizationService:
             # -------------------------
             #
 
-            await self.embedding_service\
-                .delete_document_embeddings(
-                    repository.id,
-                    state.deleted_document_ids,
-                )
+            await self.embedding_service.delete_document_embeddings(
+                repository.id,
+                state.deleted_document_ids,
+            )
 
             #
             # -------------------------
@@ -182,24 +142,13 @@ class SynchronizationService:
             # -------------------------
             #
 
-            for document_id in (
-                state.deleted_document_ids
-            ):
-
-                document = await (
-                    self.document_service
-                    .document_repository
-                    .get_by_id(
-                        document_id
-                    )
+            for document_id in state.deleted_document_ids:
+                document = await self.document_service.document_repository.get_by_id(
+                    document_id
                 )
 
                 if document:
-
-                    await self.document_service\
-                        .delete_document(
-                            document
-                        )
+                    await self.document_service.delete_document(document)
 
             #
             # -------------------------
@@ -208,28 +157,18 @@ class SynchronizationService:
             #
 
             for file in state.new_files:
-
-                result = await (
-                    self.document_service
-                    .index_file(
-                        repository.id,
-                        file,
-                    )
+                result = await self.document_service.index_file(
+                    repository.id,
+                    file,
                 )
 
-                state.new_document_ids.append(
-                    result["document"].id
-                )
+                state.new_document_ids.append(result["document"].id)
 
                 state.documents += 1
 
-                state.chunks += (
-                    result["chunks"]
-                )
+                state.chunks += result["chunks"]
 
-                state.symbols += (
-                    result["symbols"]
-                )
+                state.symbols += result["symbols"]
 
             #
             # -------------------------
@@ -237,34 +176,23 @@ class SynchronizationService:
             # -------------------------
             #
 
-            embedding_count = await (
-                self.embedding_service
-                .generate_document_embeddings(
-                    repository.id,
-                    state.new_document_ids,
-                )
+            embedding_count = await self.embedding_service.generate_document_embeddings(
+                repository.id,
+                state.new_document_ids,
             )
 
-            repository.latest_commit_sha = (
-                new_commit
-            )
+            repository.latest_commit_sha = new_commit
 
-            repository.indexed_at = (
-                datetime.now()
-            )
+            repository.indexed_at = datetime.now()
 
             repository.processing_time_seconds = round(
                 time.perf_counter() - start,
                 2,
             )
 
-            await self.statistics.refresh(
-                repository.id
-            )
+            await self.statistics.refresh(repository.id)
 
-            await self.repository_repository.save(
-                repository
-            )
+            await self.repository_repository.save(repository)
 
             #
             # -------------------------
@@ -280,28 +208,15 @@ class SynchronizationService:
             await db.commit()
 
             return {
-
                 "updated": True,
-
-                "documents":
-                    state.documents,
-
-                "chunks":
-                    state.chunks,
-
-                "symbols":
-                    state.symbols,
-
-                "embeddings":
-                    embedding_count,
-
-                "latest_commit":
-                    new_commit,
-
+                "documents": state.documents,
+                "chunks": state.chunks,
+                "symbols": state.symbols,
+                "embeddings": embedding_count,
+                "latest_commit": new_commit,
             }
 
         except Exception:
-
             await db.rollback()
 
             raise

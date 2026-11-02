@@ -1,13 +1,9 @@
-from typing import Literal
-
 from pydantic import BaseModel, Field
 
-from components.retrieval.schemas import RetrievalResponse
-from  components.retrieval.schemas import RetrievedContext
+from components.retrieval.schemas import RetrievedContext
 
 
 class RetrievalAgentState(BaseModel):
-
     question: str
 
     repository_id: int
@@ -24,7 +20,6 @@ class RetrievalAgentState(BaseModel):
 
 
 class RetrievalAgentResponse(BaseModel):
-
     answer: str
 
     context: RetrievedContext

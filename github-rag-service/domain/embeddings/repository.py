@@ -1,11 +1,12 @@
 from qdrant_client import QdrantClient
-
 from qdrant_client.models import (
     Distance,
-    VectorParams,
-    PointStruct,
+    FieldCondition,
+    Filter,
+    MatchAny,
     PointIdsList,
-    Filter, FieldCondition, MatchAny
+    PointStruct,
+    VectorParams,
 )
 
 from domain.embeddings.collection import (
@@ -14,7 +15,6 @@ from domain.embeddings.collection import (
 
 
 class EmbeddingRepository:
-
     def __init__(
         self,
         client: QdrantClient,
@@ -26,16 +26,11 @@ class EmbeddingRepository:
         repository_id: int,
     ) -> bool:
 
-        name = get_collection_name(
-            repository_id
-        )
+        name = get_collection_name(repository_id)
 
         collections = await self.client.get_collections()
 
-        return any(
-            collection.name == name
-            for collection in collections.collections
-        )
+        return any(collection.name == name for collection in collections.collections)
 
     async def create_collection(
         self,
@@ -43,15 +38,11 @@ class EmbeddingRepository:
         vector_size: int,
     ):
 
-        if await self.collection_exists(
-            repository_id
-        ):
+        if await self.collection_exists(repository_id):
             return
 
         await self.client.create_collection(
-            collection_name=get_collection_name(
-                repository_id
-            ),
+            collection_name=get_collection_name(repository_id),
             vectors_config=VectorParams(
                 size=vector_size,
                 distance=Distance.COSINE,
@@ -63,15 +54,11 @@ class EmbeddingRepository:
         repository_id: int,
     ):
 
-        if not await self.collection_exists(
-            repository_id
-        ):
+        if not await self.collection_exists(repository_id):
             return
 
         await self.client.delete_collection(
-            collection_name=get_collection_name(
-                repository_id
-            )
+            collection_name=get_collection_name(repository_id)
         )
 
     async def upsert_points(
@@ -127,7 +114,6 @@ class EmbeddingRepository:
         query_filter = None
 
         if document_ids:
-
             query_filter = Filter(
                 must=[
                     FieldCondition(
@@ -156,9 +142,7 @@ class EmbeddingRepository:
                 "score": point.score,
                 "file_path": payload["file_path"],
                 "chunk_type": payload["chunk_type"],
-                "qualified_name": payload.get(
-                    "qualified_name"
-                ),
+                "qualified_name": payload.get("qualified_name"),
                 "start_line": payload["start_line"],
                 "end_line": payload["end_line"],
             }
@@ -176,6 +160,6 @@ class EmbeddingRepository:
 
         await self.client.delete(
             collection_name=get_collection_name(repository_id),
-            points_selector=Filter(),   # delete all points
+            points_selector=Filter(),  # delete all points
             wait=True,
         )

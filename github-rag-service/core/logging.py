@@ -1,14 +1,14 @@
-from core.config import settings
 import logging
+
 
 class ColoredFormatter(logging.Formatter):
     RESET = "\033[0m"
 
     COLORS = {
-        logging.DEBUG: "\033[36m",     # Cyan
-        logging.INFO: "\033[94m",      # Bright Blue
-        logging.WARNING: "\033[93m",   # Yellow
-        logging.ERROR: "\033[91m",     # Bright Red
+        logging.DEBUG: "\033[36m",  # Cyan
+        logging.INFO: "\033[94m",  # Bright Blue
+        logging.WARNING: "\033[93m",  # Yellow
+        logging.ERROR: "\033[91m",  # Bright Red
         logging.CRITICAL: "\033[95m",  # Magenta
     }
 
@@ -19,9 +19,7 @@ class ColoredFormatter(logging.Formatter):
         original_levelname = record.levelname
 
         # Color only the level name
-        record.levelname = (
-            f"{color}{original_levelname:<8}{self.RESET}"
-        )
+        record.levelname = f"{color}{original_levelname:<8}{self.RESET}"
 
         message = super().format(record)
 
@@ -57,14 +55,16 @@ def configure_logging() -> None:
     logging.getLogger("transformers").setLevel(logging.WARNING)
     logging.getLogger("urllib3").setLevel(logging.WARNING)
     logging.getLogger("qdrant_client").setLevel(logging.WARNING)
+
+
 # this file should be imported orelse logging works with defalt config
-'''
+"""
 DEBUG
 INFO
 WARNING
 ERROR
 CRITICAL
-'''
+"""
 # we can also add multiple console handlers or file handlers if needed
 # logger.addHandler(console1)
 # logger.addHandler(console2)
@@ -74,6 +74,7 @@ CRITICAL
 from http import HTTPStatus
 
 from openai import APIError
+
 
 def error_summary(
     error: Exception,
@@ -90,7 +91,6 @@ def error_summary(
     """
 
     if isinstance(error, APIError):
-
         status_code = getattr(
             error,
             "status_code",
@@ -98,23 +98,12 @@ def error_summary(
         )
 
         if status_code is not None:
-
             try:
+                status = HTTPStatus(status_code)
 
-                status = HTTPStatus(
-                    status_code
-                )
-
-                return (
-                    f"{status.phrase} "
-                    f"({status_code})"
-                )
+                return f"{status.phrase} ({status_code})"
 
             except ValueError:
-
-                return (
-                    f"HTTP Error "
-                    f"({status_code})"
-                )
+                return f"HTTP Error ({status_code})"
 
     return type(error).__name__

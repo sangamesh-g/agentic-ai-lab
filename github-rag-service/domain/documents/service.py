@@ -1,40 +1,30 @@
-from db.models import Document
+from sqlalchemy.ext.asyncio import AsyncSession
 
+from db.models import Document
 from domain.documents.repository import (
     DocumentRepository,
 )
-
 from domain.documents.utils import (
     detect_language,
 )
-
+from domain.github.constants import (
+    SUPPORTED_SOURCE_EXTENSIONS,
+)
+from domain.github.service import GitService
 from domain.indexing.service import (
     IndexingService,
 )
 
-from domain.github.service import GitService
-
-from domain.github.constants import (
-    SUPPORTED_SOURCE_EXTENSIONS,
-)
-
-from sqlalchemy.ext.asyncio import AsyncSession
-
 
 class DocumentService:
-
     def __init__(
         self,
         db: AsyncSession,
     ):
 
-        self.document_repository = (
-            DocumentRepository(db)
-        )
+        self.document_repository = DocumentRepository(db)
 
-        self.indexing_service = (
-            IndexingService(db)
-        )
+        self.indexing_service = IndexingService(db)
 
     async def create_document(
         self,
@@ -43,23 +33,16 @@ class DocumentService:
     ) -> Document:
 
         document = Document(
-
             repository_id=repository_id,
-
             file_path=file["relative_path"],
-
             language=detect_language(
                 file["relative_path"],
             ),
-
             blob_sha=file["blob_sha"],
-
             size_bytes=file["size_bytes"],
         )
 
-        return await self.document_repository.create(
-            document
-        )
+        return await self.document_repository.create(document)
 
     async def get_document(
         self,
@@ -67,11 +50,9 @@ class DocumentService:
         file_path: str,
     ):
 
-        return await (
-            self.document_repository.get_by_path(
-                repository_id,
-                file_path,
-            )
+        return await self.document_repository.get_by_path(
+            repository_id,
+            file_path,
         )
 
     async def delete_document(
@@ -79,9 +60,7 @@ class DocumentService:
         document: Document,
     ):
 
-        await self.document_repository.delete_document(
-            document
-        )
+        await self.document_repository.delete_document(document)
 
     async def index_file(
         self,
@@ -94,12 +73,10 @@ class DocumentService:
             file,
         )
 
-        indexing_result = await (
-            self.indexing_service.index_document(
-                repository_id=repository_id,
-                document=document,
-                content=file["content"],
-            )
+        indexing_result = await self.indexing_service.index_document(
+            repository_id=repository_id,
+            document=document,
+            content=file["content"],
         )
 
         return {
@@ -119,15 +96,12 @@ class DocumentService:
         for file in git_service.iter_source_files(
             SUPPORTED_SOURCE_EXTENSIONS,
         ):
-
             result = await self.index_file(
                 repository_id,
                 file,
             )
 
-            document_ids.append(
-                result["document"].id
-            )
+            document_ids.append(result["document"].id)
 
         return {
             "document_ids": document_ids,

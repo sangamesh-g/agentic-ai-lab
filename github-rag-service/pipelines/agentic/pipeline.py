@@ -9,7 +9,6 @@ from pipelines.agentic.schemas import PipelineResult
 
 
 class AgenticPipeline:
-
     def __init__(
         self,
         *,

@@ -1,9 +1,9 @@
+from qdrant_client import QdrantClient
+from sentence_transformers import SentenceTransformer
 from sqlalchemy.ext.asyncio import (
     AsyncSession,
     async_sessionmaker,
 )
-from qdrant_client import QdrantClient
-from sentence_transformers import SentenceTransformer
 
 from components.retrieval.retrievers.base import BaseRetriever
 from components.retrieval.schemas import (
@@ -17,7 +17,6 @@ from utils.measure import measure_time
 
 
 class DenseRetriever(BaseRetriever):
-
     def __init__(
         self,
         session_factory: async_sessionmaker[AsyncSession],
@@ -35,7 +34,6 @@ class DenseRetriever(BaseRetriever):
     ) -> list[SearchResult]:
 
         async with self._session_factory() as db:
-
             embedding_service = EmbeddingService(
                 db=db,
                 client=self._client,
@@ -60,7 +58,6 @@ class DenseRetriever(BaseRetriever):
             results: list[SearchResult] = []
 
             for hit in hits:
-
                 content = contents.get(hit["chunk_id"])
 
                 if content is None:

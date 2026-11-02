@@ -1,4 +1,3 @@
-import json
 import logging
 
 import pytest
@@ -23,7 +22,6 @@ async def test_retrieval_agent_run():
     logger.info("=" * 100)
 
     async for db in get_db():
-
         retrieval_service = RetrievalService(
             db=db,
             embedding_model=state.embedding_model,
@@ -50,9 +48,7 @@ async def test_retrieval_agent_run():
         logger.info("Final Response")
         logger.info("=" * 100)
 
-        logger.info(
-            response.answer
-        )
+        logger.info(response.answer)
         logger.info("=" * 100)
         logger.info(f"Iteration: {response.iteration}")
 

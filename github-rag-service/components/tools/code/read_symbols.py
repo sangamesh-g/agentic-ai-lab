@@ -1,12 +1,13 @@
-from pathlib import Path
 import logging
+from pathlib import Path
+
 from langchain_core.tools import tool
 
-from domain.parsing.service import CodeParserService
 from components.tools.code.schemas import (
     ReadSymbolsRequest,
     SymbolInfo,
 )
+from domain.parsing.service import CodeParserService
 
 logger = logging.getLogger(__name__)
 
@@ -51,7 +52,9 @@ def create_read_symbols_tool(
                 extension=request.extension,
             )
         except Exception as e:
-            logger.error(f"Error reading symbols from {request.path}: {e}", exc_info=True)
+            logger.error(
+                f"Error reading symbols from {request.path}: {e}", exc_info=True
+            )
             return []
 
     return read_symbols

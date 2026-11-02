@@ -21,14 +21,10 @@ def generate_tree(clone_path: str) -> str:
     path = Path(clone_path).resolve()
 
     if not path.exists():
-        raise FileNotFoundError(
-            f"Repository clone path does not exist: {path}"
-        )
+        raise FileNotFoundError(f"Repository clone path does not exist: {path}")
 
     if not path.is_dir():
-        raise NotADirectoryError(
-            f"Repository clone path is not a directory: {path}"
-        )
+        raise NotADirectoryError(f"Repository clone path is not a directory: {path}")
 
     command = build_tree_command()
 
@@ -52,7 +48,9 @@ def generate_tree(clone_path: str) -> str:
         stderr = exc.stderr.strip()
 
         raise RuntimeError(
-            f"Failed to generate repository tree: {stderr}" if stderr else "Failed to generate repository tree"
+            f"Failed to generate repository tree: {stderr}"
+            if stderr
+            else "Failed to generate repository tree"
         ) from exc
 
     return result.stdout.strip()

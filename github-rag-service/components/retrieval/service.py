@@ -5,7 +5,6 @@ from sentence_transformers import (
 )
 from sqlalchemy.ext.asyncio import (
     AsyncSession,
-    async_sessionmaker,
 )
 
 from components.context.builder import ContextBuilder
@@ -21,11 +20,11 @@ from components.retrieval.schemas import (
     RetrievalResponse,
 )
 from core.state import state
-from utils.measure import measure_time
 from db.session import get_session_factory
+from utils.measure import measure_time
+
 
 class RetrievalService:
-
     def __init__(
         self,
         db: AsyncSession,
