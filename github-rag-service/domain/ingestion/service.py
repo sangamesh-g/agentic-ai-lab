@@ -151,11 +151,8 @@ class IngestionService:
                 repository.clone_path,
             )
 
-        except Exception as exc:
-            logger.error(
-                "Error deleting clone: %s",
-                exc,
-            )
+        except Exception:
+            logger.exception("Error deleting clone")
 
         await self.repository_repository.delete(
             repository,

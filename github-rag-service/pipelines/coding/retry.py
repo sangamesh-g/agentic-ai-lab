@@ -86,10 +86,7 @@ def is_retryable(
     # DBAPI may wrap disconnects.
     #
     if isinstance(exc, DBAPIError):
-        if exc.connection_invalidated:
-            return True
-
-        return False
+        return bool(exc.connection_invalidated)
 
     #
     # Redis
@@ -138,13 +135,4 @@ def is_retryable(
     #
     # OS network errors
     #
-    if isinstance(
-        exc,
-        ConnectionError,
-    ):
-        return True
-
-    #
-    # Everything else
-    #
-    return False
+    return isinstance(exc, ConnectionError)

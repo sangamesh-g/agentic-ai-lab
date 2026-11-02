@@ -1,3 +1,1 @@
-from .repository_tasks import (
-    ingest_repository_task,
-)
+from .repository_tasks import ingest_repository_task as ingest_repository_task

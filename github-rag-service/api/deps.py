@@ -1,3 +1,5 @@
+# ruff: noqa: B008
+
 from fastapi import Depends, HTTPException, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 
@@ -23,7 +25,7 @@ def get_current_user(
             algorithm=settings.jwt_algorithm,
         )
 
-    except Exception:
+    except (KeyError, ValueError):
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Invalid token",

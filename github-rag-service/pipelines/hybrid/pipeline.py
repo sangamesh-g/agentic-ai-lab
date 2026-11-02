@@ -1,3 +1,4 @@
+import asyncio
 import json
 import logging
 import time
@@ -14,6 +15,12 @@ from core.llm import LLMService
 from pipelines.hybrid.schemas import PipelineResult
 
 logger = logging.getLogger(__name__)
+
+
+def _append_jsonl(path: Path, record: dict) -> None:
+    with path.open("a", encoding="utf-8") as file:
+        json.dump(record, file, indent=2, ensure_ascii=False, default=str)
+        file.write("\n")
 
 
 class HybridPipeline:
@@ -86,15 +93,7 @@ class HybridPipeline:
 
         output_file = Path("logs/hybrid.jsonl")
 
-        with output_file.open("a", encoding="utf-8") as f:
-            json.dump(
-                log_entry,
-                f,
-                indent=2,
-                ensure_ascii=False,
-                default=str,
-            )
-            f.write("\n")
+        await asyncio.to_thread(_append_jsonl, output_file, log_entry)
 
         return PipelineResult(
             answer=response,

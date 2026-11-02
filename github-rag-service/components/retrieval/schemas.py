@@ -88,7 +88,6 @@ class RetrievalRequest(BaseModel):
 
 
 from components.context.schemas import RetrievedContext
-from components.retrieval.schemas import SearchResult
 
 
 class RetrievalResponse(BaseModel):

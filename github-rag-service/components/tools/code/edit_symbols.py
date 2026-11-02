@@ -80,9 +80,7 @@ def create_edit_symbols_tool(
             )
 
         except Exception as exc:
-            logger.error(
-                f"Error editing symbols for {request.path}: {exc}", exc_info=True
-            )
+            logger.exception("Error editing symbols for %s", request.path)
             return CodeEditResponse(
                 success=False,
                 errors=[str(exc)],

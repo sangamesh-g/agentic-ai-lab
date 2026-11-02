@@ -4,7 +4,6 @@ from langchain_google_genai import ChatGoogleGenerativeAI
 from langchain_openai import ChatOpenAI
 
 from core.config import settings
-from core.logging import error_summary
 from core.state import state
 from utils.measure import measure_time
 
@@ -120,12 +119,11 @@ class LLMService:
 
             return response.content
 
-        except Exception as exc:
+        except Exception:
             logger.exception(
-                "LLM generation failed (provider=%s, model=%s, error=%s)",
+                "LLM generation failed (provider=%s, model=%s)",
                 self.provider,
                 self.model,
-                error_summary(exc),
             )
 
             raise

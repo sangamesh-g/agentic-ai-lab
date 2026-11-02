@@ -73,7 +73,7 @@ class GitService:
         # Repository is corrupted
         #
 
-        except Exception as exc:
+        except Exception as exc:  # noqa: BLE001
             print(
                 "[Git] Broken repository detected:",
                 exc,
@@ -86,8 +86,8 @@ class GitService:
         try:
             self.close()
 
-        except Exception:
-            pass
+        except Exception as exc:  # noqa: BLE001
+            print("[Git] Failed to release repository resources:", exc)
 
         gc.collect()
 

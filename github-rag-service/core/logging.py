@@ -1,10 +1,11 @@
 import logging
+from typing import ClassVar
 
 
 class ColoredFormatter(logging.Formatter):
     RESET = "\033[0m"
 
-    COLORS = {
+    COLORS: ClassVar[dict[int, str]] = {
         logging.DEBUG: "\033[36m",  # Cyan
         logging.INFO: "\033[94m",  # Bright Blue
         logging.WARNING: "\033[93m",  # Yellow

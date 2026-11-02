@@ -51,10 +51,8 @@ def create_read_symbols_tool(
                 qualified_names=request.qualified_names,
                 extension=request.extension,
             )
-        except Exception as e:
-            logger.error(
-                f"Error reading symbols from {request.path}: {e}", exc_info=True
-            )
+        except Exception:
+            logger.exception("Error reading symbols from %s", request.path)
             return []
 
     return read_symbols

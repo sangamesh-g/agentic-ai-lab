@@ -70,11 +70,9 @@ def create_filesystem_tools(
                 return f"Error: '{request.path}' is not valid {encoding} text."
 
         except Exception as e:
-            logger.error(
-                "Error reading file %s: %s",
+            logger.exception(
+                "Error reading file %s",
                 request.path,
-                e,
-                exc_info=True,
             )
 
             return str(e)
@@ -100,7 +98,7 @@ def create_filesystem_tools(
 
             return FileResponse(success=True, message="File created.")
         except Exception as e:
-            logger.error(f"Error creating file {request.path}: {e}", exc_info=True)
+            logger.exception("Error creating file %s", request.path)
             return FileResponse(
                 success=False,
                 message=str(e),
@@ -126,7 +124,7 @@ def create_filesystem_tools(
 
             return FileResponse(success=True, message="File deleted.")
         except Exception as e:
-            logger.error(f"Error deleting file {request.path}: {e}", exc_info=True)
+            logger.exception("Error deleting file %s", request.path)
             return FileResponse(
                 success=False,
                 message=str(e),
@@ -167,9 +165,10 @@ def create_filesystem_tools(
 
             return FileResponse(success=True, message="File renamed.")
         except Exception as e:
-            logger.error(
-                f"Error renaming file from {request.old_path} to {request.new_path}: {e}",
-                exc_info=True,
+            logger.exception(
+                "Error renaming file from %s to %s",
+                request.old_path,
+                request.new_path,
             )
             return FileResponse(
                 success=False,

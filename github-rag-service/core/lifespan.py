@@ -175,11 +175,8 @@ async def lifespan(app: FastAPI):
 
         yield
 
-    except Exception as exc:
-        logger.exception(
-            "Application startup failed: %s",
-            exc,
-        )
+    except Exception:
+        logger.exception("Application startup failed")
 
         raise
 

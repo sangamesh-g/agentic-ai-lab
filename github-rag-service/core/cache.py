@@ -19,6 +19,12 @@ T = TypeVar("T", bound=BaseModel)
 from langchain_core.messages import BaseMessage
 
 
+def _append_jsonl(path: Path, record: dict[str, Any]) -> None:
+    with path.open("a", encoding="utf-8") as file:
+        file.write(json.dumps(record, ensure_ascii=False))
+        file.write("\n")
+
+
 class CacheKeys:
     @staticmethod
     def hash(value: str) -> str:
@@ -561,18 +567,7 @@ class Cache:
         )
 
         async with self._file_lock:
-            with path.open(
-                "a",
-                encoding="utf-8",
-            ) as f:
-                f.write(
-                    json.dumps(
-                        record,
-                        ensure_ascii=False,
-                    )
-                )
-
-                f.write("\n")
+            await asyncio.to_thread(_append_jsonl, path, record)
 
     # reads llm response and set in cache as fake llm response
     async def load_fake_llm_responses(self) -> None:
@@ -589,27 +584,24 @@ class Cache:
 
         loaded = 0
 
-        with path.open(
-            "r",
-            encoding="utf-8",
-        ) as f:
-            for line in f:
-                line = line.strip()
+        contents = await asyncio.to_thread(path.read_text, encoding="utf-8")
+        for line in contents.splitlines():
+            line = line.strip()
 
-                if not line:
-                    continue
+            if not line:
+                continue
 
-                record = json.loads(line)
+            record = json.loads(line)
 
-                fake_key = f"{CacheNamespace.FAKE_LLM.value}:{record['key']}"
+            fake_key = f"{CacheNamespace.FAKE_LLM.value}:{record['key']}"
 
-                await self.set(
-                    fake_key,
-                    record["response"],
-                    ttl=settings.cache_fake_llm_ttl,
-                )
+            await self.set(
+                fake_key,
+                record["response"],
+                ttl=settings.cache_fake_llm_ttl,
+            )
 
-                loaded += 1
+            loaded += 1
 
         logger.info(
             "Loaded %d fake LLM responses.",
