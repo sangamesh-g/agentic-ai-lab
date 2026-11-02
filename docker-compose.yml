@@ -1,18 +1,47 @@
 
 services:
-  api:
+
+  auth-service:
+      build:
+        context: ./auth_service
+        dockerfile: dockerfile
+
+      container_name: auth-service
+
+      env_file:
+        - ./auth_service/.env
+
+      environment:
+        DB_NAME: ${AUTH_DB_NAME:-auth_db}
+        DB_USER: ${POSTGRES_USER:-postgres}
+        DB_PASSWORD: ${POSTGRES_PASSWORD:-postgres}
+        DB_HOST: postgres
+        DB_PORT: "5432"
+
+      ports:
+        - "8000:8000"
+
+      depends_on:
+        postgres:
+          condition: service_healthy
+
+      restart: unless-stopped
+
+      
+  github-rag-api:
+    image: ${IMAGE_NAME:-github-agent:local}
     build:
-      context: .
+      context: ./github-rag-service
       dockerfile: dockerfile
 
     container_name: github-rag-api
 
     env_file:
-      - .env
+      - ./github-rag-service/.env
 
     environment:
-      DATABASE_URL: "postgresql+asyncpg://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}@postgres:5432/${POSTGRES_DB:-github_rag_service}"
-      CHECKPOINTER_URL: "postgresql://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}@postgres:5432/${POSTGRES_DB:-github_rag_service}"
+      DATABASE_URL: "postgresql+asyncpg://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:-postgres}@postgres:5432/${RAG_DB_NAME:-github_rag_service}"
+      CHECKPOINTER_URL: "postgresql://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:-postgres}@postgres:5432/${RAG_DB_NAME:-github_rag_service}"
 
       REDIS_HOST: redis
       REDIS_PORT: "6379"
@@ -26,7 +55,7 @@ services:
       HF_HOME: /app/data/huggingface
 
     ports:
-      - "8000:8000"
+      - "8010:8010"
 
     volumes:
       - repository_data:/app/storage/repositories
@@ -55,17 +84,17 @@ services:
 
   worker:
     build:
-      context: .
+      context: ./github-rag-service
       dockerfile: dockerfile
 
     container_name: github-rag-worker
 
     env_file:
-      - .env
+      - ./github-rag-service/.env
 
     environment:
-      DATABASE_URL: "postgresql+asyncpg://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}@postgres:5432/${POSTGRES_DB:-github_rag_service}"
-      CHECKPOINTER_URL: "postgresql://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}@postgres:5432/${POSTGRES_DB:-github_rag_service}"
+      DATABASE_URL: "postgresql+asyncpg://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:-postgres}@postgres:5432/${RAG_DB_NAME:-github_rag_service}"
+      CHECKPOINTER_URL: "postgresql://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:-postgres}@postgres:5432/${RAG_DB_NAME:-github_rag_service}"
 
       REDIS_HOST: redis
       REDIS_PORT: "6379"
@@ -106,9 +135,10 @@ services:
     container_name: github-rag-postgres
 
     environment:
-      POSTGRES_DB: ${POSTGRES_DB:-github_rag_service}
+      POSTGRES_DB: ${RAG_DB_NAME:-github_rag_service}
       POSTGRES_USER: ${POSTGRES_USER:-postgres}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-postgres}
+      AUTH_DB_NAME: ${AUTH_DB_NAME:-auth_db}
 
     ports:
       - "127.0.0.1:5432:5432"
