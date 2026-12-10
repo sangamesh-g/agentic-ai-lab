@@ -1,54 +1,75 @@
 import logging
-
-from langchain_google_genai import ChatGoogleGenerativeAI
-from langchain_openai import ChatOpenAI
-
-from core.config import settings
-from core.state import state
-from utils.measure import measure_time
-
-logger = logging.getLogger(__name__)
-
-from collections.abc import AsyncIterator, Sequence
+from collections.abc import AsyncIterator, Callable, Iterator, Sequence
 from typing import TypeVar
 
+from langchain_core.language_models import BaseChatModel
 from langchain_core.messages import (
     AIMessage,
     BaseMessage,
     HumanMessage,
     SystemMessage,
 )
+from langchain_core.runnables import Runnable, RunnableConfig, RunnableLambda
 from langchain_core.tools import BaseTool
+from langchain_google_genai import ChatGoogleGenerativeAI
+from langchain_openai import ChatOpenAI
 from pydantic import BaseModel
 
+from core.config import settings
+from core.state import state
+from utils.measure import measure_time
+
+logger = logging.getLogger(__name__)
 T = TypeVar("T", bound=BaseModel)
+Output = TypeVar("Output")
 
 
 class LLMService:
+
     def __init__(self):
 
         self.provider = settings.llm_provider
-
         self.model = settings.llm_model
 
-        if self.provider == "google":
-            self.client = ChatGoogleGenerativeAI(
-                model=self.model,
-                google_api_key=settings.llm_api_key,
-            )
+        self.clients: list[BaseChatModel] = []
 
-        else:
-            self.client = ChatOpenAI(
-                model=self.model,
-                api_key=settings.llm_api_key,
-                base_url=settings.llm_base_url,
-            )
+        for key in settings.llm_api_keys:
+            api_key = key.get_secret_value()
+
+            if self.provider == "google":
+
+                client = ChatGoogleGenerativeAI(
+                    model=self.model,
+                    google_api_key=api_key,
+                )
+
+            else:
+
+                client = ChatOpenAI(
+                    model=self.model,
+                    api_key=api_key,
+                    base_url=settings.llm_base_url,
+                )
+
+            self.clients.append(client)
+
+        if not self.clients:
+            raise ValueError("Set LLM_API_KEYS to a JSON array with at least one API key.")
+
+        self._next_key_index = 0
 
         logger.info(
-            "Initialized LLM provider=%s model=%s",
+            "Initialized LLM provider=%s model=%s keys=%s",
             self.provider,
             self.model,
+            len(self.clients),
         )
+
+    def _get_ordered_clients(self) -> Iterator[BaseChatModel]:
+        # No suspension point between reading and advancing the index.
+        start = self._next_key_index
+        self._next_key_index = (start + 1) % len(self.clients)
+        return iter(self.clients[start:] + self.clients[:start])
 
     @measure_time("LLMService.generate")
     async def generate(
@@ -72,6 +93,12 @@ class LLMService:
         )
 
         if response:
+            if stream:
+                async def cached_stream() -> AsyncIterator[str]:
+                    yield response
+
+                return cached_stream()
+
             if response_model is not None:
                 return response_model.model_validate_json(response)
 
@@ -169,6 +196,59 @@ class LLMService:
             **kwargs,
         )
 
+    @staticmethod
+    def _is_retryable_error(exc: Exception) -> bool:
+
+        status_code = getattr(exc, "status_code", None) or getattr(exc, "code", None)
+
+        # HTTP rate limits
+        if status_code == 429:
+            return True
+
+        # Temporary server failures
+        if status_code in {500, 502, 503, 504}:
+            return True
+
+        # Google quota exhaustion can also appear as 403
+        quota_errors = (
+            "resource_exhausted",
+            "quota exceeded",
+            "quota_exceeded",
+            "rate limit",
+            "rate_limit_exceeded",
+        )
+
+        error_message = str(exc).lower()
+        return any(error in error_message for error in quota_errors)
+
+
+    async def _invoke(
+        self,
+        messages: list[BaseMessage],
+        prepare: Callable[[BaseChatModel], Runnable[list[BaseMessage], Output]],
+        config: RunnableConfig | None = None,
+    ) -> Output:
+        last_error = None
+        for attempt, client in enumerate(self._get_ordered_clients(), start=1):
+            llm = prepare(client)
+            try:
+                return await llm.ainvoke(messages, config=config)
+            except Exception as exc:
+                if not self._is_retryable_error(exc):
+                    raise
+                last_error = exc
+                logger.warning(
+                    "LLM attempt %s/%s failed (%s)",
+                    attempt,
+                    len(self.clients),
+                    type(exc).__name__,
+                )
+
+        raise RuntimeError("All configured LLM API keys failed.") from last_error
+
+    async def ainvoke(self, messages: list[BaseMessage]) -> AIMessage:
+        return await self._invoke(messages, lambda client: client)
+
     async def _generate(
         self,
         messages: list[BaseMessage],
@@ -178,22 +258,20 @@ class LLMService:
         response_model: type[T] | None = None,
         **kwargs,
     ) -> AIMessage | T:
-
-        llm = self.client.bind(
-            temperature=temperature,
-            max_tokens=max_tokens,
-            timeout=timeout,
-            **kwargs,
-        )
-
-        if response_model is not None:
-            llm = llm.with_structured_output(
-                response_model,
+        def prepare(client: BaseChatModel) -> Runnable:
+            llm = (
+                client.with_structured_output(response_model)
+                if response_model is not None
+                else client
+            )
+            return llm.bind(
+                temperature=temperature,
+                max_tokens=max_tokens,
+                timeout=timeout,
+                **kwargs,
             )
 
-        return await llm.ainvoke(
-            messages,
-        )
+        return await self._invoke(messages, prepare)
 
     async def _stream(
         self,
@@ -204,30 +282,60 @@ class LLMService:
         **kwargs,
     ) -> AsyncIterator[str]:
 
-        llm = self.client.bind(
-            temperature=temperature,
-            max_tokens=max_tokens,
-            timeout=timeout,
-            **kwargs,
-        )
+        last_error = None
 
-        async for chunk in llm.astream(messages):
-            if chunk.content:
-                yield str(chunk.content)
+        for attempt, client in enumerate(self._get_ordered_clients(), start=1):
+
+            started = False
+
+            try:
+
+                llm = client.bind(
+                    temperature=temperature,
+                    max_tokens=max_tokens,
+                    timeout=timeout,
+                    **kwargs,
+                )
+
+                async for chunk in llm.astream(messages):
+
+                    if chunk.content:
+
+                        started = True
+                        yield str(chunk.content)
+
+                return
+
+            except Exception as exc:
+
+                if started or not self._is_retryable_error(exc):
+                    raise
+
+                last_error = exc
+
+                logger.warning(
+                    "LLM streaming attempt %s/%s failed before output (%s)",
+                    attempt,
+                    len(self.clients),
+                    type(exc).__name__,
+                )
+
+        raise RuntimeError(
+            "All configured LLM API keys failed during streaming."
+        ) from last_error
+
 
     def bind_tools(
-        self,
-        tools: Sequence[BaseTool],
-    ):
-        """
-        Bind tools to the underlying provider model.
+        self, tools: Sequence[BaseTool]
+    ) -> Runnable[list[BaseMessage], AIMessage]:
+        async def invoke(
+            messages: list[BaseMessage], config: RunnableConfig
+        ) -> AIMessage:
+            return await self._invoke(
+                messages, lambda client: client.bind_tools(tools), config
+            )
 
-        The provider-specific implementation remains inside LLMService.
-        Agents do not need to know whether the model is Gemini, Ollama,
-        OpenAI, etc.
-        """
-
-        return self.client.bind_tools(tools)
+        return RunnableLambda(invoke)
 
     @staticmethod
     def extract_text(

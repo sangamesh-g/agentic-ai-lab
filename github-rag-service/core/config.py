@@ -60,7 +60,7 @@ class Settings(BaseSettings):
 
     llm_provider: str | None
     llm_base_url: str | None
-    llm_api_key: str | None
+    llm_api_keys: list[str]
     llm_model: str | None
 
     opik_api_key: str | None

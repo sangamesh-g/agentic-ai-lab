@@ -232,3 +232,4 @@ github-rag-service/tests/tools/*
 github-rag-service/test_opik.py
 github-rag-service/dev.py
 github-rag-service/schema.py
+PROJECT_PORTFOLIO_AUDIT.md
