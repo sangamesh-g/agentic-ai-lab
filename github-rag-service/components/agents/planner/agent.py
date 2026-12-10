@@ -63,7 +63,7 @@ class PlannerAgent(BaseAgent):
 
         tool_map = {tool.name: tool for tool in tools}
 
-        llm = self._llm.client.bind_tools(tools)
+        llm = self._llm.bind_tools(tools)
 
         messages = PROMPT.format_messages(
             goal=request.goal,
@@ -94,7 +94,7 @@ class PlannerAgent(BaseAgent):
             # Reserve the final attempt for a response without tool bindings.
             # This guarantees a bounded agent loop even when the model keeps
             # requesting the same tool.
-            active_llm = llm if attempt < MAX_LLM_CALLS - 1 else self._llm.client
+            active_llm = llm if attempt < MAX_LLM_CALLS - 1 else self._llm
 
             ai: AIMessage = await active_llm.ainvoke(messages)
 

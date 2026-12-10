@@ -50,7 +50,7 @@ class CodingAgent(BaseAgent):
 
         tool_map = {tool.name: tool for tool in tools}
 
-        llm = self._llm.client.bind_tools(tools)
+        llm = self._llm.bind_tools(tools)
 
         messages = PROMPT.format_messages(
             goal=request.goal,
@@ -69,7 +69,7 @@ class CodingAgent(BaseAgent):
         )
 
         for attempt in range(MAX_LLM_CALLS):
-            active_llm = llm if attempt < MAX_LLM_CALLS - 1 else self._llm.client
+            active_llm = llm if attempt < MAX_LLM_CALLS - 1 else self._llm
 
             ai: AIMessage = await active_llm.ainvoke(messages)
 

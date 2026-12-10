@@ -25,7 +25,9 @@ class FakeLLM:
 
         self.provider = self._real_llm.provider
         self.model = self._real_llm.model
-        self.client = self._real_llm.client
+
+        self.ainvoke = self._real_llm.ainvoke
+        self.bind_tools = self._real_llm.bind_tools
 
         with open(response_file, "r", encoding="utf-8") as f:
             self._responses: dict[str, dict] = json.load(f)
