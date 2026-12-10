@@ -1,4 +1,4 @@
-from pydantic import Field, computed_field
+from pydantic import Field, SecretStr, computed_field, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -60,7 +60,8 @@ class Settings(BaseSettings):
 
     llm_provider: str | None
     llm_base_url: str | None
-    llm_api_keys: list[str]
+    llm_api_keys: list[SecretStr] = Field(default_factory=list, repr=False)
+    llm_api_key: SecretStr | None = Field(default=None, exclude=True, repr=False)
     llm_model: str | None
 
     opik_api_key: str | None
@@ -70,6 +71,15 @@ class Settings(BaseSettings):
     environment: str | None = None
 
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
+
+    @model_validator(mode="after")
+    def normalize_llm_api_keys(self) -> "Settings":
+        keys = self.llm_api_keys
+        if "llm_api_keys" not in self.model_fields_set and self.llm_api_key is not None:
+            keys = [self.llm_api_key]
+        values = (key.get_secret_value().strip() for key in keys)
+        self.llm_api_keys = [SecretStr(value) for value in dict.fromkeys(values) if value]
+        return self
 
     @computed_field
     @property
