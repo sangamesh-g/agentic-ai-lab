@@ -1,3 +1,5 @@
+from uuid import UUID, uuid4
+
 from pydantic import BaseModel, Field
 
 from evaluation.evaluators.schemas import EvaluationMetrics
@@ -5,6 +7,7 @@ from pipelines.hybrid.schemas import PipelineResult
 
 
 class EvaluationRequest(BaseModel):
+    evaluation_id: UUID = Field(default_factory=uuid4, description="Identifier for this evaluation, generated when omitted.")
     repository_id: int
     question: str
     ground_truth: str
@@ -16,5 +19,6 @@ class EvaluationRequest(BaseModel):
 
 
 class EvaluationResponse(BaseModel):
+    evaluation_id: UUID = Field(description="Identifier shared by the evaluation request and its metrics log entry.")
     pipeline_result: PipelineResult
     metrics: EvaluationMetrics

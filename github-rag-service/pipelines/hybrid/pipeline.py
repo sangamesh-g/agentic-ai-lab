@@ -9,7 +9,7 @@ from sentence_transformers import CrossEncoder, SentenceTransformer
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from components.prompts.hybrid import HybridPromptBuilder
-from components.retrieval.schemas import RetrievalRequest
+from components.retrieval.schemas import RetrievalRequest, RetrievalResponse
 from components.retrieval.service import RetrievalService
 from core.llm import LLMService
 from pipelines.hybrid.schemas import PipelineResult
@@ -45,7 +45,19 @@ class HybridPipeline:
         question: str,
         repository_id: int,
         top_k: int = 10,
-    ) -> str:
+    ) -> PipelineResult:
+        result, _ = await self.run_with_retrieval(
+            question=question, repository_id=repository_id, top_k=top_k
+        )
+        return result
+
+    async def run_with_retrieval(
+        self,
+        *,
+        question: str,
+        repository_id: int,
+        top_k: int = 10,
+    ) -> tuple[PipelineResult, RetrievalResponse]:
 
         start_time = time.perf_counter()
 
@@ -95,7 +107,7 @@ class HybridPipeline:
 
         await asyncio.to_thread(_append_jsonl, output_file, log_entry)
 
-        return PipelineResult(
+        result = PipelineResult(
             answer=response,
             context=context.context,
             retrieval_results=context.results,
@@ -103,3 +115,4 @@ class HybridPipeline:
             response_time=response_time,
             llm_time=response_time - retrival_time,
         )
+        return result, context

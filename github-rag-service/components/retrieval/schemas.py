@@ -97,7 +97,6 @@ from components.context.schemas import RetrievedContext
 
 
 class RetrievalResponse(BaseModel):
-    retrieved_chunk_texts: list[str] | None = None
     retrieved_chunk_ids: list[int] | None = None
     reranked_chunk_ids: list[int] | None = None
     context: RetrievedContext

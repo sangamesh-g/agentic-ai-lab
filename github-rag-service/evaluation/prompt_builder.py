@@ -34,10 +34,14 @@ coverage of requested details, and context_sufficiency by whether a defensible a
 is possible. Estimate context_noise by the amount of distracting material, even inside
 otherwise useful chunks. An empty final context receives zero on each context score.
 
-For faithfulness and hallucination_rate, extract each distinct factual answer claim
-once and mark whether the final context supports it. For factual_correctness, mark
-each claim true, false, or null (unverifiable) against the reference and final evidence.
-Return an empty claims list for an answer with no factual claims.
+Split the generated answer into distinct factual claims. Judge each claim twice.
+For supported, read only final_context. For correct, read only the ground-truth
+reference. Apply the field definitions independently, even when the sources disagree.
+For example, if the answer says PostgreSQL and the context says PostgreSQL but the
+reference specifies SQLite instead, return supported=true and correct=false.
+If the reference confirms PostgreSQL and the context is silent, return supported=false
+and correct=true. If the reference is silent about the database, return correct=null
+regardless of context support. Return an empty claims list for an answer with no facts.
 
 Score response_relevancy by directness, groundedness by traceability to specific final
 evidence, correctness by agreement with the reference including omissions, and
