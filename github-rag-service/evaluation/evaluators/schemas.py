@@ -94,3 +94,14 @@ class EvaluationMetrics(BaseModel):
     reranking: RerankingMetrics
     context: ContextMetrics
     answer: AnswerMetrics
+
+    
+# In RAGAS, reference answer = ground truth.
+# Answer Relevancy → Did the model answer the user's question? 🎯
+# Faithfulness → Is the answer supported by the retrieved context? 📖
+# Context Precision → Did the retriever return mostly relevant context? 🎯
+# Context Recall → Did the retriever return all the necessary context? 📚
+# Answer Correctness → Did the model answer the question correctly? ✅
+# Noise Sensitivity → Is the answer affected by irrelevant/noisy context? 🚫
+# Semantic Similarity → How semantically similar is the answer to the reference? 🔍
+
