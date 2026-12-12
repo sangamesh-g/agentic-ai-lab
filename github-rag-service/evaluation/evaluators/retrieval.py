@@ -1,159 +1,26 @@
-import asyncio
-import json
-import logging
-from itertools import combinations
-from pathlib import Path
+from math import log2
 
-import numpy as np
-from sentence_transformers import SentenceTransformer
-
-from core.llm import LLMService
-from evaluation.embeddings import EmbeddingService
 from evaluation.evaluators.schemas import RetrievalMetrics
-from evaluation.prompt_builder import EvaluationPromptBuilder
-from pipelines.hybrid.schemas import PipelineResult
-from utils.measure import measure_time
-
-logger = logging.getLogger(__name__)
 
 
-def _append_jsonl(path: Path, record: dict) -> None:
-    with path.open("a", encoding="utf-8") as file:
-        json.dump(record, file, indent=2, ensure_ascii=False, default=str)
-        file.write("\n")
+def relevant_ranks(chunk_ids: list[int], relevant: set[int], k: int) -> list[int]:
+    if k < 1:
+        raise ValueError("top_k must be positive")
+    remaining = relevant.copy()
+    ranks = []
+    for rank, chunk_id in enumerate(chunk_ids[:k], start=1):
+        if chunk_id in remaining:
+            ranks.append(rank)
+            remaining.remove(chunk_id)
+    return ranks
 
 
-class RetrievalEvaluator:
-    def __init__(
-        self,
-        llm: LLMService,
-        embedding_model: SentenceTransformer,
-    ):
-        self._llm = llm
-        self._embedding = EmbeddingService(embedding_model)
-        self._prompt_builder = EvaluationPromptBuilder()
-
-    @measure_time("retrieval_evaluator.evaluate")
-    async def evaluate(
-        self,
-        *,
-        question: str,
-        ground_truth: str,
-        pipeline_result: PipelineResult,
-    ) -> RetrievalMetrics:
-
-        chunks = [chunk.content for chunk in pipeline_result.context.chunks]
-
-        if not chunks:
-            return RetrievalMetrics()
-
-        similarities = self._embedding.batch_similarity(
-            question,
-            chunks,
-        )
-
-        context_relevance = self._context_relevance(
-            similarities,
-        )
-
-        ranking_quality = self._ranking_quality(
-            similarities,
-        )
-
-        redundancy = self._redundancy(
-            chunks,
-        )
-
-        noise_ratio = self._noise_ratio(
-            similarities,
-        )
-
-        log_entry = {
-            "type": "Retrieval",
-            "context_relevance": context_relevance,
-            "ranking_quality": ranking_quality,
-            "redundancy": redundancy,
-            "noise_ratio": noise_ratio,
-        }
-
-        output_file = Path("logs/metrics.jsonl")
-
-        await asyncio.to_thread(_append_jsonl, output_file, log_entry)
-
-        return RetrievalMetrics(
-            context_relevance=context_relevance,
-            ranking_quality=ranking_quality,
-            redundancy=redundancy,
-            noise_ratio=noise_ratio,
-        )
-
-    def _context_relevance(
-        self,
-        similarities: list[float],
-    ) -> float:
-
-        weights = [1 / (index + 1) for index in range(len(similarities))]
-
-        weighted = sum(
-            similarity * weight for similarity, weight in zip(similarities, weights)
-        )
-
-        return weighted / sum(weights)
-
-    # nDCG@k or MRR can be used here
-    def _ranking_quality(
-        self,
-        similarities: list[float],
-    ) -> float:
-
-        expected = np.argsort(similarities)[::-1]
-
-        actual = np.arange(len(similarities))
-
-        distance = np.abs(expected - actual).sum()
-
-        max_distance = len(similarities) ** 2
-
-        return max(
-            0.0,
-            1.0 - (distance / max_distance),
-        )
-
-    def _noise_ratio(
-        self,
-        similarities: list[float],
-        threshold: float = 0.35,
-    ) -> float:
-
-        noise = sum(similarity < threshold for similarity in similarities)
-
-        return noise / len(similarities)
-
-    def _redundancy(
-        self,
-        chunks: list[str],
-    ) -> float:
-
-        if len(chunks) <= 1:
-            return 0.0
-
-        embeddings = self._embedding.embed(
-            chunks,
-        )
-
-        similarities = []
-
-        for i, j in combinations(
-            range(len(embeddings)),
-            2,
-        ):
-            similarities.append(
-                self._embedding.cosine(
-                    embeddings[i],
-                    embeddings[j],
-                )
-            )
-
-        duplicate_pairs = sum(similarity > 0.90 for similarity in similarities)
-
-        return duplicate_pairs / len(similarities)
+def retrieval_metrics(ranks: list[int], relevant_count: int, k: int) -> RetrievalMetrics:
+    gain = sum(1 / log2(rank + 1) for rank in ranks)
+    ideal = sum(1 / log2(rank + 1) for rank in range(1, min(k, relevant_count) + 1))
+    return RetrievalMetrics(
+        precision_at_k=len(ranks) / k,
+        recall_at_k=len(ranks) / relevant_count if relevant_count else 0,
+        mrr=1 / ranks[0] if ranks else 0,
+        ndcg=gain / ideal if ideal else 0,
+    )

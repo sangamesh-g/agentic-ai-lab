@@ -55,6 +55,7 @@ class CrossEncoderReranker(BaseReranker):
         for result, score in zip(
             results,
             scores,
+            strict=True,
         ):
             result.scores.rerank = float(score)
 
@@ -62,21 +63,8 @@ class CrossEncoderReranker(BaseReranker):
         # Highest relevance first.
         #
         results.sort(
-            key=lambda result: (
-                result.scores.rerank or float("-inf")
-            ),  # if result.scores.rerank is None only then  it become -inf(the least real number)
+            key=lambda result: result.scores.rerank,
             reverse=True,
         )
-
-        print("\nCross Encoder Ranking")
-
-        for rank, result in enumerate(results[:top_k], 1):
-            print(
-                f"{rank:2d}. "
-                f"{result.file_path} "
-                f"{result.qualified_name} "
-                f"RRF={result.scores.rrf:.4f} "
-                f"Rerank={result.scores.rerank:.4f}"
-            )
 
         return results[:top_k]

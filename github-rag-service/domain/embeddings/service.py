@@ -73,7 +73,7 @@ class EmbeddingService:
                         "document_id": chunk.document_id,
                         "chunk_id": chunk.id,
                         "file_path": file_path,
-                        "chunk_type": chunk.chunk_type,
+                        "chunk_type": chunk.chunk_type.value,
                         "name": chunk.name,
                         "qualified_name": chunk.qualified_name,
                         "start_line": chunk.start_line,

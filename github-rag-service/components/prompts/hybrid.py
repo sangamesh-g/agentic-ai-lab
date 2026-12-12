@@ -68,7 +68,7 @@ Guidelines:
         context: RetrievedContext,
     ) -> list[BaseMessage]:
 
-        repository_context = self._build_context(
+        repository_context = self.render_context(
             context,
         )
 
@@ -77,8 +77,8 @@ Guidelines:
             repository_context=repository_context,
         )
 
-    def _build_context(
-        self,
+    @staticmethod
+    def render_context(
         context: RetrievedContext,
     ) -> str:
 

@@ -1,6 +1,6 @@
 from typing import Any
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 
 
 class RetrievalScores(BaseModel):
@@ -47,7 +47,7 @@ class SearchResult(BaseModel):
     repository_id: int
     document_id: int
 
-    scores: RetrievalScores | None = Field(default_factory=RetrievalScores)
+    scores: RetrievalScores = Field(default_factory=RetrievalScores)
     # send function rather than calling it.if called function here,it becomes sharable
     # Whenever a new model is created and scores isn't provided, call RetrievalScores() to create a fresh object.
     content: str
@@ -60,6 +60,12 @@ class SearchResult(BaseModel):
     end_line: int
 
     metadata: dict[str, Any] = Field(default_factory=dict)
+
+    @field_validator("scores", mode="before")
+    @classmethod
+    def normalize_missing_scores(cls, value: Any) -> Any:
+        # Older cached results can contain an explicit null score object.
+        return {} if value is None else value
 
     def debug_string(self) -> str:
 
@@ -91,5 +97,8 @@ from components.context.schemas import RetrievedContext
 
 
 class RetrievalResponse(BaseModel):
+    retrieved_chunk_texts: list[str] | None = None
+    retrieved_chunk_ids: list[int] | None = None
+    reranked_chunk_ids: list[int] | None = None
     context: RetrievedContext
     results: list[SearchResult] | None = None

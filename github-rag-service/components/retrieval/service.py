@@ -67,19 +67,29 @@ class RetrievalService:
             model=RetrievalResponse,
         )
 
-        if cached is not None:
+        if (
+            cached is not None
+            and cached.retrieved_chunk_ids is not None
+            and cached.retrieved_chunk_texts is not None
+            and len(cached.retrieved_chunk_ids) == len(cached.retrieved_chunk_texts)
+            and cached.results is not None
+            and cached.reranked_chunk_ids is not None
+        ):
             return cached
 
         retrieval_results = await self.retriever.retrieve(
             request,
         )
 
+        retrieved_ids = [result.chunk_id for result in retrieval_results]
+        retrieved_texts = [result.content for result in retrieval_results]
         reranked_results = await self.reranker.rerank(
             query=request.query,
             results=retrieval_results,
             top_k=request.top_k,
         )
 
+        reranked_ids = [result.chunk_id for result in reranked_results]
         expanded_results = await self.context_expander.expand(
             reranked_results,
         )
@@ -89,6 +99,9 @@ class RetrievalService:
         )
 
         response = RetrievalResponse(
+            retrieved_chunk_ids=retrieved_ids,
+            retrieved_chunk_texts=retrieved_texts,
+            reranked_chunk_ids=reranked_ids,
             context=context,
             results=expanded_results,
         )

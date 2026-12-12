@@ -1,4 +1,4 @@
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 from evaluation.evaluators.schemas import EvaluationMetrics
 from pipelines.hybrid.schemas import PipelineResult
@@ -6,15 +6,15 @@ from pipelines.hybrid.schemas import PipelineResult
 
 class EvaluationRequest(BaseModel):
     repository_id: int
-
     question: str
-
     ground_truth: str
-
-    top_k: int = 10
+    top_k: int = Field(default=10, gt=0)
+    relevant_chunk_ids: set[int] | None = Field(
+        default=None,
+        description="All known relevant chunk IDs, including misses. Omit to judge relevance within the candidate pool.",
+    )
 
 
 class EvaluationResponse(BaseModel):
     pipeline_result: PipelineResult
-
     metrics: EvaluationMetrics
