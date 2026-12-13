@@ -1,56 +1,130 @@
-import platform
-import subprocess
+
+import os
 from pathlib import Path
 
 
-def build_tree_command() -> list[str]:
-    system = platform.system()
+# Directories that should not be included in the repository tree.
+IGNORED_DIRS = {
+    ".git",
+    ".venv",
+    "venv",
+    "env",
+    "__pycache__",
+    ".idea",
+    ".vscode",
+    ".pytest_cache",
+    ".mypy_cache",
+    ".ruff_cache",
+    "node_modules",
+    "dist",
+    "build",
+    ".next",
+    ".terraform",
+}
 
-    if system == "Windows":
-        return ["tree", "/F", "/A"]
+# Files that should not be included.
+IGNORED_FILES = {
+    ".DS_Store",
+    "Thumbs.db",
+}
 
-    if system == "Linux":
-        return ["tree", "-h", "--dirsfirst"]
+# Maximum directory depth to prevent excessively large trees.
+MAX_DEPTH = 10
 
-    raise OSError(
-        f"Unsupported operating system for repository tree generation: {system}"
-    )
+# Maximum number of entries in the generated tree.
+MAX_ENTRIES = 10000
 
 
 def generate_tree(clone_path: str) -> str:
-    path = Path(clone_path).resolve()
+    """
+    Generate a repository directory tree using Python.
 
-    if not path.exists():
-        raise FileNotFoundError(f"Repository clone path does not exist: {path}")
+    Compatible with:
+        - Windows
+        - Linux / Ubuntu
+        - Docker
+        - AWS EC2
 
-    if not path.is_dir():
-        raise NotADirectoryError(f"Repository clone path is not a directory: {path}")
+    Args:
+        clone_path: Absolute or relative repository path.
 
-    command = build_tree_command()
+    Returns:
+        Formatted repository tree as a string.
+    """
 
-    try:
-        result = subprocess.run(
-            command,
-            cwd=path,
-            capture_output=True,
-            text=True,
-            encoding="utf-8",
-            errors="replace",
-            check=True,
+    root = Path(clone_path).resolve()
+
+    if not root.exists():
+        raise FileNotFoundError(
+            f"Repository clone path does not exist: {root}"
         )
 
-    except FileNotFoundError as exc:
-        raise RuntimeError(
-            "The 'tree' command is not installed or is not available "
-            "in PATH. Install 'tree' on the host/container."
-        ) from exc
-    except subprocess.CalledProcessError as exc:
-        stderr = exc.stderr.strip()
+    if not root.is_dir():
+        raise NotADirectoryError(
+            f"Repository clone path is not a directory: {root}"
+        )
 
-        raise RuntimeError(
-            f"Failed to generate repository tree: {stderr}"
-            if stderr
-            else "Failed to generate repository tree"
-        ) from exc
+    lines = [root.name]
+    entry_count = 0
 
-    return result.stdout.strip()
+    for current_root, dirs, files in os.walk(
+        root,
+        topdown=True,
+        followlinks=False,
+    ):
+        current = Path(current_root)
+
+        relative_path = current.relative_to(root)
+        depth = len(relative_path.parts)
+
+        # Stop traversing beyond the configured depth.
+        if depth >= MAX_DEPTH:
+            dirs.clear()
+
+        # Exclude ignored directories and symlinked directories.
+        dirs[:] = sorted(
+            directory
+            for directory in dirs
+            if directory not in IGNORED_DIRS
+            and not (current / directory).is_symlink()
+        )
+
+        # Exclude ignored files and symlinks.
+        files = sorted(
+            filename
+            for filename in files
+            if filename not in IGNORED_FILES
+            and not (current / filename).is_symlink()
+        )
+
+        if depth == 0:
+            prefix = ""
+        else:
+            prefix = "│   " * (depth - 1)
+
+        # Add directories.
+        if depth > 0:
+            lines.append(
+                f"{prefix}├── {current.name}/"
+            )
+            entry_count += 1
+
+        # Add files.
+        for filename in files:
+            if entry_count >= MAX_ENTRIES:
+                lines.append("... maximum tree entries reached")
+                return "\n".join(lines)
+
+            file_prefix = "│   " * depth
+
+            lines.append(
+                f"{file_prefix}├── {filename}"
+            )
+
+            entry_count += 1
+
+        if entry_count >= MAX_ENTRIES:
+            lines.append("... maximum tree entries reached")
+            break
+
+    return "\n".join(lines)
