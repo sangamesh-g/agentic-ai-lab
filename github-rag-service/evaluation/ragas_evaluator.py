@@ -32,7 +32,6 @@ class RagasJudge(InstructorBaseRagasLLM):
             prompt=prompt,
             system_prompt=f"Evaluate the input using the {response_model.__name__} schema.",
             response_model=response_model,
-            max_tokens=8000,
         )
 
     def generate(self, prompt, response_model):

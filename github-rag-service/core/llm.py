@@ -77,7 +77,7 @@ class LLMService:
         *,
         messages: list[BaseMessage],
         temperature: float = 0.0,
-        max_tokens: int = 8000,
+        max_tokens: int | None = None,
         stream: bool = False,
         timeout: float | None = None,
         response_model: type[T] | None = None,
@@ -161,7 +161,7 @@ class LLMService:
         prompt: str,
         system_prompt: str | None = None,
         temperature: float = 0.0,
-        max_tokens: int = 2048,
+        max_tokens: int | None = None,
         stream: bool = False,
         timeout: float | None = None,
         response_model: type[T] | None = None,
@@ -249,11 +249,17 @@ class LLMService:
     async def ainvoke(self, messages: list[BaseMessage]) -> AIMessage:
         return await self._invoke(messages, lambda client: client)
 
+    def _token_options(self, max_tokens: int | None) -> dict[str, int]:
+        if max_tokens is None:
+            return {}
+        key = "max_output_tokens" if self.provider == "google" else "max_tokens"
+        return {key: max_tokens}
+
     async def _generate(
         self,
         messages: list[BaseMessage],
         temperature: float,
-        max_tokens: int,
+        max_tokens: int | None,
         timeout: float | None = None,
         response_model: type[T] | None = None,
         **kwargs,
@@ -266,8 +272,8 @@ class LLMService:
             )
             return llm.bind(
                 temperature=temperature,
-                max_tokens=max_tokens,
                 timeout=timeout,
+                **self._token_options(max_tokens),
                 **kwargs,
             )
 
@@ -277,7 +283,7 @@ class LLMService:
         self,
         messages: list[BaseMessage],
         temperature: float,
-        max_tokens: int,
+        max_tokens: int | None,
         timeout: float | None = None,
         **kwargs,
     ) -> AsyncIterator[str]:
@@ -292,8 +298,8 @@ class LLMService:
 
                 llm = client.bind(
                     temperature=temperature,
-                    max_tokens=max_tokens,
                     timeout=timeout,
+                    **self._token_options(max_tokens),
                     **kwargs,
                 )
 
