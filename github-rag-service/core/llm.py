@@ -138,13 +138,14 @@ class LLMService:
             #
             # Normal output
             #
+            text = str(response.text)
             await state.cache.set_llm(
                 messages,
                 self.model,
-                response.content,
+                text,
             )
 
-            return response.content
+            return text
 
         except Exception:
             logger.exception(
@@ -305,10 +306,11 @@ class LLMService:
 
                 async for chunk in llm.astream(messages):
 
-                    if chunk.content:
+                    text = str(chunk.text)
+                    if text:
 
                         started = True
-                        yield str(chunk.content)
+                        yield text
 
                 return
 

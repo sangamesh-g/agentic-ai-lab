@@ -16,7 +16,7 @@ from core.config import settings
 logger = logging.getLogger(__name__)
 
 T = TypeVar("T", bound=BaseModel)
-from langchain_core.messages import BaseMessage
+from langchain_core.messages import AIMessage, BaseMessage
 
 
 def _append_jsonl(path: Path, record: dict[str, Any]) -> None:
@@ -594,10 +594,13 @@ class Cache:
             record = json.loads(line)
 
             fake_key = f"{CacheNamespace.FAKE_LLM.value}:{record['key']}"
+            response = record["response"]
+            if isinstance(response, list):
+                response = str(AIMessage(content=response).text)
 
             await self.set(
                 fake_key,
-                record["response"],
+                response,
                 ttl=settings.cache_fake_llm_ttl,
             )
 
