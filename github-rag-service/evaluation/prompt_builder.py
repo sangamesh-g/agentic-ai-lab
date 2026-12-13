@@ -71,9 +71,9 @@ numeric scores.
 """.strip()
 
 
-def judge_messages(
+def judge_payload(
     question: str, ground_truth: str, result: PipelineResult, candidates: list[str]
-) -> list[BaseMessage]:
+) -> str:
     chunks = result.context.chunks
     context_indices = {chunk.content: index for index, chunk in enumerate(chunks)}
     payload = {
@@ -89,7 +89,13 @@ def judge_messages(
             for text in candidates
         ],
     }
+    return json.dumps(payload, ensure_ascii=False, separators=(",", ":"))
+
+
+def judge_messages(
+    question: str, ground_truth: str, result: PipelineResult, candidates: list[str]
+) -> list[BaseMessage]:
     return [
         SystemMessage(content=JUDGE_INSTRUCTIONS),
-        HumanMessage(content=json.dumps(payload, ensure_ascii=False, separators=(",", ":"))),
+        HumanMessage(content=judge_payload(question, ground_truth, result, candidates)),
     ]

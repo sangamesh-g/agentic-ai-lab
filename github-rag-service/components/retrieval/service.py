@@ -70,7 +70,6 @@ class RetrievalService:
         if (
             cached is not None
             and cached.retrieved_chunk_ids is not None
-            and cached.results is not None
             and cached.reranked_chunk_ids is not None
         ):
             return cached

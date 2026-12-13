@@ -28,7 +28,7 @@ sentence-transformers
 qdrant-client[fastembed]
 
 httpx
-ragas
+ragas>=0.4.4,<0.5
 
 pytest
 pytest-asyncio

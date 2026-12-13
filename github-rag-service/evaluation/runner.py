@@ -19,18 +19,30 @@ if TYPE_CHECKING:
     from domain.chunks.repository import ChunkRepository
 
 
-def _log_metrics(evaluation_id: UUID, metrics: EvaluationMetrics) -> None:
+def _log_metrics(evaluation_id: UUID, metrics: EvaluationMetrics, evaluator: str) -> None:
     path = Path("logs/metrics.jsonl")
     path.parent.mkdir(parents=True, exist_ok=True)
     with path.open("a", encoding="utf-8") as stream:
-        record = {"evaluation_id": str(evaluation_id), **metrics.model_dump(mode="json")}
+        record = {"evaluation_id": str(evaluation_id), "evaluator": evaluator, **metrics.model_dump(mode="json")}
         stream.write(json.dumps(record) + "\n")
 
 
 class EvaluationRunner:
+    evaluator_name = "manual"
+
     def __init__(self, llm: "LLMService", chunks: "ChunkRepository"):
         self._llm = llm
         self._chunks = chunks
+
+    async def _judge(
+        self, question: str, ground_truth: str, pipeline_result: PipelineResult,
+        candidate_texts: list[str],
+    ) -> JudgeResult:
+        return await self._llm.generate(
+            messages=judge_messages(question, ground_truth, pipeline_result, candidate_texts),
+            response_model=JudgeResult,
+            temperature=0.0,
+        )
 
     @measure_time("evaluation_runner.evaluate")
     async def evaluate(
@@ -64,10 +76,8 @@ class EvaluationRunner:
                 raise ValueError(f"Missing original content for retrieved chunks {sorted(missing_ids)}")
             candidate_texts_to_judge = [content_by_id[chunk_id] for chunk_id in candidate_ids_to_judge]
 
-        judge_result = await self._llm.generate(
-            messages=judge_messages(question, ground_truth, pipeline_result, candidate_texts_to_judge),
-            response_model=JudgeResult,
-            temperature=0.0,
+        judge_result = await self._judge(
+            question, ground_truth, pipeline_result, candidate_texts_to_judge,
         )
         if len(judge_result.useful_context_chunks) != len(pipeline_result.context.chunks):
             raise ValueError("Expected one usefulness verdict per final context chunk")
@@ -94,5 +104,5 @@ class EvaluationRunner:
             ),
             answer=evaluate_answer(judge_result.answer, judge_result.claims),
         )
-        await asyncio.to_thread(_log_metrics, evaluation_id or uuid4(), metrics)
+        await asyncio.to_thread(_log_metrics, evaluation_id or uuid4(), metrics, self.evaluator_name)
         return metrics
