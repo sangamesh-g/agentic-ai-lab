@@ -366,7 +366,7 @@ User Question
 
 {question}
 
-Iteration
+Maximum model turns
 
 {max_iterations}
 
@@ -384,10 +384,8 @@ The orchestrator controls the iteration budget.
 
 Each iteration represents one LLM decision cycle.
 
-During a retrieval iteration, you may request multiple tool calls
-when multiple pieces of independent repository evidence are required.
-
-Use multiple tool calls when they are useful and independent.
+Across all turns, you may execute at most {tool_budget} tool calls.
+Each call in a batch counts separately. Prioritize the most useful call first.
 
 Do not make redundant or duplicate tool calls.
 
@@ -464,6 +462,7 @@ def build_prompt(
     return prompt.format_messages(
         question=question,
         max_iterations=max_iterations,
+        tool_budget=max_iterations - 1,
         existing_context=existing_context.model_dump_json(
             indent=2,
         ),

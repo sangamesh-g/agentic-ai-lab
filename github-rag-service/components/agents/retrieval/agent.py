@@ -1,7 +1,7 @@
 import json
 import logging
 
-from langchain_core.messages import AIMessage, ToolMessage
+from langchain_core.messages import AIMessage, HumanMessage, ToolMessage
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from components.agents.base import BaseAgent
@@ -136,9 +136,8 @@ class RetrievalAgent(BaseAgent):
             #
             # LLMService owns provider-specific model handling.
 
-            llm = self._llm.bind_tools(
-                tools,
-            )
+            remaining_calls = max_iterations - 1
+            tool_llm = self._llm.bind_tools(tools) if remaining_calls else None
 
             # ============================================================
             # Initial Prompt
@@ -147,7 +146,6 @@ class RetrievalAgent(BaseAgent):
             messages = build_prompt(
                 question=retriever_state.question,
                 existing_context=(retriever_state.accumulated_context),
-                iteration=1,
                 max_iterations=(retriever_state.max_iterations),
             )
 
@@ -159,6 +157,13 @@ class RetrievalAgent(BaseAgent):
 
             while retriever_state.iteration < retriever_state.max_iterations:
                 retriever_state.iteration += 1
+                final_turn = remaining_calls == 0 or retriever_state.iteration == max_iterations
+                if final_turn:
+                    messages.append(HumanMessage(content=(
+                        "Give your final answer now using the available evidence. "
+                        "State any gaps that prevent a complete answer."
+                    )))
+                llm = self._llm if final_turn else tool_llm
 
                 # --------------------------------------------------------
                 # LLM
@@ -179,7 +184,7 @@ class RetrievalAgent(BaseAgent):
                     )
 
                     # Provider-independent textual output.
-                    extracted_text = self._llm.extract_text(ai)
+                    extracted_text = LLMService.extract_text(ai)
 
                     state.tracing.end_span(
                         llm_span,
@@ -236,7 +241,9 @@ class RetrievalAgent(BaseAgent):
                 # Final Answer
                 # --------------------------------------------------------
 
-                if not ai.tool_calls:
+                if final_turn or not ai.tool_calls:
+                    if not extracted_text:
+                        raise ValueError("The retrieval model returned an empty answer.")
                     response = RetrievalAgentResponse(
                         answer=extracted_text,
                         context=(retriever_state.accumulated_context),
@@ -250,6 +257,13 @@ class RetrievalAgent(BaseAgent):
                 # --------------------------------------------------------
 
                 for tool_call in ai.tool_calls:
+                    if remaining_calls == 0:
+                        messages.append(ToolMessage(
+                            tool_call_id=tool_call["id"],
+                            content="Skipped because the tool-call budget is exhausted.",
+                        ))
+                        continue
+                    remaining_calls -= 1
                     tool_name = tool_call["name"]
 
                     tool = tool_map.get(tool_name)
