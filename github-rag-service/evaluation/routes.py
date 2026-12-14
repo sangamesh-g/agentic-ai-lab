@@ -16,6 +16,7 @@ from core.state import state
 from db.session import get_db
 from domain.chunks.repository import ChunkRepository
 from domain.repositories.service import RepositoryService
+from evaluation.benchmark import BenchmarkRequest, BenchmarkResponse, BenchmarkResult, compare_scores
 from evaluation.runner import EvaluationRunner
 from evaluation.schemas import (
     EvaluationRequest,
@@ -37,6 +38,7 @@ router = APIRouter(
 
 MANUAL_LOG = Path("logs/metrics.jsonl")
 RAGAS_LOG = Path("logs/ragas_metrics.jsonl")
+BENCHMARK_LOG = Path("logs/benchmark.jsonl")
 
 
 def _append_metric(record: dict, path: Path) -> None:
@@ -78,6 +80,42 @@ async def _run_evaluation_pipeline(
         "reranked_chunk_ids": retrieval.reranked_chunk_ids,
     }, log_path)
     return pipeline_result, retrieval
+
+
+@router.post("/benchmark", response_model=BenchmarkResponse)
+async def benchmark(
+    request: BenchmarkRequest,
+    db: AsyncSession = Depends(get_db),
+    current_user: UserContext = Depends(get_current_user),
+) -> BenchmarkResponse:
+    from evaluation.ragas_evaluator import RagasEvaluationRunner
+
+    manual_runner = EvaluationRunner(state.llm, ChunkRepository(db))
+    ragas_runner = RagasEvaluationRunner(state.llm, state.embedding_model)
+    results = []
+    for case in request.cases:
+        evaluation = EvaluationRequest(
+            repository_id=request.repository_id, top_k=request.top_k, **case.model_dump(),
+        )
+        pipeline_result, retrieval = await _run_evaluation_pipeline(
+            evaluation, db, current_user, BENCHMARK_LOG,
+        )
+        manual_scores = await manual_runner.evaluate(
+            evaluation_id=evaluation.evaluation_id, question=case.question, ground_truth=case.ground_truth,
+            pipeline_result=pipeline_result, retrieval=retrieval, top_k=request.top_k,
+            relevant_chunk_ids=case.relevant_chunk_ids,
+        )
+        ragas_scores = await ragas_runner.evaluate(
+            question=case.question, ground_truth=case.ground_truth, pipeline_result=pipeline_result,
+        )
+        results.append(BenchmarkResult(
+            evaluation_id=evaluation.evaluation_id, question=case.question, ground_truth=case.ground_truth,
+            answer=pipeline_result.answer, manual=manual_scores, ragas=ragas_scores,
+        ))
+
+    report = BenchmarkResponse(model=state.llm.model, cases=results, comparisons=compare_scores(results))
+    await asyncio.to_thread(_append_metric, report.model_dump(mode="json"), BENCHMARK_LOG)
+    return report
 
 
 async def _log_completed(response: EvaluationResponse | RagasEvaluationResponse, log_path: Path) -> None:
