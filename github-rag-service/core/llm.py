@@ -43,6 +43,14 @@ class LLMService:
                     google_api_key=api_key,
                 )
 
+            elif self.provider == "groq":
+
+                from langchain_groq import ChatGroq
+                client = ChatGroq(
+                    model=self.model,
+                    api_key=api_key
+                )
+
             else:
 
                 client = ChatOpenAI(
