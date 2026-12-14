@@ -61,6 +61,16 @@ class CacheKeys:
         return f"llm:{model}:{CacheKeys.hash(payload)}"
 
     @staticmethod
+    def fake_llm_key(messages: list[dict]) -> str:
+        fields = ("type", "role", "name", "content", "tool_calls", "tool_call_id")
+        context = [
+            {field: message[field] for field in fields if message.get(field) is not None}
+            for message in messages
+        ]
+        payload = json.dumps(context, sort_keys=True, separators=(",", ":"))
+        return f"fake_llm:{CacheKeys.hash(payload)}"
+
+    @staticmethod
     def repository_pattern(
         repository_id: int,
     ) -> str:
@@ -507,14 +517,11 @@ class Cache:
     # ------------------------------------------------------------------
     #
 
-    # fake_llm:llm:{model}:{sha256(messages_json)}
     async def get_fake_llm(
         self,
         messages: list[BaseMessage],
-        model_name: str,
     ) -> str | None:
-
-        key = f"{CacheKeys.llm_key(messages, model_name)}"
+        key = CacheKeys.fake_llm_key(CacheKeys.serialize_messages(messages))
 
         return await self.get(
             key,
@@ -523,13 +530,10 @@ class Cache:
     async def set_fake_llm(
         self,
         messages: list[BaseMessage],
-        model_name: str,
         response: str,
     ) -> bool:
 
-        key = (
-            f"{CacheNamespace.FAKE_LLM.value}:{CacheKeys.llm_key(messages, model_name)}"
-        )
+        key = CacheKeys.fake_llm_key(CacheKeys.serialize_messages(messages))
 
         return await self.set(
             key,
@@ -537,8 +541,6 @@ class Cache:
             ttl=settings.cache_fake_llm_ttl,
         )
 
-    # in path,append records...
-    # Currently stores: llm:{model}:{sha256(messages_json)}
     async def append_llm_response(
         self,
         *,
@@ -547,15 +549,11 @@ class Cache:
         response: str,
     ) -> None:
 
-        key = CacheKeys.llm_key(
-            messages=messages,
-            model=model_name,
-        )
-
+        serialized = CacheKeys.serialize_messages(messages)
         record = {
-            "key": key,
+            "key": CacheKeys.fake_llm_key(serialized),
             "model": model_name,
-            "messages": CacheKeys.serialize_messages(messages),
+            "messages": serialized,
             "response": response,
         }
 
@@ -593,7 +591,7 @@ class Cache:
 
             record = json.loads(line)
 
-            fake_key = f"{CacheNamespace.FAKE_LLM.value}:{record['key']}"
+            fake_key = CacheKeys.fake_llm_key(record["messages"])
             response = record["response"]
             if isinstance(response, list):
                 response = str(AIMessage(content=response).text)

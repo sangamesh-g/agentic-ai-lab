@@ -1,7 +1,4 @@
-import json
-import logging
 from collections.abc import AsyncIterator
-from pathlib import Path
 from typing import TypeVar
 
 from langchain_core.messages import BaseMessage
@@ -10,28 +7,10 @@ from pydantic import BaseModel
 from core.llm import LLMService
 from core.state import state
 
-logger = logging.getLogger(__name__)
-
 T = TypeVar("T", bound=BaseModel)
 
 
-class FakeLLM:
-    def __init__(
-        self,
-        response_file: str
-        | Path = "D:\\agentic-ai-lab\\github-rag-service\\logs\\response_model.jsonl",
-    ):
-        self._real_llm = LLMService()
-
-        self.provider = self._real_llm.provider
-        self.model = self._real_llm.model
-
-        self.ainvoke = self._real_llm.ainvoke
-        self.bind_tools = self._real_llm.bind_tools
-
-        with open(response_file, "r", encoding="utf-8") as f:
-            self._responses: dict[str, dict] = json.load(f)
-
+class FakeLLM(LLMService):
     async def generate(
         self,
         *,
@@ -43,49 +22,21 @@ class FakeLLM:
         response_model: type[T] | None = None,
         **kwargs,
     ) -> str | AsyncIterator[str] | T:
+        if stream and response_model is not None:
+            raise ValueError("Streaming is not supported with structured output.")
 
-        #
-        # Fake responses only support structured output.
-        #
-        if response_model is not None:
-            #
-            # Cache
-            #
-            response = await state.cache.get_fake_llm(
-                messages,
-                self._real_llm.model,
-            )
+        cached = await state.cache.get_fake_llm(messages)
+        if cached is not None:
+            if response_model is not None:
+                return response_model.model_validate_json(cached)
+            if stream:
+                async def replay() -> AsyncIterator[str]:
+                    yield cached
 
-            if response is not None:
-                return response_model.model_validate_json(response)
+                return replay()
+            return cached
 
-            #
-            # Fixture
-            #
-            data = self._responses.get(
-                response_model.__name__,
-            )
-
-            if data is not None:
-                response = response_model.model_validate(data)
-
-                await state.cache.set_fake_llm(
-                    messages,
-                    self._real_llm.model,
-                    response.model_dump_json(),
-                )
-
-                return response
-
-            logger.warning(
-                "Fake response not found for %s. Falling back to real LLM.",
-                response_model.__name__,
-            )
-
-        #
-        # Delegate to real LLM
-        #
-        return await self._real_llm.generate(
+        result = await super().generate(
             messages=messages,
             temperature=temperature,
             max_tokens=max_tokens,
@@ -94,27 +45,17 @@ class FakeLLM:
             response_model=response_model,
             **kwargs,
         )
+        if stream:
+            async def record_stream() -> AsyncIterator[str]:
+                parts = []
+                async for part in result:
+                    parts.append(part)
+                    yield part
+                await state.cache.set_llm(messages, self.model, "".join(parts))
+                await state.cache.set_fake_llm(messages, "".join(parts))
 
-    async def generate_with_prompt(
-        self,
-        *,
-        prompt: str,
-        system_prompt: str | None = None,
-        temperature: float = 0.0,
-        max_tokens: int | None = None,
-        stream: bool = False,
-        timeout: float | None = None,
-        response_model: type[T] | None = None,
-        **kwargs,
-    ) -> str | AsyncIterator[str] | T:
+            return record_stream()
 
-        return await self._real_llm.generate_with_prompt(
-            prompt=prompt,
-            system_prompt=system_prompt,
-            temperature=temperature,
-            max_tokens=max_tokens,
-            stream=stream,
-            timeout=timeout,
-            response_model=response_model,
-            **kwargs,
-        )
+        text = result.model_dump_json() if isinstance(result, BaseModel) else result
+        await state.cache.set_fake_llm(messages, text)
+        return result
