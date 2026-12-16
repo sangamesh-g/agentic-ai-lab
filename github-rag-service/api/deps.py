@@ -1,10 +1,9 @@
 # ruff: noqa: B008
 
-from fastapi import Depends, HTTPException, status
-from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
-
 from core.config import settings
 from core.security import verify_token
+from fastapi import Depends, HTTPException, status
+from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from schemas.auth import UserContext
 
 bearer_scheme = HTTPBearer()

@@ -1,6 +1,5 @@
-from pydantic import BaseModel, Field
-
 from evaluation.evaluators.schemas import AnswerAssessment, AnswerMetrics
+from pydantic import BaseModel, Field
 
 
 class ClaimVerdict(BaseModel):

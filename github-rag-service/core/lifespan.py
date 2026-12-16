@@ -3,9 +3,6 @@ import logging
 from contextlib import asynccontextmanager
 from pathlib import Path
 
-from fastapi import FastAPI
-from langgraph.checkpoint.postgres.aio import AsyncPostgresSaver
-
 from core.cache import Cache
 from core.config import settings
 from core.fakellm import FakeLLM
@@ -20,6 +17,8 @@ from core.state import state
 from core.tracing import create_tracing
 from db.session import engine
 from domain.parsing.service import CodeParserService
+from fastapi import FastAPI
+from langgraph.checkpoint.postgres.aio import AsyncPostgresSaver
 
 logger = logging.getLogger(__name__)
 

@@ -1,6 +1,11 @@
 import asyncio
 from math import isfinite
 
+from components.context.schemas import RetrievedContext
+from components.prompts.hybrid import HybridPromptBuilder
+from core.llm import LLMService
+from evaluation.schemas import RagasMetrics
+from pipelines.hybrid.schemas import PipelineResult
 from ragas.embeddings.base import BaseRagasEmbedding
 from ragas.llms.base import InstructorBaseRagasLLM
 from ragas.metrics.collections import (
@@ -15,12 +20,6 @@ from ragas.metrics.collections import (
     NoiseSensitivity,
     ResponseGroundedness,
 )
-
-from components.context.schemas import RetrievedContext
-from components.prompts.hybrid import HybridPromptBuilder
-from core.llm import LLMService
-from evaluation.schemas import RagasMetrics
-from pipelines.hybrid.schemas import PipelineResult
 
 
 class RagasJudge(InstructorBaseRagasLLM):
@@ -75,8 +74,8 @@ class RagasEvaluationRunner:
             for chunk in pipeline_result.context.chunks
         ]
         answer = pipeline_result.answer
-        evidence = dict(user_input=question, retrieved_contexts=contexts)
-        answer_input = dict(user_input=question, response=answer)
+        evidence = {"user_input": question, "retrieved_contexts": contexts}
+        answer_input = {"user_input": question, "response": answer}
         judge = self.judge
 
         return RagasMetrics(

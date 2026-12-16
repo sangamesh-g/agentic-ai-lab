@@ -1,3 +1,5 @@
+from components.tools.retrieval.schemas import SymbolLookupRequest
+from db.models import Chunk, Document, Symbol
 from sqlalchemy import (
     and_,
     case,
@@ -7,9 +9,6 @@ from sqlalchemy import (
     select,
 )
 from sqlalchemy.ext.asyncio import AsyncSession
-
-from components.tools.retrieval.schemas import SymbolLookupRequest
-from db.models import Chunk, Document, Symbol
 
 
 class SymbolSearchRepository:

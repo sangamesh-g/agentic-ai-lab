@@ -1,8 +1,6 @@
 from enum import Enum
 from typing import Literal
 
-from pydantic import BaseModel, TypeAdapter
-
 from components.agents.coding.schemas import (
     FileSystemRequest,
 )
@@ -15,6 +13,7 @@ from components.agents.planner.schemas import (
 from components.github.schemas import (
     GitExecutionResult,
 )
+from pydantic import BaseModel, TypeAdapter
 
 # ==========================================================
 # Pipeline Status

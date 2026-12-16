@@ -2,7 +2,6 @@
 import os
 from pathlib import Path
 
-
 # Directories that should not be included in the repository tree.
 IGNORED_DIRS = {
     ".git",

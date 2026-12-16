@@ -1,11 +1,10 @@
 import json
 
-from langchain_core.messages import BaseMessage, HumanMessage, SystemMessage
-from pydantic import BaseModel, Field
-
 from evaluation.evaluators.answer import ClaimVerdict
 from evaluation.evaluators.schemas import AnswerAssessment, ContextAssessment
+from langchain_core.messages import BaseMessage, HumanMessage, SystemMessage
 from pipelines.hybrid.schemas import PipelineResult
+from pydantic import BaseModel, Field
 
 
 class JudgeResult(BaseModel):

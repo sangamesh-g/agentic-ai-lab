@@ -1,7 +1,6 @@
 import celery.backends.redis as celery_redis_backend
 import kombu.transport.redis as redis_transport
 from celery import Celery
-
 from core.config import settings
 
 

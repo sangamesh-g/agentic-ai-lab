@@ -1,8 +1,7 @@
-from sqlalchemy.ext.asyncio import AsyncSession
-
 from components.retrieval.schemas import SearchResult
 from db.models import ChunkType
 from domain.chunks.repository import ChunkRepository
+from sqlalchemy.ext.asyncio import AsyncSession
 
 
 class ContextExpander:

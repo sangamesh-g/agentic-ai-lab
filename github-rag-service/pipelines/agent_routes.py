@@ -1,17 +1,15 @@
 # ruff: noqa: B008
 
+from api.deps import get_current_user
+from core.state import state
+from db.session import get_db
+from domain.repositories.service import RepositoryService
 from fastapi import (
     APIRouter,
     Depends,
     HTTPException,
     status,
 )
-from sqlalchemy.ext.asyncio import AsyncSession
-
-from api.deps import get_current_user
-from core.state import state
-from db.session import get_db
-from domain.repositories.service import RepositoryService
 from pipelines.coding.pipelines import CodingPipeline
 from pipelines.coding.schemas import (
     AgentStatusResponse,
@@ -22,6 +20,7 @@ from pipelines.coding.schemas import (
     RunCodingResponse,
 )
 from schemas.auth import UserContext
+from sqlalchemy.ext.asyncio import AsyncSession
 
 router = APIRouter(
     prefix="/agent",

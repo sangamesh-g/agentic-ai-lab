@@ -1,10 +1,6 @@
 from django.urls import path
 
-from .views import (
-    RegisterView,
-    LoginView,
-    MeView
-)
+from .views import LoginView, MeView, RegisterView
 
 urlpatterns = [
     path(

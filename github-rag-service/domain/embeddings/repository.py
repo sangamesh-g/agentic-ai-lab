@@ -1,3 +1,6 @@
+from domain.embeddings.collection import (
+    get_collection_name,
+)
 from qdrant_client import QdrantClient
 from qdrant_client.models import (
     Distance,
@@ -7,10 +10,6 @@ from qdrant_client.models import (
     PointIdsList,
     PointStruct,
     VectorParams,
-)
-
-from domain.embeddings.collection import (
-    get_collection_name,
 )
 
 

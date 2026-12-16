@@ -1,8 +1,5 @@
 # ruff: noqa: B008
 
-from fastapi import APIRouter, Depends
-from sqlalchemy.ext.asyncio import AsyncSession
-
 from api.deps import get_current_user
 from core.state import state
 from db.session import get_db
@@ -13,7 +10,9 @@ from domain.repositories.schema import (
 from domain.repositories.service import (
     RepositoryService,
 )
+from fastapi import APIRouter, Depends
 from schemas.auth import UserContext
+from sqlalchemy.ext.asyncio import AsyncSession
 
 router = APIRouter(
     prefix="/repositories",

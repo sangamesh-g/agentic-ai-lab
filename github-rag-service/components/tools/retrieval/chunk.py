@@ -1,10 +1,9 @@
-from langchain_core.tools import tool
-from sqlalchemy.ext.asyncio import AsyncSession
-
 from components.retrieval.schemas import SearchResult
 from components.tools.retrieval.schemas import ChunkLookupRequest
 from components.utils.SearchResultMapper import to_search_results
 from domain.search.full_text_repository import FullTextSearchRepository
+from langchain_core.tools import tool
+from sqlalchemy.ext.asyncio import AsyncSession
 
 
 def create_chunk_retrieval_tool(

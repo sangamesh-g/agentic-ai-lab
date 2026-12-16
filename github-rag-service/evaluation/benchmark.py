@@ -1,10 +1,9 @@
 from statistics import fmean
 from uuid import UUID, uuid4
 
-from pydantic import BaseModel, Field, computed_field
-
 from evaluation.evaluators.schemas import EvaluationMetrics
 from evaluation.schemas import RagasMetrics
+from pydantic import BaseModel, Field, computed_field
 
 
 class BenchmarkCase(BaseModel):

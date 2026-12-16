@@ -1,7 +1,6 @@
+from db.models import Chunk, Document, Repository, Symbol
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
-
-from db.models import Chunk, Document, Repository, Symbol
 
 
 class RepositoryStatisticsService:

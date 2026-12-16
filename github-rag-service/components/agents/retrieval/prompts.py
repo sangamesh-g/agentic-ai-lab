@@ -1,10 +1,9 @@
+from components.context.schemas import RetrievedContext
 from langchain_core.messages import (
     BaseMessage,
     SystemMessage,
 )
 from langchain_core.prompts import ChatPromptTemplate
-
-from components.context.schemas import RetrievedContext
 
 SYSTEM_PROMPT = """
 You are a repository evidence-gathering agent.sometimes if anyone asks you about some information then answer it.(from the context gathered)

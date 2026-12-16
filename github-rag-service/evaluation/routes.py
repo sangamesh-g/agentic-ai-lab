@@ -6,9 +6,6 @@ import logging
 import time
 from pathlib import Path
 
-from fastapi import APIRouter, Depends
-from sqlalchemy.ext.asyncio import AsyncSession
-
 from api.deps import get_current_user
 from components.prompts.hybrid import HybridPromptBuilder
 from components.retrieval.schemas import RetrievalResponse
@@ -16,16 +13,23 @@ from core.state import state
 from db.session import get_db
 from domain.chunks.repository import ChunkRepository
 from domain.repositories.service import RepositoryService
-from evaluation.benchmark import BenchmarkRequest, BenchmarkResponse, BenchmarkResult, compare_scores
+from evaluation.benchmark import (
+    BenchmarkRequest,
+    BenchmarkResponse,
+    BenchmarkResult,
+    compare_scores,
+)
 from evaluation.runner import EvaluationRunner
 from evaluation.schemas import (
     EvaluationRequest,
     EvaluationResponse,
     RagasEvaluationResponse,
 )
+from fastapi import APIRouter, Depends
 from pipelines.hybrid.pipeline import HybridPipeline
 from pipelines.hybrid.schemas import PipelineResult
 from schemas.auth import UserContext
+from sqlalchemy.ext.asyncio import AsyncSession
 
 logger = logging.getLogger(__name__)
 

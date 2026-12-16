@@ -1,7 +1,6 @@
+from db.models import Document
 from sqlalchemy import delete, select
 from sqlalchemy.ext.asyncio import AsyncSession
-
-from db.models import Document
 
 
 class DocumentRepository:

@@ -7,11 +7,10 @@ from enum import Enum
 from pathlib import Path
 from typing import Any, TypeVar
 
+from core.config import settings
 from pydantic import BaseModel
 from redis.asyncio import Redis
 from redis.asyncio.lock import Lock
-
-from core.config import settings
 
 logger = logging.getLogger(__name__)
 

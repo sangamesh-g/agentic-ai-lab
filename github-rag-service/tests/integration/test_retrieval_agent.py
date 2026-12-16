@@ -1,7 +1,6 @@
 import logging
 
 import pytest
-
 from components.agents.retrieval.agent import RetrievalAgent
 from components.retrieval.service import RetrievalService
 from core.state import state

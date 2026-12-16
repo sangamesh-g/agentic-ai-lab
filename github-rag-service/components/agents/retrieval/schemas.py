@@ -1,6 +1,5 @@
-from pydantic import BaseModel, Field
-
 from components.retrieval.schemas import RetrievedContext
+from pydantic import BaseModel, Field
 
 
 class RetrievalAgentState(BaseModel):

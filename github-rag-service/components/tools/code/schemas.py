@@ -1,8 +1,7 @@
 from enum import Enum
 
-from pydantic import BaseModel, Field, model_validator
-
 from domain.parsing.models import SymbolType
+from pydantic import BaseModel, Field, model_validator
 
 
 class SymbolOperation(str, Enum):

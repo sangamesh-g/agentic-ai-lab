@@ -1,12 +1,5 @@
 import asyncio
 
-from qdrant_client import QdrantClient
-from sentence_transformers import SentenceTransformer
-from sqlalchemy.ext.asyncio import (
-    AsyncSession,
-    async_sessionmaker,
-)
-
 from components.retrieval.fusion.reciprocal_rank import ReciprocalRankFusion
 from components.retrieval.retrievers.base import BaseRetriever
 from components.retrieval.retrievers.dense import DenseRetriever
@@ -15,6 +8,12 @@ from components.retrieval.retrievers.symbol import SymbolRetriever
 from components.retrieval.schemas import (
     RetrievalRequest,
     SearchResult,
+)
+from qdrant_client import QdrantClient
+from sentence_transformers import SentenceTransformer
+from sqlalchemy.ext.asyncio import (
+    AsyncSession,
+    async_sessionmaker,
 )
 from utils.measure import measure_time
 

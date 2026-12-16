@@ -1,9 +1,8 @@
+from core.config import settings
 from opik.integrations.langchain import (
     OpikTracer,
     track_langgraph,
 )
-
-from core.config import settings
 
 
 def instrument_langgraph(graph):

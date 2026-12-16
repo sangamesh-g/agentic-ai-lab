@@ -1,11 +1,10 @@
-from pydantic import BaseModel
-
 from components.context.schemas import (
     RetrievedContext,
 )
 from components.retrieval.schemas import (
     SearchResult,
 )
+from pydantic import BaseModel
 
 
 class PipelineResult(BaseModel):

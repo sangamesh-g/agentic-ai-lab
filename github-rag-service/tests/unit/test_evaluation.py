@@ -4,11 +4,10 @@ from math import log2
 from unittest.mock import AsyncMock, Mock
 
 import pytest
-
 from components.context.schemas import ContextChunk, RetrievedContext
 from components.retrieval.schemas import RetrievalResponse
-from evaluation.evaluators.retrieval import evaluate_retrieval
 from evaluation.evaluators.reranking import evaluate_reranking
+from evaluation.evaluators.retrieval import evaluate_retrieval
 from evaluation.prompt_builder import JudgeResult
 from evaluation.runner import EvaluationRunner
 from evaluation.schemas import EvaluationRequest, EvaluationResponse
@@ -31,12 +30,12 @@ def test_shared_judge_and_stage_rankings(tmp_path, monkeypatch, gold):
     llm.generate.return_value = JudgeResult(
         candidate_relevance=[False, True, True] if gold is None else [],
         useful_context_chunks=[True], supported_reference_facts=[True, False],
-        claims=[dict(claim="blue", supported=True, correct=True),
-                dict(claim="yellow", supported=False, correct=None)],
-        context=dict(context_relevance=1, context_completeness=0.5,
-                     context_noise=0, context_sufficiency=0.5),
-        answer=dict(response_relevancy=1, groundedness=0.5, correctness=0.5,
-                    noise_sensitivity=0, quality_completeness=0.5),
+        claims=[{"claim": "blue", "supported": True, "correct": True},
+                {"claim": "yellow", "supported": False, "correct": None}],
+        context={"context_relevance": 1, "context_completeness": 0.5,
+                     "context_noise": 0, "context_sufficiency": 0.5},
+        answer={"response_relevancy": 1, "groundedness": 0.5, "correctness": 0.5,
+                    "noise_sensitivity": 0, "quality_completeness": 0.5},
     )
     request = EvaluationRequest(repository_id=1, question="Colors?", ground_truth="blue and green")
     chunks = AsyncMock()

@@ -1,8 +1,7 @@
-from sqlalchemy.ext.asyncio import AsyncSession
-
 from db.models import RepositoryTree
 from domain.tree.repository import RepositoryTreeRepository
 from domain.tree.utils import generate_tree
+from sqlalchemy.ext.asyncio import AsyncSession
 
 
 class RepositoryTreeService:

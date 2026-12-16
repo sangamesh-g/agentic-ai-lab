@@ -1,7 +1,5 @@
 from pathlib import Path
 
-from sqlalchemy.ext.asyncio import AsyncSession
-
 from components.agents.coding.schemas import (
     FileSystemRequest,
 )
@@ -27,6 +25,7 @@ from components.tools.filesystem.tool import (
 )
 from domain.parsing.service import CodeParserService
 from domain.tree.service import RepositoryTreeService
+from sqlalchemy.ext.asyncio import AsyncSession
 
 
 class ExecutorService:

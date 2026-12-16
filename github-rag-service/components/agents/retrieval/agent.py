@@ -1,9 +1,6 @@
 import json
 import logging
 
-from langchain_core.messages import AIMessage, HumanMessage, ToolMessage
-from sqlalchemy.ext.asyncio import AsyncSession
-
 from components.agents.base import BaseAgent
 from components.agents.retrieval.prompts import build_prompt
 from components.agents.retrieval.schemas import (
@@ -20,6 +17,8 @@ from components.tools.retrieval.symbol import create_symbol_retrieval_tool
 from components.utils.context import merge_contexts
 from core.llm import LLMService
 from core.state import state
+from langchain_core.messages import AIMessage, HumanMessage, ToolMessage
+from sqlalchemy.ext.asyncio import AsyncSession
 
 logger = logging.getLogger(__name__)
 

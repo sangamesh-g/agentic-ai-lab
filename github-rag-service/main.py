@@ -1,9 +1,8 @@
-from fastapi import FastAPI
-
 from api.routes.auth import router as auth_router
 from api.routes.health import router as health_router
 from core.config import settings
 from core.lifespan import lifespan
+from fastapi import FastAPI
 
 app = FastAPI(
     title=settings.app_name,

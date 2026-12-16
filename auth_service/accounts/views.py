@@ -1,15 +1,10 @@
+from drf_spectacular.utils import OpenApiResponse, extend_schema
 from rest_framework import status
-from rest_framework.views import APIView
 from rest_framework.response import Response
+from rest_framework.views import APIView
 
-from .serializers import (
-    RegisterSerializer,
-    LoginSerializer
-)
+from .serializers import LoginSerializer, RegisterSerializer
 
-from drf_spectacular.utils import (
-    extend_schema,OpenApiResponse
-)
 
 class RegisterView(APIView):
 
@@ -82,17 +77,15 @@ class LoginView(APIView):
             status=status.HTTP_200_OK
         )
     
-from rest_framework.views import APIView
+from django.utils import timezone
 from rest_framework.permissions import IsAuthenticated
-from rest_framework.response import Response
-from rest_framework import status
+from rest_framework.views import APIView
 
 from .serializers import (
     UserSerializer,
     UserUpdateSerializer,
 )
 
-from django.utils import timezone
 
 class MeView(APIView):
 

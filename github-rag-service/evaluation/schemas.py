@@ -1,9 +1,8 @@
 from uuid import UUID, uuid4
 
-from pydantic import BaseModel, Field
-
 from evaluation.evaluators.schemas import EvaluationMetrics
 from pipelines.hybrid.schemas import PipelineResult
+from pydantic import BaseModel, Field
 
 
 class EvaluationRequest(BaseModel):

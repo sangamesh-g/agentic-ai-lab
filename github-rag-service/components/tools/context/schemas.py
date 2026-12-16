@@ -3,9 +3,8 @@
 # =================================================================================================================================================
 from enum import Enum
 
-from pydantic import BaseModel, Field
-
 from components.context.schemas import RetrievedContext
+from pydantic import BaseModel, Field
 
 
 class ContextOperation(str, Enum):

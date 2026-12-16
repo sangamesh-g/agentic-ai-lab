@@ -1,11 +1,8 @@
 import logging
 from uuid import uuid4
 
-from langgraph.types import Command
-from slugify import slugify
-from sqlalchemy.ext.asyncio import AsyncSession
-
 from core.tracing.langgraph import instrument_langgraph
+from langgraph.types import Command
 from pipelines.coding.graph import build_graph
 from pipelines.coding.nodes import CodingNodes
 from pipelines.coding.repository import CodingPipelineRepository
@@ -17,6 +14,8 @@ from pipelines.coding.schemas import (
     RunCodingResponse,
 )
 from pipelines.coding.state import CodingGraphState
+from slugify import slugify
+from sqlalchemy.ext.asyncio import AsyncSession
 
 logger = logging.getLogger(__name__)
 

@@ -9,9 +9,8 @@ Create Date: 2026-07-06 17:13:34.989424
 from collections.abc import Sequence
 
 import sqlalchemy as sa
-from sqlalchemy.dialects import postgresql
-
 from alembic import op
+from sqlalchemy.dialects import postgresql
 
 # revision identifiers, used by Alembic.
 revision: str = "39cc0fae9f7e"

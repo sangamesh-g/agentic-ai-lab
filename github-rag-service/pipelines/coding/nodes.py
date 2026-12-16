@@ -1,7 +1,5 @@
 import logging
 
-from langgraph.types import interrupt
-
 from components.agents.coding.agent import CodingAgent
 from components.agents.coding.schemas import CodingRequest
 from components.agents.executor.service import ExecutorService
@@ -14,6 +12,7 @@ from components.github.schemas import GitExecutionRequest
 from components.github.service import GitExecutionService
 from components.retrieval.schemas import RetrievalRequest
 from components.retrieval.service import RetrievalService
+from langgraph.types import interrupt
 from pipelines.coding.retry import (
     is_retryable,
 )

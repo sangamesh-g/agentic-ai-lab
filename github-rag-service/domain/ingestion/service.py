@@ -2,10 +2,6 @@ import logging
 import time
 from datetime import datetime
 
-from qdrant_client import QdrantClient
-from sentence_transformers import SentenceTransformer
-from sqlalchemy.ext.asyncio import AsyncSession
-
 from db.models import (
     Repository,
     RepositoryStatus,
@@ -26,6 +22,9 @@ from domain.repositories.statistics import (
     RepositoryStatisticsService,
 )
 from domain.tree.service import RepositoryTreeService
+from qdrant_client import QdrantClient
+from sentence_transformers import SentenceTransformer
+from sqlalchemy.ext.asyncio import AsyncSession
 
 logger = logging.getLogger(__name__)
 

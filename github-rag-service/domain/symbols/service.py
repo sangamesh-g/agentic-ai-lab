@@ -1,5 +1,3 @@
-from sqlalchemy.ext.asyncio import AsyncSession
-
 from db.models import (
     Symbol,
     SymbolType,
@@ -7,6 +5,7 @@ from db.models import (
 from domain.symbols.repository import (
     SymbolRepository,
 )
+from sqlalchemy.ext.asyncio import AsyncSession
 
 
 class SymbolService:
