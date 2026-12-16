@@ -8,7 +8,7 @@ from .serializers import LoginSerializer, RegisterSerializer
 
 class RegisterView(APIView):
 
-    permission_classes = []
+    permission_classes = ()
 
     @extend_schema(
         request=RegisterSerializer,
@@ -60,7 +60,7 @@ class RegisterView(APIView):
 )
 class LoginView(APIView):
 
-    permission_classes = []
+    permission_classes = ()
 
     def post(self, request):
 
@@ -89,7 +89,7 @@ from .serializers import (
 
 class MeView(APIView):
 
-    permission_classes = [IsAuthenticated]
+    permission_classes = (IsAuthenticated,)
 
     @extend_schema(
         tags=["Users"],
