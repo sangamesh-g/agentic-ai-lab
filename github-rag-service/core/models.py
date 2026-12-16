@@ -1,7 +1,8 @@
 from pathlib import Path
 
-from core.config import settings
 from sentence_transformers import CrossEncoder, SentenceTransformer
+
+from core.config import settings
 
 MODEL_DIR = Path("models")
 

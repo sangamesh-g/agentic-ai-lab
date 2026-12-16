@@ -1,9 +1,10 @@
+from sqlalchemy.ext.asyncio import AsyncSession
+
 from core.state import state
 from db.models.ingestion.chunk import Chunk
 from domain.chunks.repository import (
     ChunkRepository,
 )
-from sqlalchemy.ext.asyncio import AsyncSession
 
 
 class ChunkService:

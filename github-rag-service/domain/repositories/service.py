@@ -1,3 +1,8 @@
+from fastapi import HTTPException, status
+from qdrant_client import QdrantClient
+from sentence_transformers import SentenceTransformer
+from sqlalchemy.ext.asyncio import AsyncSession
+
 from db.models import Repository, RepositoryStatus
 from domain.embeddings.service import EmbeddingService
 from domain.github.service import GitService
@@ -6,10 +11,6 @@ from domain.repositories.repository import (
     RepositoryRepository,
 )
 from domain.synchronization.service import SynchronizationService
-from fastapi import HTTPException, status
-from qdrant_client import QdrantClient
-from sentence_transformers import SentenceTransformer
-from sqlalchemy.ext.asyncio import AsyncSession
 
 
 class RepositoryService:

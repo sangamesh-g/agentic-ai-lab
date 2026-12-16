@@ -2,11 +2,12 @@ import logging
 from pathlib import Path
 
 import tree_sitter_python
+from tree_sitter import Language, Parser
+
 from components.tools.code.schemas import SymbolEdit, SymbolInfo
 from domain.parsing.models import ParsedChunk, ParsedSymbol
 from domain.parsing.parsers.base import BaseParser
 from domain.parsing.parsers.python import PythonParser
-from tree_sitter import Language, Parser
 
 logger = logging.getLogger(__name__)
 

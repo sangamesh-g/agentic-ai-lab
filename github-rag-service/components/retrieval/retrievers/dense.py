@@ -1,3 +1,10 @@
+from qdrant_client import QdrantClient
+from sentence_transformers import SentenceTransformer
+from sqlalchemy.ext.asyncio import (
+    AsyncSession,
+    async_sessionmaker,
+)
+
 from components.retrieval.retrievers.base import BaseRetriever
 from components.retrieval.schemas import (
     RetrievalRequest,
@@ -6,12 +13,6 @@ from components.retrieval.schemas import (
 )
 from domain.chunks.repository import ChunkRepository
 from domain.embeddings.service import EmbeddingService
-from qdrant_client import QdrantClient
-from sentence_transformers import SentenceTransformer
-from sqlalchemy.ext.asyncio import (
-    AsyncSession,
-    async_sessionmaker,
-)
 from utils.measure import measure_time
 
 

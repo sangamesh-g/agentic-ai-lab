@@ -1,7 +1,8 @@
+from pydantic import BaseModel, Field
+
 from components.agents.planner.schemas import ImplementationTask, PlanningIteration
 from components.context.schemas import RetrievedContext
 from db.models import SymbolType
-from pydantic import BaseModel, Field
 
 
 class CodingRequest(BaseModel):

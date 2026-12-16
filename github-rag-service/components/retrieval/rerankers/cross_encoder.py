@@ -1,10 +1,11 @@
+from sentence_transformers import CrossEncoder
+
 from components.retrieval.rerankers.base import (
     BaseReranker,
 )
 from components.retrieval.schemas import (
     SearchResult,
 )
-from sentence_transformers import CrossEncoder
 from utils.measure import measure_time
 
 

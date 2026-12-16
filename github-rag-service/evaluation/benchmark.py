@@ -1,9 +1,10 @@
 from statistics import fmean
 from uuid import UUID, uuid4
 
+from pydantic import BaseModel, Field, computed_field
+
 from evaluation.evaluators.schemas import EvaluationMetrics
 from evaluation.schemas import RagasMetrics
-from pydantic import BaseModel, Field, computed_field
 
 
 class BenchmarkCase(BaseModel):
@@ -47,7 +48,9 @@ class BenchmarkSummary(BaseModel):
     ragas: dict[str, MetricSummary]
 
 
-def _summarize_metrics(records: list[dict[str, float | None]]) -> dict[str, MetricSummary]:
+def _summarize_metrics(
+    records: list[dict[str, float | None]],
+) -> dict[str, MetricSummary]:
     scores_by_metric: dict[str, list[float]] = {}
     for record in records:
         for metric, score in record.items():
@@ -55,7 +58,9 @@ def _summarize_metrics(records: list[dict[str, float | None]]) -> dict[str, Metr
             if score is not None:
                 scores.append(score)
     return {
-        metric: MetricSummary(scored_cases=len(scores), mean=fmean(scores) if scores else None)
+        metric: MetricSummary(
+            scored_cases=len(scores), mean=fmean(scores) if scores else None
+        )
         for metric, scores in scores_by_metric.items()
     }
 
@@ -89,24 +94,60 @@ class BenchmarkResponse(BaseModel):
 # Explicit pairings by scoring dimension. Retrieval rankings and other metrics
 # specific to one evaluator remain available in the full per-case results.
 METRIC_PAIRS = (
-    ("context", "context_precision", "context_precision",
-     "Manual counts useful chunks. Ragas also weights their order."),
-    ("context", "context_recall", "context_recall",
-     "Both estimate reference fact coverage using their own claim judgments."),
-    ("context", "context_relevance", "context_relevance",
-     "Both rate the relevance of the final context to the question."),
-    ("answer", "faithfulness", "faithfulness",
-     "Both estimate the share of supported answer claims using their own claim extraction."),
-    ("answer", "groundedness", "response_groundedness",
-     "Both assess support for the answer in the final context."),
-    ("answer", "response_relevancy", "answer_relevancy",
-     "Manual judges directness. Ragas compares the question to questions inferred from the answer."),
-    ("answer", "correctness", "answer_accuracy",
-     "Manual judges overall agreement with the reference. Ragas uses its answer accuracy rubric."),
-    ("answer", "correctness", "answer_correctness",
-     "Manual judges overall agreement. Ragas combines statement overlap and semantic similarity."),
-    ("answer", "factual_correctness", "factual_correctness",
-     "Manual scores verifiable claims. Ragas uses claim-level precision and recall in its default F1 mode."),
+    (
+        "context",
+        "context_precision",
+        "context_precision",
+        "Manual counts useful chunks. Ragas also weights their order.",
+    ),
+    (
+        "context",
+        "context_recall",
+        "context_recall",
+        "Both estimate reference fact coverage using their own claim judgments.",
+    ),
+    (
+        "context",
+        "context_relevance",
+        "context_relevance",
+        "Both rate the relevance of the final context to the question.",
+    ),
+    (
+        "answer",
+        "faithfulness",
+        "faithfulness",
+        "Both estimate the share of supported answer claims using their own claim extraction.",
+    ),
+    (
+        "answer",
+        "groundedness",
+        "response_groundedness",
+        "Both assess support for the answer in the final context.",
+    ),
+    (
+        "answer",
+        "response_relevancy",
+        "answer_relevancy",
+        "Manual judges directness. Ragas compares the question to questions inferred from the answer.",
+    ),
+    (
+        "answer",
+        "correctness",
+        "answer_accuracy",
+        "Manual judges overall agreement with the reference. Ragas uses its answer accuracy rubric.",
+    ),
+    (
+        "answer",
+        "correctness",
+        "answer_correctness",
+        "Manual judges overall agreement. Ragas combines statement overlap and semantic similarity.",
+    ),
+    (
+        "answer",
+        "factual_correctness",
+        "factual_correctness",
+        "Manual scores verifiable claims. Ragas uses claim-level precision and recall in its default F1 mode.",
+    ),
 )
 
 
@@ -123,13 +164,15 @@ def compare_scores(results: list[BenchmarkResult]) -> list[ScoreComparison]:
                 ragas_scores.append(ragas_score)
         manual_mean = fmean(manual_scores) if manual_scores else None
         ragas_mean = fmean(ragas_scores) if ragas_scores else None
-        comparisons.append(ScoreComparison(
-            manual_metric=f"{section}.{manual_metric}",
-            ragas_metric=ragas_metric,
-            interpretation=interpretation,
-            paired_cases=len(manual_scores),
-            manual_mean=manual_mean,
-            ragas_mean=ragas_mean,
-            ragas_minus_manual=ragas_mean - manual_mean if manual_scores else None,
-        ))
+        comparisons.append(
+            ScoreComparison(
+                manual_metric=f"{section}.{manual_metric}",
+                ragas_metric=ragas_metric,
+                interpretation=interpretation,
+                paired_cases=len(manual_scores),
+                manual_mean=manual_mean,
+                ragas_mean=ragas_mean,
+                ragas_minus_manual=ragas_mean - manual_mean if manual_scores else None,
+            )
+        )
     return comparisons

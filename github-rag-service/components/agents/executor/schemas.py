@@ -1,12 +1,13 @@
 from typing import Generic, TypeVar
 
+from pydantic import BaseModel, Field
+
 from components.agents.coding.schemas import (
     CreateFileRequest,
     DeleteFileRequest,
     RenameFileRequest,
     SymbolEditRequest,
 )
-from pydantic import BaseModel, Field
 
 T = TypeVar("T")
 

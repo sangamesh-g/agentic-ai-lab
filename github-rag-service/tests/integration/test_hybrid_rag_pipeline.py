@@ -1,6 +1,7 @@
 import logging
 
 import pytest
+
 from core.state import state
 from db.session import get_db
 from pipelines.hybrid.pipeline import HybridPipeline

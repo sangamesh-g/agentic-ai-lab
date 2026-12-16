@@ -1,10 +1,12 @@
 # ruff: noqa: B008
 
+from fastapi import APIRouter, Depends
+from sqlalchemy.ext.asyncio import AsyncSession
+
 from api.deps import get_current_user
 from core.state import state
 from db.session import get_db
 from domain.repositories.service import RepositoryService
-from fastapi import APIRouter, Depends
 from pipelines.agentic.pipeline import AgenticPipeline
 from pipelines.hybrid.pipeline import HybridPipeline
 from pipelines.schemas import (
@@ -14,7 +16,6 @@ from pipelines.schemas import (
     HybridRAGResponse,
 )
 from schemas.auth import UserContext
-from sqlalchemy.ext.asyncio import AsyncSession
 from utils.measure import measure_time
 
 router = APIRouter(

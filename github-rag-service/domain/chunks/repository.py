@@ -1,8 +1,9 @@
 from collections import defaultdict
 
-from db.models import Chunk, ChunkType, Document
 from sqlalchemy import case, delete, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
+
+from db.models import Chunk, ChunkType, Document
 
 
 class ChunkRepository:

@@ -1,10 +1,11 @@
-from components.context.schemas import RetrievedContext
-from components.prompts.base import BasePromptBuilder
 from langchain_core.messages import (
     BaseMessage,
     SystemMessage,
 )
 from langchain_core.prompts import ChatPromptTemplate
+
+from components.context.schemas import RetrievedContext
+from components.prompts.base import BasePromptBuilder
 
 
 class HybridPromptBuilder(BasePromptBuilder):

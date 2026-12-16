@@ -1,5 +1,6 @@
-from core.config import settings
 from opik import Opik
+
+from core.config import settings
 
 opik = Opik(
     api_key=settings.opik_api_key,

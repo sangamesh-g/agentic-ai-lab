@@ -1,3 +1,12 @@
+from qdrant_client import QdrantClient
+from sentence_transformers import (
+    CrossEncoder,
+    SentenceTransformer,
+)
+from sqlalchemy.ext.asyncio import (
+    AsyncSession,
+)
+
 from components.context.builder import ContextBuilder
 from components.context.expander import ContextExpander
 from components.retrieval.rerankers.cross_encoder import (
@@ -12,14 +21,6 @@ from components.retrieval.schemas import (
 )
 from core.state import state
 from db.session import get_session_factory
-from qdrant_client import QdrantClient
-from sentence_transformers import (
-    CrossEncoder,
-    SentenceTransformer,
-)
-from sqlalchemy.ext.asyncio import (
-    AsyncSession,
-)
 from utils.measure import measure_time
 
 

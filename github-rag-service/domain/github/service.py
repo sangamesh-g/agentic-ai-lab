@@ -5,15 +5,16 @@ from collections.abc import Iterator
 from pathlib import Path
 from urllib.parse import urlparse
 
+from git import Repo
+from git.objects.blob import Blob
+from git.objects.commit import Commit
+from git.objects.tree import Tree
+
 from core.config import settings
 from domain.github.schemas import (
     GitChangeType,
     GitFileChange,
 )
-from git import Repo
-from git.objects.blob import Blob
-from git.objects.commit import Commit
-from git.objects.tree import Tree
 
 
 class GitService:

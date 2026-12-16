@@ -1,4 +1,4 @@
-﻿"""Binary relevance formulas shared by the two stages that produce ordered chunk IDs."""
+"""Binary relevance formulas shared by the two stages that produce ordered chunk IDs."""
 
 from dataclasses import dataclass
 from itertools import islice
@@ -44,6 +44,8 @@ class RankingAtK:
             return 0.0
         best_possible_hits = min(self.top_k, self.total_relevant_chunks)
         ideal_positions = range(1, best_possible_hits + 1)
-        actual_gain = sum(1 / log2(position + 1) for position in self.relevant_positions)
+        actual_gain = sum(
+            1 / log2(position + 1) for position in self.relevant_positions
+        )
         ideal_gain = sum(1 / log2(position + 1) for position in ideal_positions)
         return actual_gain / ideal_gain

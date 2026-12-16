@@ -1,3 +1,5 @@
+from sqlalchemy.ext.asyncio import AsyncSession
+
 from db.models import Document
 from domain.chunks.service import (
     ChunkService,
@@ -5,7 +7,6 @@ from domain.chunks.service import (
 from domain.symbols.service import (
     SymbolService,
 )
-from sqlalchemy.ext.asyncio import AsyncSession
 
 
 class IndexingService:

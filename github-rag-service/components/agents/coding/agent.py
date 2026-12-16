@@ -1,6 +1,9 @@
 import json
 from pathlib import Path
 
+from langchain_core.messages import AIMessage, HumanMessage, ToolMessage
+from sqlalchemy.ext.asyncio import AsyncSession
+
 from components.agents.base import BaseAgent
 from components.agents.coding.prompts import PROMPT
 from components.agents.coding.schemas import CodingRequest, CodingResponse
@@ -9,8 +12,6 @@ from components.tools.filesystem.tool import create_filesystem_tools
 from core.llm import LLMService
 from domain.parsing.service import CodeParserService
 from domain.tree.service import RepositoryTreeService
-from langchain_core.messages import AIMessage, HumanMessage, ToolMessage
-from sqlalchemy.ext.asyncio import AsyncSession
 
 MAX_LLM_CALLS = 4
 MAX_TOOL_ITERATIONS = MAX_LLM_CALLS - 1

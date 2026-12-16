@@ -1,10 +1,11 @@
 from collections.abc import AsyncIterator
 from typing import TypeVar
 
-from core.llm import LLMService
-from core.state import state
 from langchain_core.messages import BaseMessage
 from pydantic import BaseModel
+
+from core.llm import LLMService
+from core.state import state
 
 T = TypeVar("T", bound=BaseModel)
 
@@ -29,6 +30,7 @@ class FakeLLM(LLMService):
             if response_model is not None:
                 return response_model.model_validate_json(cached)
             if stream:
+
                 async def replay() -> AsyncIterator[str]:
                     yield cached
 
@@ -45,6 +47,7 @@ class FakeLLM(LLMService):
             **kwargs,
         )
         if stream:
+
             async def record_stream() -> AsyncIterator[str]:
                 parts = []
                 async for part in result:

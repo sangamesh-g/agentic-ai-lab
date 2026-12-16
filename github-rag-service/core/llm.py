@@ -2,8 +2,6 @@ import logging
 from collections.abc import AsyncIterator, Callable, Iterator, Sequence
 from typing import TypeVar
 
-from core.config import settings
-from core.state import state
 from langchain_core.language_models import BaseChatModel
 from langchain_core.messages import (
     AIMessage,
@@ -16,6 +14,9 @@ from langchain_core.tools import BaseTool
 from langchain_google_genai import ChatGoogleGenerativeAI
 from langchain_openai import ChatOpenAI
 from pydantic import BaseModel
+
+from core.config import settings
+from core.state import state
 from utils.measure import measure_time
 
 logger = logging.getLogger(__name__)
@@ -24,7 +25,6 @@ Output = TypeVar("Output")
 
 
 class LLMService:
-
     def __init__(self):
 
         self.provider = settings.llm_provider
@@ -36,22 +36,17 @@ class LLMService:
             api_key = key.get_secret_value()
 
             if self.provider == "google":
-
                 client = ChatGoogleGenerativeAI(
                     model=self.model,
                     google_api_key=api_key,
                 )
 
             elif self.provider == "groq":
-
                 from langchain_groq import ChatGroq
-                client = ChatGroq(
-                    model=self.model,
-                    api_key=api_key
-                )
+
+                client = ChatGroq(model=self.model, api_key=api_key)
 
             else:
-
                 client = ChatOpenAI(
                     model=self.model,
                     api_key=api_key,
@@ -61,7 +56,9 @@ class LLMService:
             self.clients.append(client)
 
         if not self.clients:
-            raise ValueError("Set LLM_API_KEYS to a JSON array with at least one API key.")
+            raise ValueError(
+                "Set LLM_API_KEYS to a JSON array with at least one API key."
+            )
 
         self._next_key_index = 0
 
@@ -101,6 +98,7 @@ class LLMService:
 
         if response:
             if stream:
+
                 async def cached_stream() -> AsyncIterator[str]:
                     yield response
 
@@ -229,7 +227,6 @@ class LLMService:
         error_message = str(exc).lower()
         return any(error in error_message for error in quota_errors)
 
-
     async def _invoke(
         self,
         messages: list[BaseMessage],
@@ -299,11 +296,9 @@ class LLMService:
         last_error = None
 
         for attempt, client in enumerate(self._get_ordered_clients(), start=1):
-
             started = False
 
             try:
-
                 llm = client.bind(
                     temperature=temperature,
                     timeout=timeout,
@@ -312,17 +307,14 @@ class LLMService:
                 )
 
                 async for chunk in llm.astream(messages):
-
                     text = str(chunk.text)
                     if text:
-
                         started = True
                         yield text
 
                 return
 
             except Exception as exc:
-
                 if started or not self._is_retryable_error(exc):
                     raise
 
@@ -338,7 +330,6 @@ class LLMService:
         raise RuntimeError(
             "All configured LLM API keys failed during streaming."
         ) from last_error
-
 
     def bind_tools(
         self, tools: Sequence[BaseTool]

@@ -1,3 +1,8 @@
+from sqlalchemy.ext.asyncio import (
+    AsyncSession,
+    async_sessionmaker,
+)
+
 from components.query.lexical import extract_search_terms
 from components.retrieval.retrievers.base import BaseRetriever
 from components.retrieval.schemas import (
@@ -6,10 +11,6 @@ from components.retrieval.schemas import (
     SearchResult,
 )
 from domain.search.symbol_repository import SymbolSearchRepository
-from sqlalchemy.ext.asyncio import (
-    AsyncSession,
-    async_sessionmaker,
-)
 from utils.measure import measure_time
 
 

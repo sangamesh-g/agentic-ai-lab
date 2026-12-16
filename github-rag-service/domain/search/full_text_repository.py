@@ -1,7 +1,8 @@
-from components.tools.retrieval.schemas import ChunkLookupRequest
-from db.models import Chunk, Document
 from sqlalchemy import and_, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
+
+from components.tools.retrieval.schemas import ChunkLookupRequest
+from db.models import Chunk, Document
 
 
 class FullTextSearchRepository:

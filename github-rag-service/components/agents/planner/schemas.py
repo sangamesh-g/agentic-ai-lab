@@ -1,7 +1,8 @@
 from typing import Literal
 
-from components.context.schemas import RetrievedContext
 from pydantic import BaseModel, Field
+
+from components.context.schemas import RetrievedContext
 
 
 class ImplementationTask(BaseModel):

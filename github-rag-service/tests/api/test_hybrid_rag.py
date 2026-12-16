@@ -1,6 +1,7 @@
 import logging
 
 import pytest
+
 from tests.conftest import question_project_roles
 
 logger = logging.getLogger(__name__)

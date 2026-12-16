@@ -1,7 +1,8 @@
 # ruff: noqa: B008
 
-from api.deps import get_current_user
 from fastapi import APIRouter, Depends
+
+from api.deps import get_current_user
 from schemas.auth import UserContext
 
 router = APIRouter(tags=["Auth"])

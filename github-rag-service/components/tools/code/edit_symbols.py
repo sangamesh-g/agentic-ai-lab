@@ -1,12 +1,13 @@
 import logging
 from pathlib import Path
 
+from langchain_core.tools import tool
+
 from components.tools.code.schemas import (
     CodeEditResponse,
     EditSymbolsRequest,
 )
 from domain.parsing.service import CodeParserService
-from langchain_core.tools import tool
 
 logger = logging.getLogger(__name__)
 

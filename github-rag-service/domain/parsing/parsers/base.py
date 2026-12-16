@@ -1,6 +1,8 @@
 import re
 from abc import ABC, abstractmethod
 
+from tree_sitter import Node
+
 from components.tools.code.schemas import (
     SymbolEdit,
     SymbolInfo,
@@ -9,7 +11,6 @@ from domain.parsing.models import (
     ParsedChunk,
     ParsedSymbol,
 )
-from tree_sitter import Node
 
 
 class BaseParser(ABC):
