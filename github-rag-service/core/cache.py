@@ -7,10 +7,11 @@ from enum import Enum
 from pathlib import Path
 from typing import Any, TypeVar
 
-from core.config import settings
 from pydantic import BaseModel
 from redis.asyncio import Redis
 from redis.asyncio.lock import Lock
+
+from core.config import settings
 
 logger = logging.getLogger(__name__)
 
@@ -63,7 +64,11 @@ class CacheKeys:
     def fake_llm_key(messages: list[dict]) -> str:
         fields = ("type", "role", "name", "content", "tool_calls", "tool_call_id")
         context = [
-            {field: message[field] for field in fields if message.get(field) is not None}
+            {
+                field: message[field]
+                for field in fields
+                if message.get(field) is not None
+            }
             for message in messages
         ]
         payload = json.dumps(context, sort_keys=True, separators=(",", ":"))

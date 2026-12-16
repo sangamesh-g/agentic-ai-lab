@@ -78,7 +78,9 @@ class Settings(BaseSettings):
         if "llm_api_keys" not in self.model_fields_set and self.llm_api_key is not None:
             keys = [self.llm_api_key]
         values = (key.get_secret_value().strip() for key in keys)
-        self.llm_api_keys = [SecretStr(value) for value in dict.fromkeys(values) if value]
+        self.llm_api_keys = [
+            SecretStr(value) for value in dict.fromkeys(values) if value
+        ]
         return self
 
     @computed_field

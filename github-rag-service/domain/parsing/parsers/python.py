@@ -1,6 +1,8 @@
 import textwrap
 from dataclasses import dataclass
 
+from tree_sitter import Node
+
 from components.tools.code.schemas import (
     SymbolEdit,
     SymbolInfo,
@@ -14,7 +16,6 @@ from domain.parsing.models import (
 )
 from domain.parsing.parsers.base import BaseParser
 from domain.parsing.parsers.schemas import EditOperation
-from tree_sitter import Node
 
 
 @dataclass(slots=True)

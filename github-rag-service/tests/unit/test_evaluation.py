@@ -4,6 +4,7 @@ from math import log2
 from unittest.mock import AsyncMock, Mock
 
 import pytest
+
 from components.context.schemas import ContextChunk, RetrievedContext
 from components.retrieval.schemas import RetrievalResponse
 from evaluation.evaluators.reranking import evaluate_reranking
@@ -17,37 +18,78 @@ from pipelines.hybrid.schemas import PipelineResult
 @pytest.mark.parametrize("gold", [None, {2, 3, 9}])
 def test_shared_judge_and_stage_rankings(tmp_path, monkeypatch, gold):
     monkeypatch.chdir(tmp_path)
-    context = RetrievedContext(chunks=[ContextChunk(
-        chunk_id=8, repository_id=1, document_id=1, file_path="notes",
-        qualified_name=None, chunk_type="MODULE", start_line=1, end_line=1, content="blue",
-    )])
+    context = RetrievedContext(
+        chunks=[
+            ContextChunk(
+                chunk_id=8,
+                repository_id=1,
+                document_id=1,
+                file_path="notes",
+                qualified_name=None,
+                chunk_type="MODULE",
+                start_line=1,
+                end_line=1,
+                content="blue",
+            )
+        ]
+    )
     trace = RetrievalResponse(
         retrieved_chunk_ids=[1, 2, 3],
-        reranked_chunk_ids=[3, 2], context=context, results=[],
+        reranked_chunk_ids=[3, 2],
+        context=context,
+        results=[],
     )
-    result = PipelineResult(answer="blue and yellow", retrieval_results=[], context=context)
+    result = PipelineResult(
+        answer="blue and yellow", retrieval_results=[], context=context
+    )
     llm = AsyncMock()
     llm.generate.return_value = JudgeResult(
         candidate_relevance=[False, True, True] if gold is None else [],
-        useful_context_chunks=[True], supported_reference_facts=[True, False],
-        claims=[{"claim": "blue", "supported": True, "correct": True},
-                {"claim": "yellow", "supported": False, "correct": None}],
-        context={"context_relevance": 1, "context_completeness": 0.5,
-                     "context_noise": 0, "context_sufficiency": 0.5},
-        answer={"response_relevancy": 1, "groundedness": 0.5, "correctness": 0.5,
-                    "noise_sensitivity": 0, "quality_completeness": 0.5},
+        useful_context_chunks=[True],
+        supported_reference_facts=[True, False],
+        claims=[
+            {"claim": "blue", "supported": True, "correct": True},
+            {"claim": "yellow", "supported": False, "correct": None},
+        ],
+        context={
+            "context_relevance": 1,
+            "context_completeness": 0.5,
+            "context_noise": 0,
+            "context_sufficiency": 0.5,
+        },
+        answer={
+            "response_relevancy": 1,
+            "groundedness": 0.5,
+            "correctness": 0.5,
+            "noise_sensitivity": 0,
+            "quality_completeness": 0.5,
+        },
     )
-    request = EvaluationRequest(repository_id=1, question="Colors?", ground_truth="blue and green")
+    request = EvaluationRequest(
+        repository_id=1, question="Colors?", ground_truth="blue and green"
+    )
     chunks = AsyncMock()
     chunks.get_chunk_contents.return_value = {3: "green", 1: "red", 2: "blue"}
-    metrics = asyncio.run(EvaluationRunner(llm, chunks).evaluate(
-        question="Colors?", ground_truth="blue and green", pipeline_result=result,
-        retrieval=trace, top_k=2, relevant_chunk_ids=gold, evaluation_id=request.evaluation_id,
-    ))
-    response = EvaluationResponse(evaluation_id=request.evaluation_id, metrics=metrics, pipeline_result=result)
+    metrics = asyncio.run(
+        EvaluationRunner(llm, chunks).evaluate(
+            question="Colors?",
+            ground_truth="blue and green",
+            pipeline_result=result,
+            retrieval=trace,
+            top_k=2,
+            relevant_chunk_ids=gold,
+            evaluation_id=request.evaluation_id,
+        )
+    )
+    response = EvaluationResponse(
+        evaluation_id=request.evaluation_id, metrics=metrics, pipeline_result=result
+    )
     record = json.loads((tmp_path / "logs/metrics.jsonl").read_text())
     assert record["evaluation_id"] == response.model_dump(mode="json")["evaluation_id"]
-    assert EvaluationRequest.model_validate(request.model_dump()).evaluation_id == request.evaluation_id
+    assert (
+        EvaluationRequest.model_validate(request.model_dump()).evaluation_id
+        == request.evaluation_id
+    )
     if gold is None:
         chunks.get_chunk_contents.assert_awaited_once_with([1, 2, 3])
     else:
@@ -83,15 +125,25 @@ def test_reranking_accepts_missing_scores_and_orders_zero_above_negative():
     from components.retrieval.rerankers.cross_encoder import CrossEncoderReranker
     from components.retrieval.schemas import SearchResult
 
-    first = SearchResult.model_validate({
-        "chunk_id": 1, "repository_id": 1, "document_id": 1, "scores": None,
-        "content": "first", "file_path": "notes", "chunk_type": "MODULE",
-        "start_line": 1, "end_line": 1,
-    })
+    first = SearchResult.model_validate(
+        {
+            "chunk_id": 1,
+            "repository_id": 1,
+            "document_id": 1,
+            "scores": None,
+            "content": "first",
+            "file_path": "notes",
+            "chunk_type": "MODULE",
+            "start_line": 1,
+            "end_line": 1,
+        }
+    )
     second = first.model_copy(deep=True, update={"chunk_id": 2, "content": "second"})
     model = Mock()
     model.predict.return_value = [-1.0, 0.0]
-    ranked = asyncio.run(CrossEncoderReranker(model).rerank("question", [first, second], 2))
+    ranked = asyncio.run(
+        CrossEncoderReranker(model).rerank("question", [first, second], 2)
+    )
     assert [chunk.chunk_id for chunk in ranked] == [2, 1]
 
 
@@ -103,7 +155,9 @@ def test_retrieval_rebuilds_incomplete_cache_entries(monkeypatch, missing_result
 
     context = RetrievedContext(chunks=[])
     cached = RetrievalResponse(
-        context=context, retrieved_chunk_ids=[], reranked_chunk_ids=[] if missing_results else None,
+        context=context,
+        retrieved_chunk_ids=[],
+        reranked_chunk_ids=[] if missing_results else None,
         results=None if missing_results else [],
     )
     cache = AsyncMock()
@@ -131,11 +185,19 @@ def test_class_expansion_keeps_evidence_in_its_source_document():
     from db.models import ChunkType
 
     first = SearchResult(
-        chunk_id=1, repository_id=1, document_id=1, content="class Service:",
-        file_path="a.py", qualified_name="Service", chunk_type=ChunkType.CLASS,
-        start_line=1, end_line=1,
+        chunk_id=1,
+        repository_id=1,
+        document_id=1,
+        content="class Service:",
+        file_path="a.py",
+        qualified_name="Service",
+        chunk_type=ChunkType.CLASS,
+        start_line=1,
+        end_line=1,
     )
-    second = first.model_copy(update={"chunk_id": 2, "document_id": 2, "file_path": "b.py"})
+    second = first.model_copy(
+        update={"chunk_id": 2, "document_id": 2, "file_path": "b.py"}
+    )
     expander = ContextExpander(Mock())
     expander.chunk_repository = AsyncMock()
     expander.chunk_repository.get_classes_methods.side_effect = [
@@ -144,8 +206,10 @@ def test_class_expansion_keeps_evidence_in_its_source_document():
     ]
     expanded = asyncio.run(expander.expand([first, second]))
     assert [chunk.content.splitlines()[-1] for chunk in expanded] == [
-        "def a(self): ...", "def b(self): ...",
+        "def a(self): ...",
+        "def b(self): ...",
     ]
+
 
 def test_reordering_the_same_chunks_changes_first_relevant_rank():
     relevant_chunk_ids = {42}

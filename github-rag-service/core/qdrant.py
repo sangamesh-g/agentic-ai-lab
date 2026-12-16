@@ -1,5 +1,6 @@
-from core.config import settings
 from qdrant_client import AsyncQdrantClient
+
+from core.config import settings
 
 
 def create_qdrant_client():

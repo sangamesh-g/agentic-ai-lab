@@ -1,10 +1,11 @@
 import time
 
+from sqlalchemy.ext.asyncio import AsyncSession
+
 from components.agents.retrieval.agent import RetrievalAgent
 from components.retrieval.service import RetrievalService
 from core.llm import LLMService
 from pipelines.agentic.schemas import PipelineResult
-from sqlalchemy.ext.asyncio import AsyncSession
 
 
 class AgenticPipeline:

@@ -1,17 +1,26 @@
 import json
 
+from langchain_core.messages import BaseMessage, HumanMessage, SystemMessage
+from pydantic import BaseModel, Field
+
 from evaluation.evaluators.answer import ClaimVerdict
 from evaluation.evaluators.schemas import AnswerAssessment, ContextAssessment
-from langchain_core.messages import BaseMessage, HumanMessage, SystemMessage
 from pipelines.hybrid.schemas import PipelineResult
-from pydantic import BaseModel, Field
 
 
 class JudgeResult(BaseModel):
-    candidate_relevance: list[bool] = Field(description="One relevance label per supplied retrieval candidate, in input order.")
-    useful_context_chunks: list[bool] = Field(description="One usefulness label per final_context item, in input order.")
-    supported_reference_facts: list[bool] = Field(description="One support verdict per atomic reference fact, including missing facts as false.")
-    claims: list[ClaimVerdict] = Field(description="An array of zero, one, or multiple verdicts, one per distinct factual statement in the answer.")
+    candidate_relevance: list[bool] = Field(
+        description="One relevance label per supplied retrieval candidate, in input order."
+    )
+    useful_context_chunks: list[bool] = Field(
+        description="One usefulness label per final_context item, in input order."
+    )
+    supported_reference_facts: list[bool] = Field(
+        description="One support verdict per atomic reference fact, including missing facts as false."
+    )
+    claims: list[ClaimVerdict] = Field(
+        description="An array of zero, one, or multiple verdicts, one per distinct factual statement in the answer."
+    )
     context: ContextAssessment
     answer: AnswerAssessment
 
@@ -84,7 +93,9 @@ def judge_payload(
             for chunk in chunks
         ],
         "candidates": [
-            {"context_index": context_indices[text]} if text in context_indices else text
+            {"context_index": context_indices[text]}
+            if text in context_indices
+            else text
             for text in candidates
         ],
     }

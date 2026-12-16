@@ -1,9 +1,10 @@
+from langchain_core.tools import tool
+
 from components.context.schemas import RetrievedContext
 from components.tools.context.schemas import (
     ContextEditRequest,
     ContextOperation,
 )
-from langchain_core.tools import tool
 
 
 def create_context_manager_tool(

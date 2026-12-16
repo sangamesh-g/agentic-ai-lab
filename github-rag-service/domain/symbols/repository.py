@@ -1,6 +1,7 @@
-from db.models import Symbol
 from sqlalchemy import delete, select
 from sqlalchemy.ext.asyncio import AsyncSession
+
+from db.models import Symbol
 
 
 class SymbolRepository:

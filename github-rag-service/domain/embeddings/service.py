@@ -1,9 +1,3 @@
-from domain.chunks.repository import (
-    ChunkRepository,
-)
-from domain.embeddings.repository import (
-    EmbeddingRepository,
-)
 from qdrant_client import QdrantClient
 from qdrant_client.models import (
     PointStruct,
@@ -12,6 +6,13 @@ from sentence_transformers import (
     SentenceTransformer,
 )
 from sqlalchemy.ext.asyncio import AsyncSession
+
+from domain.chunks.repository import (
+    ChunkRepository,
+)
+from domain.embeddings.repository import (
+    EmbeddingRepository,
+)
 
 
 class EmbeddingService:

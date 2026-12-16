@@ -1,4 +1,3 @@
-
 import os
 from pathlib import Path
 
@@ -54,14 +53,10 @@ def generate_tree(clone_path: str) -> str:
     root = Path(clone_path).resolve()
 
     if not root.exists():
-        raise FileNotFoundError(
-            f"Repository clone path does not exist: {root}"
-        )
+        raise FileNotFoundError(f"Repository clone path does not exist: {root}")
 
     if not root.is_dir():
-        raise NotADirectoryError(
-            f"Repository clone path is not a directory: {root}"
-        )
+        raise NotADirectoryError(f"Repository clone path is not a directory: {root}")
 
     lines = [root.name]
     entry_count = 0
@@ -84,16 +79,14 @@ def generate_tree(clone_path: str) -> str:
         dirs[:] = sorted(
             directory
             for directory in dirs
-            if directory not in IGNORED_DIRS
-            and not (current / directory).is_symlink()
+            if directory not in IGNORED_DIRS and not (current / directory).is_symlink()
         )
 
         # Exclude ignored files and symlinks.
         files = sorted(
             filename
             for filename in files
-            if filename not in IGNORED_FILES
-            and not (current / filename).is_symlink()
+            if filename not in IGNORED_FILES and not (current / filename).is_symlink()
         )
 
         if depth == 0:
@@ -103,9 +96,7 @@ def generate_tree(clone_path: str) -> str:
 
         # Add directories.
         if depth > 0:
-            lines.append(
-                f"{prefix}├── {current.name}/"
-            )
+            lines.append(f"{prefix}├── {current.name}/")
             entry_count += 1
 
         # Add files.
@@ -116,9 +107,7 @@ def generate_tree(clone_path: str) -> str:
 
             file_prefix = "│   " * depth
 
-            lines.append(
-                f"{file_prefix}├── {filename}"
-            )
+            lines.append(f"{file_prefix}├── {filename}")
 
             entry_count += 1
 

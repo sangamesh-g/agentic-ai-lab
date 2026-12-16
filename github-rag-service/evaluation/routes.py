@@ -6,6 +6,9 @@ import logging
 import time
 from pathlib import Path
 
+from fastapi import APIRouter, Depends
+from sqlalchemy.ext.asyncio import AsyncSession
+
 from api.deps import get_current_user
 from components.prompts.hybrid import HybridPromptBuilder
 from components.retrieval.schemas import RetrievalResponse
@@ -25,11 +28,9 @@ from evaluation.schemas import (
     EvaluationResponse,
     RagasEvaluationResponse,
 )
-from fastapi import APIRouter, Depends
 from pipelines.hybrid.pipeline import HybridPipeline
 from pipelines.hybrid.schemas import PipelineResult
 from schemas.auth import UserContext
-from sqlalchemy.ext.asyncio import AsyncSession
 
 logger = logging.getLogger(__name__)
 
@@ -52,7 +53,10 @@ def _append_metric(record: dict, path: Path) -> None:
 
 
 async def _run_evaluation_pipeline(
-    request: EvaluationRequest, db: AsyncSession, current_user: UserContext, log_path: Path,
+    request: EvaluationRequest,
+    db: AsyncSession,
+    current_user: UserContext,
+    log_path: Path,
 ) -> tuple[PipelineResult, RetrievalResponse]:
     await RepositoryService(
         db, state.qdrant, state.embedding_model
@@ -73,16 +77,22 @@ async def _run_evaluation_pipeline(
         question=request.question,
         top_k=request.top_k,
     )
-    messages = HybridPromptBuilder().build(question=request.question, context=retrieval.context)
-    await asyncio.to_thread(_append_metric, {
-        **request.model_dump(mode="json"),
-        "event": "context_built",
-        "context": HybridPromptBuilder.render_context(retrieval.context),
-        "context_chunk_ids": [chunk.chunk_id for chunk in retrieval.context.chunks],
-        "messages": [message.model_dump(mode="json") for message in messages],
-        "retrieved_chunk_ids": retrieval.retrieved_chunk_ids,
-        "reranked_chunk_ids": retrieval.reranked_chunk_ids,
-    }, log_path)
+    messages = HybridPromptBuilder().build(
+        question=request.question, context=retrieval.context
+    )
+    await asyncio.to_thread(
+        _append_metric,
+        {
+            **request.model_dump(mode="json"),
+            "event": "context_built",
+            "context": HybridPromptBuilder.render_context(retrieval.context),
+            "context_chunk_ids": [chunk.chunk_id for chunk in retrieval.context.chunks],
+            "messages": [message.model_dump(mode="json") for message in messages],
+            "retrieved_chunk_ids": retrieval.retrieved_chunk_ids,
+            "reranked_chunk_ids": retrieval.reranked_chunk_ids,
+        },
+        log_path,
+    )
     return pipeline_result, retrieval
 
 
@@ -99,40 +109,71 @@ async def benchmark(
     results = []
     for case in request.cases:
         evaluation = EvaluationRequest(
-            repository_id=request.repository_id, top_k=request.top_k, **case.model_dump(),
+            repository_id=request.repository_id,
+            top_k=request.top_k,
+            **case.model_dump(),
         )
         pipeline_result, retrieval = await _run_evaluation_pipeline(
-            evaluation, db, current_user, BENCHMARK_LOG,
+            evaluation,
+            db,
+            current_user,
+            BENCHMARK_LOG,
         )
         manual_scores = await manual_runner.evaluate(
-            evaluation_id=evaluation.evaluation_id, question=case.question, ground_truth=case.ground_truth,
-            pipeline_result=pipeline_result, retrieval=retrieval, top_k=request.top_k,
+            evaluation_id=evaluation.evaluation_id,
+            question=case.question,
+            ground_truth=case.ground_truth,
+            pipeline_result=pipeline_result,
+            retrieval=retrieval,
+            top_k=request.top_k,
             relevant_chunk_ids=case.relevant_chunk_ids,
         )
         ragas_scores = await ragas_runner.evaluate(
-            question=case.question, ground_truth=case.ground_truth, pipeline_result=pipeline_result,
+            question=case.question,
+            ground_truth=case.ground_truth,
+            pipeline_result=pipeline_result,
         )
-        results.append(BenchmarkResult(
-            evaluation_id=evaluation.evaluation_id, question=case.question, ground_truth=case.ground_truth,
-            answer=pipeline_result.answer, manual=manual_scores, ragas=ragas_scores,
-        ))
+        results.append(
+            BenchmarkResult(
+                evaluation_id=evaluation.evaluation_id,
+                question=case.question,
+                ground_truth=case.ground_truth,
+                answer=pipeline_result.answer,
+                manual=manual_scores,
+                ragas=ragas_scores,
+            )
+        )
 
-    report = BenchmarkResponse(model=state.llm.model, cases=results, comparisons=compare_scores(results))
-    await asyncio.to_thread(_append_metric, report.model_dump(mode="json"), BENCHMARK_LOG)
+    report = BenchmarkResponse(
+        model=state.llm.model, cases=results, comparisons=compare_scores(results)
+    )
+    await asyncio.to_thread(
+        _append_metric, report.model_dump(mode="json"), BENCHMARK_LOG
+    )
     return report
 
 
-async def _log_completed(response: EvaluationResponse | RagasEvaluationResponse, log_path: Path) -> None:
-    await asyncio.to_thread(_append_metric, {
-        "evaluation_id": str(response.evaluation_id),
-        "event": "evaluation_completed",
-        "answer": response.pipeline_result.answer,
-        "metrics": response.metrics.model_dump(mode="json"),
-        "retrieval_time": response.pipeline_result.retrieval_time,
-        "llm_time": response.pipeline_result.llm_time,
-        "response_time": response.pipeline_result.response_time,
-        **({"model": response.model} if isinstance(response, RagasEvaluationResponse) else {}),
-    }, log_path)
+async def _log_completed(
+    response: EvaluationResponse | RagasEvaluationResponse, log_path: Path
+) -> None:
+    await asyncio.to_thread(
+        _append_metric,
+        {
+            "evaluation_id": str(response.evaluation_id),
+            "event": "evaluation_completed",
+            "answer": response.pipeline_result.answer,
+            "metrics": response.metrics.model_dump(mode="json"),
+            "retrieval_time": response.pipeline_result.retrieval_time,
+            "llm_time": response.pipeline_result.llm_time,
+            "response_time": response.pipeline_result.response_time,
+            **(
+                {"model": response.model}
+                if isinstance(response, RagasEvaluationResponse)
+                else {}
+            ),
+        },
+        log_path,
+    )
 
 
 @router.post("/ragas", response_model=RagasEvaluationResponse)
@@ -143,14 +184,20 @@ async def evaluate_ragas(
 ) -> RagasEvaluationResponse:
     from evaluation.ragas_evaluator import RagasEvaluationRunner
 
-    pipeline_result, _ = await _run_evaluation_pipeline(request, db, current_user, RAGAS_LOG)
+    pipeline_result, _ = await _run_evaluation_pipeline(
+        request, db, current_user, RAGAS_LOG
+    )
     runner = RagasEvaluationRunner(state.llm, state.embedding_model)
     metrics = await runner.evaluate(
-        question=request.question, ground_truth=request.ground_truth, pipeline_result=pipeline_result,
+        question=request.question,
+        ground_truth=request.ground_truth,
+        pipeline_result=pipeline_result,
     )
     response = RagasEvaluationResponse(
-        evaluation_id=request.evaluation_id, model=state.llm.model,
-        pipeline_result=pipeline_result, metrics=metrics,
+        evaluation_id=request.evaluation_id,
+        model=state.llm.model,
+        pipeline_result=pipeline_result,
+        metrics=metrics,
     )
 
     await _log_completed(response, RAGAS_LOG)
@@ -163,8 +210,9 @@ async def evaluate(
     db: AsyncSession = Depends(get_db),
     current_user: UserContext = Depends(get_current_user),
 ):
-    pipeline_result, retrieval = await _run_evaluation_pipeline(request, db, current_user, MANUAL_LOG)
-
+    pipeline_result, retrieval = await _run_evaluation_pipeline(
+        request, db, current_user, MANUAL_LOG
+    )
 
     # pipeline_result=PipelineResult(
     #     answer= "MongoDB is configured in the project using environment variables and `pymongo.MongoClient`.\n\nHere's how it's set up:\n\n1.  **Settings Retrieval**: In `studenttribe/settings.py`, the MongoDB connection URI and database name are loaded from environment variables:\n    *   `MONGO_URI = os.getenv(\"MONGO_URI\")`\n    *   `MONGO_DB = os.getenv(\"MONGO_DB\")`\n\n2.  **Client Initialization**:\n    *   Both `account/mongo_client.py` and `manager/mongo_client.py` import `MongoClient` from `pymongo` and `settings` from `django.conf`.\n    *   They then initialize a MongoDB client and select the database using the retrieved settings:\n        ```python\n        # account/mongo_client.py and manager/mongo_client.py\n        from pymongo import MongoClient\n        from django.conf import settings\n        client = MongoClient(settings.MONGO_URI)\n        db = client[settings.MONGO_DB]\n        ```\n    *   The `db` object, representing the connected MongoDB database, is then used throughout the application for database operations.\n\n3.  **Usage Examples**:\n    *   In `account/models.py`, the `create_user_profile` function uses `db.users.find_one` to check for existing users and `db.users.insert_one` to create new ones.\n    *   In `account/views.py`, the `send_otp` function uses `db.users.find_one` to search for users by phone number.\n    *   In `manager/analytics_views.py`, the `delete_invoice` function uses `db.invoices.delete_one` to remove an invoice.",

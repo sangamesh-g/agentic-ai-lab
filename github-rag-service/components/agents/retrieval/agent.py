@@ -1,6 +1,9 @@
 import json
 import logging
 
+from langchain_core.messages import AIMessage, HumanMessage, ToolMessage
+from sqlalchemy.ext.asyncio import AsyncSession
+
 from components.agents.base import BaseAgent
 from components.agents.retrieval.prompts import build_prompt
 from components.agents.retrieval.schemas import (
@@ -17,8 +20,6 @@ from components.tools.retrieval.symbol import create_symbol_retrieval_tool
 from components.utils.context import merge_contexts
 from core.llm import LLMService
 from core.state import state
-from langchain_core.messages import AIMessage, HumanMessage, ToolMessage
-from sqlalchemy.ext.asyncio import AsyncSession
 
 logger = logging.getLogger(__name__)
 
@@ -156,12 +157,18 @@ class RetrievalAgent(BaseAgent):
 
             while retriever_state.iteration < retriever_state.max_iterations:
                 retriever_state.iteration += 1
-                final_turn = remaining_calls == 0 or retriever_state.iteration == max_iterations
+                final_turn = (
+                    remaining_calls == 0 or retriever_state.iteration == max_iterations
+                )
                 if final_turn:
-                    messages.append(HumanMessage(content=(
-                        "Give your final answer now using the available evidence. "
-                        "State any gaps that prevent a complete answer."
-                    )))
+                    messages.append(
+                        HumanMessage(
+                            content=(
+                                "Give your final answer now using the available evidence. "
+                                "State any gaps that prevent a complete answer."
+                            )
+                        )
+                    )
                 llm = self._llm if final_turn else tool_llm
 
                 # --------------------------------------------------------
@@ -242,7 +249,9 @@ class RetrievalAgent(BaseAgent):
 
                 if final_turn or not ai.tool_calls:
                     if not extracted_text:
-                        raise ValueError("The retrieval model returned an empty answer.")
+                        raise ValueError(
+                            "The retrieval model returned an empty answer."
+                        )
                     response = RetrievalAgentResponse(
                         answer=extracted_text,
                         context=(retriever_state.accumulated_context),
@@ -257,10 +266,12 @@ class RetrievalAgent(BaseAgent):
 
                 for tool_call in ai.tool_calls:
                     if remaining_calls == 0:
-                        messages.append(ToolMessage(
-                            tool_call_id=tool_call["id"],
-                            content="Skipped because the tool-call budget is exhausted.",
-                        ))
+                        messages.append(
+                            ToolMessage(
+                                tool_call_id=tool_call["id"],
+                                content="Skipped because the tool-call budget is exhausted.",
+                            )
+                        )
                         continue
                     remaining_calls -= 1
                     tool_name = tool_call["name"]

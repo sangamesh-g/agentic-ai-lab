@@ -1,3 +1,5 @@
+from sqlalchemy.ext.asyncio import AsyncSession
+
 from db.models import Document
 from domain.documents.repository import (
     DocumentRepository,
@@ -12,7 +14,6 @@ from domain.github.service import GitService
 from domain.indexing.service import (
     IndexingService,
 )
-from sqlalchemy.ext.asyncio import AsyncSession
 
 
 class DocumentService:

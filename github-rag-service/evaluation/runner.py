@@ -19,11 +19,17 @@ if TYPE_CHECKING:
     from domain.chunks.repository import ChunkRepository
 
 
-def _log_metrics(evaluation_id: UUID, metrics: EvaluationMetrics, evaluator: str) -> None:
+def _log_metrics(
+    evaluation_id: UUID, metrics: EvaluationMetrics, evaluator: str
+) -> None:
     path = Path("logs/metrics.jsonl")
     path.parent.mkdir(parents=True, exist_ok=True)
     with path.open("a", encoding="utf-8") as stream:
-        record = {"evaluation_id": str(evaluation_id), "evaluator": evaluator, **metrics.model_dump(mode="json")}
+        record = {
+            "evaluation_id": str(evaluation_id),
+            "evaluator": evaluator,
+            **metrics.model_dump(mode="json"),
+        }
         stream.write(json.dumps(record) + "\n")
 
 
@@ -35,11 +41,16 @@ class EvaluationRunner:
         self._chunks = chunks
 
     async def _judge(
-        self, question: str, ground_truth: str, pipeline_result: PipelineResult,
+        self,
+        question: str,
+        ground_truth: str,
+        pipeline_result: PipelineResult,
         candidate_texts: list[str],
     ) -> JudgeResult:
         return await self._llm.generate(
-            messages=judge_messages(question, ground_truth, pipeline_result, candidate_texts),
+            messages=judge_messages(
+                question, ground_truth, pipeline_result, candidate_texts
+            ),
             response_model=JudgeResult,
             temperature=0.0,
         )
@@ -70,16 +81,27 @@ class EvaluationRunner:
         candidate_texts_to_judge = []
         if relevant_chunk_ids is None:
             candidate_ids_to_judge = list(dict.fromkeys(retrieved_chunk_ids))
-            content_by_id = await self._chunks.get_chunk_contents(candidate_ids_to_judge)
+            content_by_id = await self._chunks.get_chunk_contents(
+                candidate_ids_to_judge
+            )
             missing_ids = set(candidate_ids_to_judge).difference(content_by_id)
             if missing_ids:
-                raise ValueError(f"Missing original content for retrieved chunks {sorted(missing_ids)}")
-            candidate_texts_to_judge = [content_by_id[chunk_id] for chunk_id in candidate_ids_to_judge]
+                raise ValueError(
+                    f"Missing original content for retrieved chunks {sorted(missing_ids)}"
+                )
+            candidate_texts_to_judge = [
+                content_by_id[chunk_id] for chunk_id in candidate_ids_to_judge
+            ]
 
         judge_result = await self._judge(
-            question, ground_truth, pipeline_result, candidate_texts_to_judge,
+            question,
+            ground_truth,
+            pipeline_result,
+            candidate_texts_to_judge,
         )
-        if len(judge_result.useful_context_chunks) != len(pipeline_result.context.chunks):
+        if len(judge_result.useful_context_chunks) != len(
+            pipeline_result.context.chunks
+        ):
             raise ValueError("Expected one usefulness verdict per final context chunk")
 
         relevance_source = "reference_ids"
@@ -95,7 +117,9 @@ class EvaluationRunner:
         metrics = EvaluationMetrics(
             top_k=top_k,
             relevance_source=relevance_source,
-            retrieval=evaluate_retrieval(retrieved_chunk_ids, relevant_chunk_ids, top_k),
+            retrieval=evaluate_retrieval(
+                retrieved_chunk_ids, relevant_chunk_ids, top_k
+            ),
             reranking=evaluate_reranking(reranked_chunk_ids, relevant_chunk_ids, top_k),
             context=evaluate_context(
                 judge_result.context,
@@ -104,5 +128,7 @@ class EvaluationRunner:
             ),
             answer=evaluate_answer(judge_result.answer, judge_result.claims),
         )
-        await asyncio.to_thread(_log_metrics, evaluation_id or uuid4(), metrics, self.evaluator_name)
+        await asyncio.to_thread(
+            _log_metrics, evaluation_id or uuid4(), metrics, self.evaluator_name
+        )
         return metrics

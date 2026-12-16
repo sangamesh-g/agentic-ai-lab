@@ -1,9 +1,12 @@
-from evaluation.evaluators.schemas import AnswerAssessment, AnswerMetrics
 from pydantic import BaseModel, Field
+
+from evaluation.evaluators.schemas import AnswerAssessment, AnswerMetrics
 
 
 class ClaimVerdict(BaseModel):
-    claim: str = Field(description="One distinct, independently checkable statement from the generated answer.")
+    claim: str = Field(
+        description="One distinct, independently checkable statement from the generated answer."
+    )
     supported: bool = Field(
         description=(
             "Using only final_context, does the evidence support this claim? "
@@ -22,14 +25,18 @@ class ClaimVerdict(BaseModel):
     )
 
 
-def evaluate_answer(assessment: AnswerAssessment, claims: list[ClaimVerdict]) -> AnswerMetrics:
+def evaluate_answer(
+    assessment: AnswerAssessment, claims: list[ClaimVerdict]
+) -> AnswerMetrics:
     """Combine the judge's answer ratings with fractions calculated from its claim verdicts."""
     total_claims = len(claims)
     supported_claims = sum(claim.supported for claim in claims)
     unsupported_claims = total_claims - supported_claims
 
     # An unverifiable claim still counts for context support, but has no correctness verdict.
-    correctness_verdicts = [claim.correct for claim in claims if claim.correct is not None]
+    correctness_verdicts = [
+        claim.correct for claim in claims if claim.correct is not None
+    ]
     verifiable_claims = len(correctness_verdicts)
     correct_claims = correctness_verdicts.count(True)
 
@@ -37,5 +44,7 @@ def evaluate_answer(assessment: AnswerAssessment, claims: list[ClaimVerdict]) ->
         **assessment.model_dump(),
         faithfulness=supported_claims / total_claims if total_claims else None,
         hallucination_rate=unsupported_claims / total_claims if total_claims else None,
-        factual_correctness=correct_claims / verifiable_claims if verifiable_claims else None,
+        factual_correctness=correct_claims / verifiable_claims
+        if verifiable_claims
+        else None,
     )

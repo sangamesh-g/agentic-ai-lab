@@ -1,11 +1,6 @@
 import asyncio
 from math import isfinite
 
-from components.context.schemas import RetrievedContext
-from components.prompts.hybrid import HybridPromptBuilder
-from core.llm import LLMService
-from evaluation.schemas import RagasMetrics
-from pipelines.hybrid.schemas import PipelineResult
 from ragas.embeddings.base import BaseRagasEmbedding
 from ragas.llms.base import InstructorBaseRagasLLM
 from ragas.metrics.collections import (
@@ -20,6 +15,12 @@ from ragas.metrics.collections import (
     NoiseSensitivity,
     ResponseGroundedness,
 )
+
+from components.context.schemas import RetrievedContext
+from components.prompts.hybrid import HybridPromptBuilder
+from core.llm import LLMService
+from evaluation.schemas import RagasMetrics
+from pipelines.hybrid.schemas import PipelineResult
 
 
 class RagasJudge(InstructorBaseRagasLLM):
@@ -66,7 +67,11 @@ class RagasEvaluationRunner:
         self.embeddings = RagasEmbeddings(embedding_model)
 
     async def evaluate(
-        self, *, question: str, ground_truth: str, pipeline_result: PipelineResult,
+        self,
+        *,
+        question: str,
+        ground_truth: str,
+        pipeline_result: PipelineResult,
     ) -> RagasMetrics:
         # Precision and noise sensitivity need individual chunks in retrieval order.
         contexts = [
@@ -79,14 +84,37 @@ class RagasEvaluationRunner:
         judge = self.judge
 
         return RagasMetrics(
-            context_precision=await _score(ContextPrecision(judge), **evidence, reference=ground_truth),
-            context_recall=await _score(ContextRecall(judge), **evidence, reference=ground_truth),
+            context_precision=await _score(
+                ContextPrecision(judge), **evidence, reference=ground_truth
+            ),
+            context_recall=await _score(
+                ContextRecall(judge), **evidence, reference=ground_truth
+            ),
             context_relevance=await _score(ContextRelevance(judge), **evidence),
             faithfulness=await _score(Faithfulness(judge), **evidence, response=answer),
-            response_groundedness=await _score(ResponseGroundedness(judge), response=answer, retrieved_contexts=contexts),
-            answer_relevancy=await _score(AnswerRelevancy(judge, self.embeddings), **answer_input),
-            answer_accuracy=await _score(AnswerAccuracy(judge), **answer_input, reference=ground_truth),
-            answer_correctness=await _score(AnswerCorrectness(judge, self.embeddings), **answer_input, reference=ground_truth),
-            factual_correctness=await _score(FactualCorrectness(judge), response=answer, reference=ground_truth),
-            noise_sensitivity=await _score(NoiseSensitivity(judge), **evidence, response=answer, reference=ground_truth),
+            response_groundedness=await _score(
+                ResponseGroundedness(judge),
+                response=answer,
+                retrieved_contexts=contexts,
+            ),
+            answer_relevancy=await _score(
+                AnswerRelevancy(judge, self.embeddings), **answer_input
+            ),
+            answer_accuracy=await _score(
+                AnswerAccuracy(judge), **answer_input, reference=ground_truth
+            ),
+            answer_correctness=await _score(
+                AnswerCorrectness(judge, self.embeddings),
+                **answer_input,
+                reference=ground_truth,
+            ),
+            factual_correctness=await _score(
+                FactualCorrectness(judge), response=answer, reference=ground_truth
+            ),
+            noise_sensitivity=await _score(
+                NoiseSensitivity(judge),
+                **evidence,
+                response=answer,
+                reference=ground_truth,
+            ),
         )

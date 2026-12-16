@@ -1,4 +1,4 @@
-﻿from evaluation.evaluators.schemas import ContextAssessment, ContextMetrics
+from evaluation.evaluators.schemas import ContextAssessment, ContextMetrics
 
 
 def evaluate_context(
@@ -11,6 +11,10 @@ def evaluate_context(
     reference_fact_count = len(supported_reference_facts)
     return ContextMetrics(
         **assessment.model_dump(),
-        context_precision=useful_context_chunks.count(True) / chunk_count if chunk_count else 0.0,
-        context_recall=supported_reference_facts.count(True) / reference_fact_count if reference_fact_count else 0.0,
+        context_precision=useful_context_chunks.count(True) / chunk_count
+        if chunk_count
+        else 0.0,
+        context_recall=supported_reference_facts.count(True) / reference_fact_count
+        if reference_fact_count
+        else 0.0,
     )
