@@ -42,3 +42,4 @@ langchain
 langgraph-checkpoint-postgres
 langchain-google-genai
 langchain-openai
+langchain-groq

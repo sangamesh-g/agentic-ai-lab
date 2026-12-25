@@ -20,7 +20,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 logger = logging.getLogger(__name__)
 
-MAX_LLM_CALLS = 4
+MAX_LLM_CALLS = 7
 MAX_TOOL_ITERATIONS = MAX_LLM_CALLS - 1
 
 

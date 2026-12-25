@@ -12,7 +12,7 @@ from domain.tree.service import RepositoryTreeService
 from langchain_core.messages import AIMessage, HumanMessage, ToolMessage
 from sqlalchemy.ext.asyncio import AsyncSession
 
-MAX_LLM_CALLS = 4
+MAX_LLM_CALLS = 7
 MAX_TOOL_ITERATIONS = MAX_LLM_CALLS - 1
 
 
