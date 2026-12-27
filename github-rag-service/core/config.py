@@ -51,6 +51,7 @@ class Settings(BaseSettings):
         default="cross-encoder/ms-marco-MiniLM-L-6-v2",
     )
     qdrant_path: str | None = None
+    qdrant_url: str | None = None
     # qdrant_url: str
     # qdrant_api_key: str | None = None
 

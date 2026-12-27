@@ -125,10 +125,7 @@ async def lifespan(app: FastAPI):
             )
 
         else:
-            logger.info(
-                "Initializing PostgreSQL checkpointer: %s",
-                settings.checkpointer_url,
-            )
+            logger.info("Initializing PostgreSQL checkpointer")
 
             async with AsyncPostgresSaver.from_conn_string(
                 settings.checkpointer_url,
